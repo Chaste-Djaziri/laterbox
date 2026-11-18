@@ -53,6 +53,7 @@ public struct InboxView: View {
     // Search Interaction States
     @State private var isSearchActive: Bool = false
     @State private var searchQuery: String = ""
+    @StateObject private var intelligentSearch = LocalSearchController()
     @FocusState private var isSearchFocused: Bool
     @State private var selectedSearchFormat: ItemContentType? = nil
     @State private var searchStarredOnly: Bool = false
@@ -200,23 +201,8 @@ public struct InboxView: View {
             return list.deduplicatedForDisplay()
         }
 
-        return list.filter { item in
-            let title = item.title.lowercased()
-            let domain = (item.domain ?? item.url ?? "").lowercased()
-            let desc = (item.metadataDescription ?? "").lowercased()
-            let note = (item.noteContent ?? "").lowercased()
-            let summary = item.summary.lowercased()
-            let author = (item.siteName ?? "").lowercased()
-            let tags = item.tags.map { $0.lowercased() }.joined(separator: " ")
-
-            return title.contains(q) ||
-                   domain.contains(q) ||
-                   desc.contains(q) ||
-                   note.contains(q) ||
-                   summary.contains(q) ||
-                   author.contains(q) ||
-                   tags.contains(q)
-        }.deduplicatedForDisplay()
+        let availableIDs = Set(list.map(\.id))
+        return intelligentSearch.results.filter { availableIDs.contains($0.id) }.deduplicatedForDisplay()
     }
 
     /// Full-width search; secondary pages are available from the shared header's More menu.
@@ -600,6 +586,39 @@ public struct InboxView: View {
                                         .padding(.horizontal, 18)
                                         .padding(.top, 10)
 
+                                    if let correction = intelligentSearch.correctedQuery {
+                                        Button {
+                                            searchQuery = correction
+                                            LBHaptic.light()
+                                        } label: {
+                                            HStack(spacing: 6) {
+                                                Image(systemName: "sparkles")
+                                                Text("Search instead for “\(correction)”")
+                                            }
+                                            .font(.caption.weight(.medium))
+                                            .foregroundColor(InboxAppearance.textPrimary(for: colorScheme))
+                                            .padding(.horizontal, 18)
+                                            .padding(.vertical, 6)
+                                        }
+                                        .buttonStyle(.plain)
+                                        .accessibilityIdentifier("home.search.correction")
+                                    }
+                                    if !intelligentSearch.suggestions.isEmpty {
+                                        ScrollView(.horizontal, showsIndicators: false) {
+                                            HStack(spacing: 8) {
+                                                ForEach(intelligentSearch.suggestions, id: \.self) { suggestion in
+                                                    Button(suggestion) { searchQuery = suggestion }
+                                                        .font(.caption)
+                                                        .padding(.horizontal, 12)
+                                                        .padding(.vertical, 8)
+                                                        .background(InboxAppearance.surface(for: colorScheme), in: Capsule())
+                                                }
+                                            }
+                                            .padding(.horizontal, 18)
+                                        }
+                                        .accessibilityIdentifier("home.search.suggestions")
+                                    }
+
                                     if searchResults.isEmpty {
                                         VStack(spacing: 12) {
                                             Image(systemName: "magnifyingglass")
@@ -910,6 +929,9 @@ public struct InboxView: View {
                         }
                 )
                 .zIndex(100)
+            }
+            .task(id: searchQuery + "|" + allItems.map { $0.id + String($0.updatedAt.timeIntervalSince1970) + $0.status }.joined(separator: ",")) {
+                intelligentSearch.update(searchQuery, items: allItems.deduplicatedForDisplay())
             }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { id in

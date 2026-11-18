@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Home intelligent search]** Add private on-device query understanding, spelling suggestions, and sentence-level semantic ranking to Home search, with a fast lexical fallback when Apple Foundation Models are disabled or unavailable.
+
 - **[iOS / AI model settings]** Remove custom cloud-model selection and API-key configuration from the iOS settings screen, leaving a default-on on-device preference on supported devices with local fallback.
 
 - **[Web / Mobile extension notice]** Hide the browser-extension-disconnected dashboard notification on mobile and keep it available on desktop; preserve guest and sync warnings on both screen sizes.
