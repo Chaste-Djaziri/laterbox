@@ -32,6 +32,8 @@ export interface AiSearchResponse {
     semanticKeywords: string[];
   };
   rankedItemIds: string[];
+  correctedQuery?: string;
+  suggestedQueries?: string[];
   explanations?: Record<string, string>;
   error?: string;
 }
@@ -137,15 +139,19 @@ Instructions:
 1. Extract "contentType": "video" | "article" | "music" | "note" | "file" | null. Account for typos (e.g. "cideo" -> "video", "artical" -> "article").
 2. Extract "dateRange": If user mentions dates like "in october", "between May and August", "last week", provide "start" (ISO), "end" (ISO), and a readable "label" (e.g. "October 2026").
 3. Extract "semanticKeywords": Array of clean search terms excluding filler words.
-4. "rankedItemIds": Array of item ids that match the semantic intent, ordered best to worst match.
-5. "explanations": Object mapping itemId to a short 1-sentence rationale of why it matched.
-6. "summary": A concise 1-sentence explanation of what Gemini searched for.
+4. "correctedQuery": A corrected search phrase only when the user made an obvious spelling mistake. Preserve brand and person names where uncertain.
+5. "suggestedQueries": Up to 3 short alternate searches relevant to the user's saved library, ideally returning real matching items.
+6. "rankedItemIds": Array of only relevant candidate item IDs ordered by semantic similarity, never invented IDs.
+7. "explanations": Object mapping itemId to a short 1-sentence rationale of why it matched.
+8. "summary": A concise 1-sentence explanation of what Gemini searched for.
 
 Return valid JSON adhering strictly to:
 {
   "contentType": string | null,
   "dateRange": { "start": string, "end": string, "label": string } | null,
   "semanticKeywords": string[],
+  "correctedQuery": string | null,
+  "suggestedQueries": string[],
   "rankedItemIds": string[],
   "explanations": { [itemId: string]: string },
   "summary": string
@@ -210,7 +216,13 @@ Return valid JSON adhering strictly to:
           ? parsed.semanticKeywords
           : (localParsed.cleanedKeywords ? [localParsed.cleanedKeywords] : []),
       },
-      rankedItemIds: Array.isArray(parsed.rankedItemIds) ? parsed.rankedItemIds : candidateItems.map(c => c.id),
+      rankedItemIds: Array.isArray(parsed.rankedItemIds) ? parsed.rankedItemIds : [],
+      correctedQuery: typeof parsed.correctedQuery === 'string'
+        ? parsed.correctedQuery.trim().slice(0, 200) : undefined,
+      suggestedQueries: Array.isArray(parsed.suggestedQueries)
+        ? parsed.suggestedQueries.filter((value: unknown): value is string => typeof value === 'string')
+            .map((value: string) => value.trim().slice(0, 100)).filter(Boolean).slice(0, 3)
+        : [],
       explanations: parsed.explanations || {},
     });
   } catch (err: any) {

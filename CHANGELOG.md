@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Web / Intelligent search]** Connect Inbox search, live previews and global search to the cross-platform Supabase full-text/fuzzy index, preserve instant local matches, and add optional Pro semantic AI ranking, query corrections and suggested searches with authenticated, debounced requests and offline fallback.
+
 - **[Notifications / One-hour unread email]** Add Resend-powered, server-scheduled one-hour Inbox reminder emails with per-user grouped batches, one-per-arrival delivery ledger, retry and idempotency protection, Supabase Vault credential storage, and authenticated opt-out preferences. Existing Inbox backlog is excluded from initial rollout.
 
 - **[iOS / Offline return reminders]** Schedule returns using system calendar notifications and repair future pending requests from the local item store on launch/foreground and after syncing. Keep overdue catch-up notifications on app launch; expose pending counts and repair in Settings.

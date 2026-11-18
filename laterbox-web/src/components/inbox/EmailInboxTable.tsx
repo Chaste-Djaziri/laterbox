@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { useRouter, usePathname } from 'next/navigation';
 import { LaterBoxItem } from '@/lib/supabase/types';
 import { useItems } from '@/lib/store/ItemContext';
+import { useIntelligentSearch } from '@/lib/search/useIntelligentSearch';
 import { resolveReturnPreset, ReturnPreset, scheduleItems, formatInboxAge, inboxArrivalTimestamp } from '@/lib/utils/schedule';
 import {
   Inbox,
@@ -311,6 +312,7 @@ export function EmailInboxTable({
 
   // Active search status
   const isSearchActive = Boolean(searchQuery && searchQuery.trim().length > 0 && isSearchSubmitted);
+  const intelligent = useIntelligentSearch(searchQuery, items, isSearchActive);
 
   // Active list filtered and sorted
   const currentTabItems = tabBuckets[activeTab];
@@ -319,9 +321,13 @@ export function EmailInboxTable({
     let list: LaterBoxItem[] = [];
 
     if (isSearchActive) {
-      list = items.filter((item) => {
-        return itemMatchesQuery(item, searchQuery) && itemMatchesFilters(item, filters);
-      });
+      const rank = new Map(intelligent.ids.map((id, index) => [id, index]));
+      list = items.filter(item =>
+        rank.has(item.id) && itemMatchesFilters(item, filters)
+      );
+      // Semantic relevance takes precedence over date sorting in search.
+      list.sort((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity));
+      return list;
     } else {
       list = currentTabItems.filter((item) => {
         if (!searchQuery.trim()) return true;
@@ -340,7 +346,7 @@ export function EmailInboxTable({
     });
 
     return list;
-  }, [isSearchActive, items, searchQuery, filters, currentTabItems, sortOrder, sortByInboxArrival]);
+  }, [isSearchActive, items, searchQuery, filters, currentTabItems, sortOrder, sortByInboxArrival, intelligent.ids]);
 
   const totalItems = processedItems.length;
   const startIndex = (page - 1) * pageSize;
@@ -1174,7 +1180,18 @@ export function EmailInboxTable({
               <Search className="w-3.5 h-3.5" />
               <span>Results for &ldquo;{searchQuery}&rdquo;</span>
             </span>
-
+            {intelligent.isAiRanked && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#d0db84] bg-[#e6edb0] px-2.5 py-1 text-[#171711] font-semibold">
+                <Search className="h-3.5 w-3.5" /> Semantic results
+              </span>
+            )}
+            {intelligent.suggestions.map(suggestion => (
+              <button key={suggestion} type="button"
+                onClick={() => window.dispatchEvent(new CustomEvent('laterbox-search-suggestion', { detail: suggestion }))}
+                className="rounded-full bg-white border border-[#e4e0d5] px-2.5 py-1 text-[#171711] hover:bg-[#e6edb0]">
+                {suggestion}
+              </button>
+            ))}
             {/* Format Dropdown Pill */}
             <div className="relative">
               <button

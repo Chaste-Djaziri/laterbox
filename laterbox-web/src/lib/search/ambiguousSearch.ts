@@ -412,7 +412,13 @@ export function filterAndRankAmbiguousItems(
 
         // Fuzzy match if not exact match (typo tolerance)
         if (!tokenMatched && token.length >= 4) {
-          const allWords = `${title} ${desc} ${noteContent}`.split(/\s+/);
+          // Include URL/domain and collections, not just title or notes.
+          // This makes misspelled platform names (e.g. "Yootibe") discoverable
+          // even when the item title never mentions the platform.
+          const allWords = `${title} ${domain} ${collectionNames} ${desc} ${noteContent}`
+            .split(/[^a-z0-9]+/)
+            .filter(word => word.length >= 3 && word.length <= 32)
+            .slice(0, 300);
           for (const word of allWords) {
             if (word.length >= 3 && Math.abs(word.length - token.length) <= 2) {
               const dist = levenshteinDistance(token, word);

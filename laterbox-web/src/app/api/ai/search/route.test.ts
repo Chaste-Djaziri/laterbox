@@ -104,6 +104,8 @@ test('allows Pro plan account to query Gemini and returns structured search resu
                       contentType: 'video',
                       dateRange: { start: '2026-10-01T00:00:00Z', end: '2026-10-31T23:59:59Z', label: 'October 2026' },
                       semanticKeywords: ['recipes'],
+                      correctedQuery: 'video I saved in October about recipes',
+                      suggestedQueries: ['October cooking videos', 'saved recipe tutorials'],
                       rankedItemIds: ['item-1'],
                       explanations: { 'item-1': 'Matches video format and October save date.' },
                       summary: 'Found 1 video saved in October 2026.',
@@ -138,6 +140,8 @@ test('allows Pro plan account to query Gemini and returns structured search resu
     assert.equal(data.isAi, true);
     assert.equal(data.parsedFilters.contentType, 'video');
     assert.deepEqual(data.rankedItemIds, ['item-1']);
+    assert.equal(data.correctedQuery, 'video I saved in October about recipes');
+    assert.deepEqual(data.suggestedQueries, ['October cooking videos', 'saved recipe tutorials']);
   } finally {
     globalThis.fetch = originalFetch;
     if (originalServiceKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;

@@ -2,12 +2,12 @@
 
 import React from 'react';
 import { LaterBoxItem } from '@/lib/supabase/types';
+import { useIntelligentSearch } from '@/lib/search/useIntelligentSearch';
 import {
   InboxSearchFilters,
   formatEmailDate,
   getEmailSender,
   itemMatchesFilters,
-  itemMatchesQuery,
 } from '@/lib/utils/emailFormatters';
 import {
   Search,
@@ -37,13 +37,16 @@ export function SearchLivePreviewDropdown({
   onSelectAllResults,
   onSelectItem,
 }: SearchLivePreviewDropdownProps) {
-  // Filter matches for the live dropdown preview
+  const intelligent = useIntelligentSearch(searchQuery, items, true, false);
+  // Preserve ranking from shared Supabase search and AI where available.
   const matchingItems = React.useMemo(() => {
     if (!searchQuery.trim()) return [];
-    return items
-      .filter((item) => itemMatchesQuery(item, searchQuery) && itemMatchesFilters(item, filters))
+    const byID = new Map(items.map(item => [item.id, item]));
+    return intelligent.ids
+      .map(id => byID.get(id))
+      .filter((item): item is LaterBoxItem => Boolean(item) && itemMatchesFilters(item!, filters))
       .slice(0, 5);
-  }, [items, searchQuery, filters]);
+  }, [items, searchQuery, filters, intelligent.ids]);
 
   const toggleAttachment = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -155,6 +158,19 @@ export function SearchLivePreviewDropdown({
           <span>Media</span>
         </button>
       </div>
+
+      {(intelligent.isAiRanked || intelligent.suggestions.length > 0) && (
+        <div className="px-3 py-2 flex flex-wrap items-center gap-1.5 bg-[#f8f9eb]">
+          {intelligent.isAiRanked && <span className="text-[11px] font-semibold text-[#3d4929]">Semantic search</span>}
+          {intelligent.suggestions.map(suggestion => (
+            <button key={suggestion} type="button"
+              className="rounded-full bg-white border border-[#d0db84] px-2.5 py-1 text-xs text-[#171711] hover:bg-[#e6edb0]"
+              onClick={() => window.dispatchEvent(new CustomEvent('laterbox-search-suggestion', { detail: suggestion }))}>
+              {suggestion}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* 2. Matching Results List */}
       <div className="divide-y divide-[#f0ede4] max-h-[340px] overflow-y-auto">

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useItems } from '@/lib/store/ItemContext';
 import { useBilling } from '@/lib/store/BillingContext';
+import { useIntelligentSearch } from '@/lib/search/useIntelligentSearch';
 import {
   parseAmbiguousQuery,
   filterAndRankAmbiguousItems,
@@ -69,19 +70,24 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
   // Parse ambiguous search query
   const parsed = useMemo(() => parseAmbiguousQuery(query), [query]);
 
-  // Filtered & ranked items based on ambiguous query & format
+  const intelligent = useIntelligentSearch(query, items, isOpen);
+
+  // Shared Supabase results + optional AI ranking, constrained by the
+  // selected format and date filters. Local matches remain available offline.
   const matchingItems = useMemo(() => {
-    if (!query.trim()) {
-      return items;
-    }
+    if (!query.trim()) return items;
 
     const effectiveParsed: ParsedSearchQuery = {
       ...parsed,
       contentType: formatFilter !== 'all' ? (formatFilter as AmbiguousContentType) : parsed.contentType,
     };
-
-    return filterAndRankAmbiguousItems(items, effectiveParsed).map((r) => r.item);
-  }, [items, query, formatFilter, parsed]);
+    const byID = new Map(items.map(item => [item.id, item]));
+    const filterOnly = { ...effectiveParsed, cleanedKeywords: '' };
+    return intelligent.ids
+      .map(id => byID.get(id))
+      .filter((item): item is LaterBoxItem => Boolean(item))
+      .filter(item => filterAndRankAmbiguousItems([item], filterOnly).length > 0);
+  }, [items, query, formatFilter, parsed, intelligent.ids]);
 
   // If query is empty, show top 4 recent items + nav shortcuts
   const displayedItems = useMemo(() => {
@@ -253,6 +259,23 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
                 {parsed.contentType.toUpperCase()}
               </span>
             )}
+          </div>
+        )}
+
+        {query.trim() && (intelligent.isAiRanked || intelligent.suggestions.length > 0) && (
+          <div className="px-4 py-2 flex flex-wrap gap-2 items-center border-b border-[#e4e0d5] bg-[#f8f9eb]">
+            {intelligent.isAiRanked && (
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#384b20]">
+                <Sparkles className="h-3.5 w-3.5" /> Semantic ranking
+              </span>
+            )}
+            {intelligent.suggestions.map(suggestion => (
+              <button key={suggestion} type="button"
+                className="px-2.5 py-1 rounded-full border border-[#d0db84] bg-white text-[#171711] text-xs font-medium hover:bg-[#e6edb0]"
+                onClick={() => { setQuery(suggestion); setSelectedIndex(0); }}>
+                {suggestion}
+              </button>
+            ))}
           </div>
         )}
 

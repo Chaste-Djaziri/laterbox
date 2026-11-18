@@ -107,6 +107,25 @@ test('generateSuggestedQueries produces suggestions that all guarantee results',
   }
 });
 
+test('typo-tolerant search matches saved URLs by domain even without title matches', () => {
+  const items: LaterBoxItem[] = [{
+    id: 'youtube-item',
+    title: 'Programming walkthrough',
+    url: 'https://youtube.com/watch?v=123',
+    type: 'video', status: 'inbox', favorite: false,
+    created_at: '2026-11-18T08:00:00Z',
+    updated_at: '2026-11-18T08:00:00Z',
+    metadata: {
+      item_id: 'youtube-item', domain: 'youtube.com', content_type: 'video',
+      created_at: '2026-11-18T08:00:00Z',
+      updated_at: '2026-11-18T08:00:00Z',
+      status: 'enriched', attempt_count: 1
+    }
+  }];
+  const matches = filterAndRankAmbiguousItems(items, parseAmbiguousQuery('Yootibe'));
+  assert.deepEqual(matches.map(result => result.item.id), ['youtube-item']);
+});
+
 test('generateSuggestedQueries returns empty array when no items exist', () => {
   const suggestions = generateSuggestedQueries([]);
   assert.deepEqual(suggestions, []);

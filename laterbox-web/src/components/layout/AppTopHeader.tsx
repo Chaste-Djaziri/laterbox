@@ -49,6 +49,19 @@ export function AppTopHeader() {
   const [isSearchDropdownOpen, setIsSearchDropdownOpen] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const applySuggestion = (event: Event) => {
+      const value = (event as CustomEvent<string>).detail;
+      if (typeof value !== 'string' || !value.trim()) return;
+      setSearchQuery(value.trim());
+      setIsSearchSubmitted(true);
+      setIsSearchDropdownOpen(false);
+      searchInputRef.current?.focus();
+    };
+    window.addEventListener('laterbox-search-suggestion', applySuggestion);
+    return () => window.removeEventListener('laterbox-search-suggestion', applySuggestion);
+  }, [setSearchQuery, setIsSearchSubmitted]);
+
 
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [isEditingProfileName, setIsEditingProfileName] = useState(false);
