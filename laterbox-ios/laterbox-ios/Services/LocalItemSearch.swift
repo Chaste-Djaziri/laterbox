@@ -152,9 +152,18 @@ final class LocalSearchController: ObservableObject {
                 if !corrected.isEmpty && LocalItemSearch.normalize(corrected) != original {
                     correctedQuery = corrected
                 }
+                var uniqueSuggestions = Set<String>()
                 suggestions = interpretation.suggestions
+                    .map { String(String.UnicodeScalarView($0.unicodeScalars.filter {
+                        !CharacterSet.controlCharacters.contains($0)
+                    })) }
                     .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                    .filter { !$0.isEmpty && LocalItemSearch.normalize($0) != original }
+                    .filter { candidate in
+                        let normalized = LocalItemSearch.normalize(candidate)
+                        return candidate.unicodeScalars.contains(where: { CharacterSet.alphanumerics.contains($0) })
+                            && normalized != original
+                            && uniqueSuggestions.insert(normalized).inserted
+                    }
                     .prefix(3).map { $0 }
                 let refined = Self.refinedResults(
                     SearchInterpretation(terms: corrected, contentType: interpretation.contentType, returnWindow: interpretation.returnWindow),
@@ -168,7 +177,6 @@ final class LocalSearchController: ObservableObject {
                 let expandedIDs = await index.search(corrected)
                 guard !Task.isCancelled, revision == id else { return }
                 let expanded = expandedIDs.compactMap { byID[$0] }
-                seen.removeAll()
                 seen.removeAll()
                 results = (correctedLexical + refined + expanded + results)
                     .filter { seen.insert($0.id).inserted }

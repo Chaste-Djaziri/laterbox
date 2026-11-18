@@ -614,11 +614,20 @@ public struct InboxView: View {
                                         ScrollView(.horizontal, showsIndicators: false) {
                                             HStack(spacing: 8) {
                                                 ForEach(intelligentSearch.suggestions, id: \.self) { suggestion in
-                                                    Button(suggestion) { searchQuery = suggestion }
-                                                        .font(.caption)
-                                                        .padding(.horizontal, 12)
-                                                        .padding(.vertical, 8)
-                                                        .background(InboxAppearance.surface(for: colorScheme), in: Capsule())
+                                                    Button {
+                                                        searchQuery = suggestion
+                                                        LBHaptic.light()
+                                                    } label: {
+                                                        Text(suggestion)
+                                                            .font(.system(size: 12, weight: .medium))
+                                                            .foregroundStyle(InboxAppearance.textPrimary(for: colorScheme))
+                                                            .lineLimit(1)
+                                                            .padding(.horizontal, 12)
+                                                            .padding(.vertical, 8)
+                                                            .background(InboxAppearance.surface(for: colorScheme), in: Capsule())
+                                                            .overlay(Capsule().strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1))
+                                                    }
+                                                    .buttonStyle(.plain)
                                                 }
                                             }
                                             .padding(.horizontal, 18)

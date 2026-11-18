@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Search suggestion visibility]** Ensure suggested-search chips have explicit readable text colors in light and dark mode and suppress blank or non-printing model suggestions.
+
 - **[iOS / Search retrieval and shared index]** Fix misspelled Home searches returning empty results, merge corrected keyword and local semantic matches with account-scoped server search, and maintain a Supabase full-text/trigram search index automatically from items, metadata, notes, content and attachments for cross-platform reuse.
 
 - **[iOS / Persistent semantic search index]** Cache local per-item content passages and sentence embeddings for Home search, incrementally refresh changed items, remove deleted items, clear indexed data on sign-out, and show indexed-item coverage in search.
