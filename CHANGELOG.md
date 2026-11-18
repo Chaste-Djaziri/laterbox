@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Persistent semantic search index]** Cache local per-item content passages and sentence embeddings for Home search, incrementally refresh changed items, remove deleted items, clear indexed data on sign-out, and show indexed-item coverage in search.
+
 - **[iOS / Home intelligent search]** Add private on-device query understanding, spelling suggestions, and sentence-level semantic ranking to Home search, with a fast lexical fallback when Apple Foundation Models are disabled or unavailable.
 
 - **[iOS / AI model settings]** Remove custom cloud-model selection and API-key configuration from the iOS settings screen, leaving a default-on on-device preference on supported devices with local fallback.

@@ -9,7 +9,6 @@ import FoundationModels
 @MainActor
 public enum LocalItemSearch {
     private static let embedding = NLEmbedding.wordEmbedding(for: .english)
-    private static let sentenceEmbedding = NLEmbedding.sentenceEmbedding(for: .english)
     private static var cache: [String: (Date, String)] = [:]
     private static let noise: Set<String> = ["the", "that", "about", "find", "my", "saved", "something", "a", "an", "for", "me", "show"]
 
@@ -38,22 +37,6 @@ public enum LocalItemSearch {
                 if term.count >= 4 && words.contains(where: { editDistance(term, $0) <= 1 }) { score += 2; hits += 1; continue }
                 if let embedding, embedding.contains(term), words.contains(where: { embedding.contains($0) && embedding.distance(between: term, and: $0) < 0.65 }) { score += 1; hits += 1 }
             }
-            // Sentence embeddings capture relationships beyond literal keywords.
-            // Restrict the input size to keep local ranking responsive.
-            if let sentenceEmbedding, q.count > 2 {
-                let semanticText = String([
-                    item.title, item.summary, item.noteContent ?? "",
-                    item.textContent ?? "", item.tags.joined(separator: " "),
-                    item.category, item.collectionName ?? ""
-                ].joined(separator: ". ").prefix(900))
-                if !semanticText.isEmpty {
-                    let distance = sentenceEmbedding.distance(between: query, and: semanticText)
-                    if distance.isFinite && distance < 0.9 {
-                        score += max(0, 1.0 - distance) * 8
-                        hits += 1
-                    }
-                }
-            }
             guard hits > 0 else { return nil }
             return (item, score + Double(hits) / Double(terms.count))
         }.sorted { $0.1 == $1.1 ? $0.0.createdAt > $1.0.createdAt : $0.1 > $1.1 }.map(\.0)
@@ -80,11 +63,14 @@ final class LocalSearchController: ObservableObject {
     @Published var results: [LBItem] = []
     @Published var correctedQuery: String? = nil
     @Published var suggestions: [String] = []
+    @Published private(set) var indexedItemCount = 0
     private var task: Task<Void, Never>?
     private var revision = UUID()
     private var lastQuery = ""
     private var lastItems: [LBItem] = []
     private var lastIncludeDeleted = false
+    private var snapshotSignature = ""
+    private var cachedDocuments: [SearchIndexDocument] = []
     private var settingsObserver: AnyCancellable?
 
     init() {
@@ -107,34 +93,58 @@ final class LocalSearchController: ObservableObject {
         let id = UUID(); revision = id
         correctedQuery = nil
         suggestions = []
-        // Immediate local results don't require the system language model.
+
+        // Keep the UI responsive while the index is updating.
         results = LocalItemSearch.search(query, in: items, includeDeleted: includeDeleted)
-        guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        // Snapshots contain no SwiftData objects, so indexing can run off the main actor.
+        let signature = items.map {
+            "\($0.id):\($0.updatedAt.timeIntervalSinceReferenceDate):\($0.status):\($0.userId ?? "")"
+        }.joined(separator: "|")
+        if signature != snapshotSignature {
+            cachedDocuments = items.filter { $0.status != ItemStatus.deleted.rawValue }
+                .map(SearchIndexDocument.init)
+            snapshotSignature = signature
+        }
+        let documents = cachedDocuments
         task = Task {
+            let index = PersistentSemanticSearchIndex.shared
+            await index.reconcile(documents)
+            guard !Task.isCancelled, revision == id else { return }
+            indexedItemCount = await index.count
+            guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+
+            let rankedIDs = await index.search(query)
+            guard !Task.isCancelled, revision == id else { return }
+            let byID = Dictionary(items.filter { includeDeleted || $0.status != ItemStatus.deleted.rawValue }
+                .map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            let semantic = rankedIDs.compactMap { byID[$0] }
+            var seen = Set<String>()
+            results = (results + semantic).filter { seen.insert($0.id).inserted }
+
             do {
                 try await Task.sleep(for: .milliseconds(350))
                 try Task.checkCancellation()
                 let interpretation = try await OnDeviceSearchUnderstanding.interpret(query)
                 guard !Task.isCancelled, revision == id else { return }
                 let corrected = interpretation.terms.trimmingCharacters(in: .whitespacesAndNewlines)
-                let normalizedOriginal = LocalItemSearch.normalize(query)
-                let normalizedCorrection = LocalItemSearch.normalize(corrected)
-                if !corrected.isEmpty && normalizedCorrection != normalizedOriginal {
+                let original = LocalItemSearch.normalize(query)
+                if !corrected.isEmpty && LocalItemSearch.normalize(corrected) != original {
                     correctedQuery = corrected
                 }
                 suggestions = interpretation.suggestions.filter {
-                    !$0.isEmpty && LocalItemSearch.normalize($0) != normalizedOriginal
+                    !$0.isEmpty && LocalItemSearch.normalize($0) != original
                 }.prefix(3).map { $0 }
-                let primary = Self.refinedResults(
+                let refined = Self.refinedResults(
                     SearchInterpretation(terms: corrected, contentType: interpretation.contentType, returnWindow: interpretation.returnWindow),
                     query: query, items: items, includeDeleted: includeDeleted
                 )
-                // Preserve all original lexical matches and append useful semantic matches.
-                let expanded = LocalItemSearch.search(corrected, in: items, includeDeleted: includeDeleted)
-                var seen = Set<String>()
-                results = (primary + expanded + results).filter { seen.insert($0.id).inserted }
+                let expandedIDs = await index.search(corrected)
+                guard !Task.isCancelled, revision == id else { return }
+                let expanded = expandedIDs.compactMap { byID[$0] }
+                seen.removeAll()
+                results = (refined + expanded + results).filter { seen.insert($0.id).inserted }
             } catch {
-                // Keep local results even when Apple Intelligence is unavailable or fails.
+                // Local index and lexical matches still work without Foundation Models.
             }
         }
     }
@@ -219,5 +229,138 @@ private enum OnDeviceSearchUnderstanding {
         }
         #endif
         return OnDeviceSearchInterpretation(terms: query)
+    }
+}
+
+
+// MARK: - Private, persistent semantic index
+
+/// Immutable snapshots prevent background indexing from accessing SwiftData models.
+private struct SearchIndexDocument: Sendable {
+    let id: String
+    let fingerprint: String
+    let passages: [String]
+
+    @MainActor
+    init(_ item: LBItem) {
+        id = item.id
+        let attachments = (item.attachmentsData.flatMap {
+            try? JSONDecoder().decode([SharedAttachment].self, from: $0)
+        } ?? []).map(\.name).joined(separator: " ")
+        let fields = [
+            item.title, item.summary, item.metadataDescription ?? "",
+            item.siteName ?? "", item.domain ?? "", item.url ?? "",
+            item.category, item.collectionName ?? "", item.tags.joined(separator: " "),
+            attachments, item.noteContent ?? "", item.textContent ?? "",
+            item.formattedContent
+        ]
+        // Preserve descriptive fields and index long notes/content in separate
+        // overlapping chunks so a useful passage is not buried by the title.
+        let descriptive = fields.prefix(9).filter { !$0.isEmpty }.joined(separator: ". ")
+        let longContent = fields.dropFirst(9).filter { !$0.isEmpty }.joined(separator: "\n")
+        var parts = [String(descriptive.prefix(1000))]
+        let chars = Array(longContent.prefix(12_000))
+        var offset = 0
+        while offset < chars.count && parts.count < 9 {
+            parts.append(String(chars[offset..<min(offset + 700, chars.count)]))
+            offset += 560
+        }
+        passages = parts.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        let source = passages.joined(separator: "\u{001F}")
+        // Stable FNV-1a fingerprint for detecting edits across launches.
+        var hash: UInt64 = 14_695_981_039_346_656_037
+        for byte in source.utf8 {
+            hash = (hash ^ UInt64(byte)) &* 1_099_511_628_211
+        }
+        fingerprint = String(hash, radix: 16)
+    }
+}
+
+/// Search representations remain in the app's local cache; never uploaded.
+/// The OS may purge cache files, in which case they are rebuilt from SwiftData.
+private actor PersistentSemanticSearchIndex {
+    static let shared = PersistentSemanticSearchIndex()
+
+    private struct Entry: Codable {
+        var fingerprint: String
+        var passages: [String]
+        var vectors: [[Float]]
+    }
+    private struct StoredIndex: Codable {
+        var version: Int
+        var entries: [String: Entry]
+    }
+
+    private let version = 1
+    private var loaded = false
+    private var entries: [String: Entry] = [:]
+    private let embedding = NLEmbedding.sentenceEmbedding(for: .english)
+
+    var count: Int { entries.count }
+
+    private var fileURL: URL {
+        let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        return folder.appendingPathComponent("laterbox-semantic-index-v1.json")
+    }
+
+    private func loadIfNeeded() {
+        guard !loaded else { return }
+        loaded = true
+        guard let data = try? Data(contentsOf: fileURL),
+              let stored = try? JSONDecoder().decode(StoredIndex.self, from: data),
+              stored.version == version else { return }
+        entries = stored.entries
+    }
+
+    func reconcile(_ documents: [SearchIndexDocument]) {
+        loadIfNeeded()
+        let valid = Set(documents.map(\.id))
+        let oldCount = entries.count
+        entries = entries.filter { valid.contains($0.key) }
+        var changed = entries.count != oldCount
+        for document in documents {
+            if entries[document.id]?.fingerprint == document.fingerprint { continue }
+            let vectors = document.passages.map { text -> [Float] in
+                embedding?.vector(for: text).map { $0.map(Float.init) } ?? []
+            }
+            entries[document.id] = Entry(
+                fingerprint: document.fingerprint,
+                passages: document.passages,
+                vectors: vectors
+            )
+            changed = true
+        }
+        guard changed, let data = try? JSONEncoder().encode(StoredIndex(version: version, entries: entries)) else { return }
+        // Atomic replacement prevents partial/corrupt indexes on interruption.
+        try? data.write(to: fileURL, options: [.atomic, .completeFileProtectionUnlessOpen])
+    }
+
+    func search(_ query: String) -> [String] {
+        loadIfNeeded()
+        guard let vector = embedding?.vector(for: query), !vector.isEmpty else { return [] }
+        return entries.compactMap { id, entry -> (String, Double)? in
+            let best = entry.vectors.map { cosine(vector, $0) }.max() ?? 0
+            // Reject weak correlations instead of returning every saved item.
+            guard best >= 0.40 else { return nil }
+            return (id, best)
+        }
+        .sorted { $0.1 > $1.1 }
+        .prefix(100)
+        .map(\.0)
+    }
+
+    private func cosine(_ lhs: [Double], _ rhs: [Float]) -> Double {
+        guard lhs.count == rhs.count else { return 0 }
+        var dot = 0.0
+        var a = 0.0
+        var b = 0.0
+        for i in lhs.indices {
+            let value = Double(rhs[i])
+            dot += lhs[i] * value
+            a += lhs[i] * lhs[i]
+            b += value * value
+        }
+        guard a > 0, b > 0 else { return 0 }
+        return dot / sqrt(a * b)
     }
 }

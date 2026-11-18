@@ -56,6 +56,13 @@ enum LocalAccountDataEraser {
         try context.delete(model: LBCollection.self)
         try context.save()
 
+        // Remove cached semantic passages and vectors with the local account.
+        let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("laterbox-semantic-index-v1.json")
+        if FileManager.default.fileExists(atPath: cache.path) {
+            try FileManager.default.removeItem(at: cache)
+        }
+
         // The share extension, widgets and the app share this storage.
         // Delete only LaterBox-owned paths, never the app-group container itself.
         let ownedPaths = ["Captures", "Attachments", "ai_settings.json", "cached_collections.json"]

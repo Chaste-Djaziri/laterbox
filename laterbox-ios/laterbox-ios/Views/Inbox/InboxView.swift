@@ -580,7 +580,14 @@ public struct InboxView: View {
                             } else {
                                 // Search Quick Results (Matching Image 1 layout with our segmented email cards)
                                 VStack(alignment: .leading, spacing: 8) {
-                                    Text("Quick results (\(searchResults.count))")
+                                    HStack(spacing: 8) {
+                                        Text("Quick results (\(searchResults.count))")
+                                        Spacer()
+                                        if intelligentSearch.indexedItemCount > 0 {
+                                            Label("\(intelligentSearch.indexedItemCount) indexed", systemImage: "sparkle.magnifyingglass")
+                                                .font(.system(size: 11, weight: .medium))
+                                        }
+                                    }
                                         .font(.system(size: 13, weight: .bold))
                                         .foregroundColor(Color.secondary)
                                         .padding(.horizontal, 18)
