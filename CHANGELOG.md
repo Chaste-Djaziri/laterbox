@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / AI model settings]** Remove custom cloud-model selection and API-key configuration from the iOS settings screen, leaving a default-on on-device preference on supported devices with local fallback.
+
 - **[Web / Mobile extension notice]** Hide the browser-extension-disconnected dashboard notification on mobile and keep it available on desktop; preserve guest and sync warnings on both screen sizes.
 
 - **[Web / Mobile dashboard]** Remove the mobile-only under-development blocking overlay so authenticated visitors can use the LaterBox web dashboard on phones and tablets without page-scroll locking.

@@ -187,6 +187,7 @@ final class LaterAIModelManager: ObservableObject {
         didSet {
             if !isResettingForSignOut {
                 UserDefaults.standard.set(isOnDeviceModelEnabled, forKey: "laterbox_enable_on_device_model")
+                selectedProvider = isOnDeviceModelEnabled && isOnDeviceModelSupported ? .onDevice : .local
                 syncToSharedSettings()
             }
         }
@@ -357,7 +358,8 @@ final class LaterAIModelManager: ObservableObject {
         if UserDefaults.standard.object(forKey: "laterbox_enable_on_device_model") != nil {
             self.isOnDeviceModelEnabled = isSupported && UserDefaults.standard.bool(forKey: "laterbox_enable_on_device_model")
         } else {
-            self.isOnDeviceModelEnabled = isSupported && sharedSettings.isOnDeviceModelEnabled
+            // No explicit preference yet: opt in automatically on supported hardware.
+            self.isOnDeviceModelEnabled = isSupported
         }
 
         self.bazaarlinkApiKey = !sharedSettings.bazaarlinkApiKey.isEmpty ? sharedSettings.bazaarlinkApiKey : (UserDefaults.standard.string(forKey: "laterbox_bazaarlink_api_key") ?? "")
@@ -370,24 +372,16 @@ final class LaterAIModelManager: ObservableObject {
         self.openaiModel = !sharedSettings.openaiModel.isEmpty ? sharedSettings.openaiModel : (UserDefaults.standard.string(forKey: "laterbox_openai_model") ?? "gpt-4o-mini")
         self.claudeModel = !sharedSettings.claudeModel.isEmpty ? sharedSettings.claudeModel : (UserDefaults.standard.string(forKey: "laterbox_claude_model") ?? "claude-3-5-haiku-20241022")
 
-        if let prov = AIProviderType(rawValue: sharedSettings.selectedProvider) {
-            self.selectedProvider = prov
-        } else if let saved = UserDefaults.standard.string(forKey: "laterbox_selected_ai_provider"),
-           let prov = AIProviderType(rawValue: saved) {
-            self.selectedProvider = prov
-        }
+        // Retire legacy custom-provider selections in iOS.
+        self.selectedProvider = isOnDeviceModelEnabled ? .onDevice : .local
         syncToSharedSettings()
     }
 
     func activeProvider() -> any LaterAIProvider {
-        switch selectedProvider {
-        case .local:
-            return DeterministicLaterAIProvider()
-        case .onDevice:
+        if isOnDeviceModelSupported && isOnDeviceModelEnabled {
             return OnDeviceLaterAIProvider()
-        case .bazaarlink, .gemini, .openai, .claude:
-            return DeterministicLaterAIProvider()
         }
+        return DeterministicLaterAIProvider()
     }
 
     func interpretSearch(_ query: String) async throws -> SearchInterpretation {
