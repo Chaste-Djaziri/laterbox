@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Offline return reminders]** Schedule returns using system calendar notifications and repair future pending requests from the local item store on launch/foreground and after syncing. Keep overdue catch-up notifications on app launch; expose pending counts and repair in Settings.
+
 - **[iOS / Home search focus layout]** Replace the Inbox logo, cloud storage and capture header with a pinned search input and filters while Home search is active; leave results scrolling underneath and restore the normal header on back.
 
 - **[iOS / Inbox viewed items]** Keep newly viewed Inbox items below unviewed ones instead of promoting them when their read state updates; subtly dim viewed rows while preserving readability and interactivity.

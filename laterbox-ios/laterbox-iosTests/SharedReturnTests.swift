@@ -20,6 +20,29 @@ import Foundation
         try SharedCaptureImporter.refresh(context: context, now: now)
         #expect(try context.fetchCount(FetchDescriptor<LBItem>()) == 3)
     }
+    @Test func nearestScheduledReturnsPrioritizeUpcomingWithoutPastDates() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let future = (1...75).map { number in
+            ReturnReminderReconciler.Candidate(
+                id: String(format: "item-%03d", number),
+                title: "Reminder \(number)",
+                body: nil,
+                date: now.addingTimeInterval(Double(number) * 60)
+            )
+        }
+        let expired = ReturnReminderReconciler.Candidate(
+            id: "expired", title: "Past", body: nil,
+            date: now.addingTimeInterval(-60)
+        )
+        let selected = ReturnReminderReconciler.nearest(
+            Array(future.reversed()) + [expired], now: now
+        )
+        #expect(selected.count == ReturnReminderReconciler.capacity)
+        #expect(selected.first?.id == "item-001")
+        #expect(selected.last?.id == "item-060")
+        #expect(!selected.contains { $0.id == "expired" })
+    }
+
     @Test func attachmentAndCaptureRoundTrip() throws {
         var capture = SharedCapture()
         capture.content = "Original text"

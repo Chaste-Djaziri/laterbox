@@ -44,6 +44,7 @@ struct ContentView: View {
                     .task {
                         // Trigger automatic sync on app launch
                         await coordinator.syncPendingItems(context: modelContext, announceFailure: false)
+                        await ReturnReminderReconciler.refresh(context: modelContext)
                     }
             }
 
@@ -89,6 +90,8 @@ struct ContentView: View {
             // Startup sync and local imports continue behind the brief logo assembly.
             // The splash does not wait on network or entitlement requests.
             try? SharedCaptureImporter.refresh(context: modelContext)
+            // Register upcoming local alerts before network or billing work.
+            await ReturnReminderReconciler.refresh(context: modelContext)
             await StoreKitManager.shared.updatePurchasedProducts()
             await coordinator.refreshEntitlement()
         }
@@ -210,9 +213,11 @@ struct ContentView: View {
             if newPhase == .active {
                 try? SharedCaptureImporter.refresh(context: modelContext)
                 Task {
+                    await ReturnReminderReconciler.refresh(context: modelContext)
                     await StoreKitManager.shared.updatePurchasedProducts()
                     await coordinator.refreshEntitlement()
                     await coordinator.syncPendingItems(context: modelContext, announceFailure: false)
+                    await ReturnReminderReconciler.refresh(context: modelContext)
                     await PlatformMaintenanceManager.shared.checkStatus()
                 }
                 clipboardManager.checkForCopiedItem()

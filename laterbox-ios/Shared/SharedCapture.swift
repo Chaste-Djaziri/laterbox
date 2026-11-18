@@ -312,8 +312,15 @@ enum ReturnNotification {
             content.body = "A scheduled item is ready for review in your inbox."
         }
         content.sound = .default
-        content.userInfo = ["itemID": id]
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, date.timeIntervalSinceNow), repeats: false)
+        content.userInfo = ["itemID": id, "scheduledAt": date.timeIntervalSince1970]
+        // The system owns calendar-triggered delivery, even if Laterbox is
+        // suspended, terminated or offline. Do not rely on an in-app timer.
+        var components = Calendar.current.dateComponents(
+            [.year, .month, .day, .hour, .minute, .second], from: date
+        )
+        components.calendar = Calendar.current
+        components.timeZone = .current
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
         try await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
         return true
     }

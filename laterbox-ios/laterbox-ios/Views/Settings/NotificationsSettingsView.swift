@@ -7,10 +7,13 @@
 
 import SwiftUI
 import UserNotifications
+import SwiftData
 
 public struct NotificationsSettingsView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.modelContext) private var modelContext
     @State private var notificationStatus: UNAuthorizationStatus = .notDetermined
+    @State private var scheduledReturnCount = 0
     @State private var isSendingTestNotification = false
     @State private var testNotificationScheduled = false
     @State private var testNotificationErrorMessage: String? = nil
@@ -92,6 +95,34 @@ public struct NotificationsSettingsView: View {
                                     .padding(.vertical, 4)
                                     .background(Capsule().fill(AppTheme.accent))
                                 }
+
+                                HStack {
+                                    Image(systemName: "calendar.badge.clock")
+                                        .foregroundStyle(SettingsAppearance.textSecondary(for: colorScheme))
+                                    Text("Scheduled return alerts")
+                                        .font(.subheadline)
+                                        .foregroundStyle(SettingsAppearance.textPrimary(for: colorScheme))
+                                    Spacer()
+                                    Text("\(scheduledReturnCount)")
+                                        .font(.subheadline.weight(.semibold))
+                                        .monospacedDigit()
+                                        .foregroundStyle(SettingsAppearance.textPrimary(for: colorScheme))
+                                }
+
+                                Button {
+                                    Task {
+                                        await ReturnReminderReconciler.refresh(context: modelContext)
+                                        await refreshNotificationStatus()
+                                    }
+                                    LBHaptic.light()
+                                } label: {
+                                    Label("Repair Scheduled Reminders", systemImage: "arrow.clockwise")
+                                        .font(.caption.weight(.semibold))
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 8)
+                                }
+                                .buttonStyle(.plain)
+                                .foregroundStyle(SettingsAppearance.textPrimary(for: colorScheme))
 
                                 Divider().background(SettingsAppearance.border(for: colorScheme))
 
@@ -339,8 +370,13 @@ public struct NotificationsSettingsView: View {
 
     private func refreshNotificationStatus() async {
         let status = await ReturnNotification.currentAuthorizationStatus()
+        let pending = await UNUserNotificationCenter.current().pendingNotificationRequests()
+        let scheduledCount = pending.filter { request in
+            (request.content.userInfo["itemID"] as? String) == request.identifier
+        }.count
         await MainActor.run {
             self.notificationStatus = status
+            self.scheduledReturnCount = scheduledCount
         }
     }
 
@@ -349,6 +385,7 @@ public struct NotificationsSettingsView: View {
         Task {
             do {
                 _ = try await ReturnNotification.requestPermissions()
+                await ReturnReminderReconciler.refresh(context: modelContext)
                 await refreshNotificationStatus()
             } catch {
                 await MainActor.run {
