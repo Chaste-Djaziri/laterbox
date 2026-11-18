@@ -391,12 +391,29 @@ public struct InboxView: View {
                                         searchHasAttachmentOnly = false
                                     }
                                     isSearchFocused = false
-                                    LBHaptic.light()
+                                    LBHaptic.medium()
                                 } label: {
                                     Image(systemName: "arrow.left")
-                                        .font(.system(size: 18, weight: .medium))
-                                        .foregroundColor(InboxAppearance.textPrimary(for: colorScheme))
-                                        .frame(width: 36, height: 36)
+                                        .font(.system(size: 17, weight: .semibold))
+                                        .foregroundStyle(InboxAppearance.textPrimary(for: colorScheme))
+                                        .frame(width: 44, height: 44)
+                                        .contentShape(Circle())
+                                        .background {
+                                            if #available(iOS 26.0, *) {
+                                                Circle()
+                                                    .fill(.clear)
+                                                    .glassEffect(.regular.interactive(), in: .circle)
+                                            } else {
+                                                Circle()
+                                                    .fill(.ultraThinMaterial)
+                                                    .overlay {
+                                                        Circle().strokeBorder(
+                                                            InboxAppearance.border(for: colorScheme),
+                                                            lineWidth: 1
+                                                        )
+                                                    }
+                                            }
+                                        }
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel("Back to inbox")
@@ -409,8 +426,11 @@ public struct InboxView: View {
                                     TextField("Search in LaterBox", text: $searchQuery)
                                         .font(.system(size: 16))
                                         .foregroundColor(InboxAppearance.textPrimary(for: colorScheme))
+                                        .tint(colorScheme == .dark ? .white : .black)
                                         .focused($isSearchFocused)
                                         .submitLabel(.search)
+                                        .textInputAutocapitalization(.never)
+                                        .autocorrectionDisabled(false)
 
                                     if !searchQuery.isEmpty {
                                         Button {
