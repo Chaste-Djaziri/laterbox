@@ -130,7 +130,14 @@ public struct InboxView: View {
                 items = allItems.filter { $0.status == ItemStatus.deleted.rawValue }
             }
         }
-        return items.deduplicatedForDisplay()
+        let unique = items.deduplicatedForDisplay()
+        // Viewed Inbox items stay below unviewed items regardless of updatedAt.
+        guard selectedCollection == nil, selectedMailbox == .inbox else { return unique }
+        return unique.sorted {
+            if $0.seen != $1.seen { return !$0.seen }
+            if $0.createdAt != $1.createdAt { return $0.createdAt > $1.createdAt }
+            return $0.id < $1.id
+        }
     }
 
     private var emptyTitleText: String {
@@ -815,6 +822,8 @@ public struct InboxView: View {
                                             )
                                         }
                                         .buttonStyle(.plain)
+                                        // Muted but fully legible and interactive after viewing.
+                                        .opacity(selectedCollection == nil && selectedMailbox == .inbox && item.seen ? 0.68 : 1)
                                         .accessibilityIdentifier("Inbox Item Row \(item.id)")
                                         // Reset UIKit swipe state when an item moves between mailboxes.
                                         .id("\(selectedMailbox.rawValue)-\(selectedCollection ?? "")-\(item.id)")
