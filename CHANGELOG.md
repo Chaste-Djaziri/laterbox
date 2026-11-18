@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Home search focus layout]** Replace the Inbox logo, cloud storage and capture header with a pinned search input and filters while Home search is active; leave results scrolling underneath and restore the normal header on back.
+
 - **[iOS / Inbox viewed items]** Keep newly viewed Inbox items below unviewed ones instead of promoting them when their read state updates; subtly dim viewed rows while preserving readability and interactivity.
 
 - **[iOS / Returns semantic search]** Reuse the Home on-device semantic, typo-correction and Supabase search controller in Today, Upcoming and Someday, preserving section-specific results, existing instant matches and visible suggestion chips.

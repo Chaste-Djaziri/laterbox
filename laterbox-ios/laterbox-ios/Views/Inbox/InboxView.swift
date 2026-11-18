@@ -248,145 +248,10 @@ public struct InboxView: View {
         .padding(.bottom, 8)
     }
 
-    public var body: some View {
-        NavigationStack(path: $itemPath) {
-            ZStack {
-                InboxGrainBackground().ignoresSafeArea()
-
-                VStack(spacing: 0) {
-                    // The header is part of this navigation root, not the outer
-                    // TabView. A push removes it without resizing the Inbox shell.
-                    if usesHeaderRefreshLogo {
-                        InboxHeaderView(
-                            refreshPull: $refreshPull,
-                            refreshIsRunning: $refreshIsRunning,
-                            showingCapture: $navigateToCapture
-                        )
-                    }
-
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 0) {
-                        if usesHeaderRefreshLogo {
-                            LaterBoxPullRefreshMarker(
-                                distance: $refreshPull,
-                                enabled: !refreshIsRunning
-                            )
-                            .frame(height: 1)
-                        }
-                        // 1. Mobile Top Search Bar (Inactive vs Active Expanding state)
-                        if !isSearchActive {
-                            if isTabRoot {
-                                tabbedSearchHeader
-                            } else {
-                            // Standard Top Bar
-                            HStack(spacing: 10) {
-                                Button {
-                                    LBHaptic.light()
-                                    withAnimation(.spring(response: 0.32, dampingFraction: 0.85)) {
-                                        showingSidebar = true
-                                    }
-                                } label: {
-                                    Image(systemName: "line.3.horizontal")
-                                        .font(.system(size: 20, weight: .regular))
-                                        .foregroundColor(InboxAppearance.textPrimary(for: colorScheme))
-                                        .frame(width: 36, height: 36)
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel("Open sidebar")
-
-                                Button {
-                                    withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
-                                        isSearchActive = true
-                                    }
-                                    isSearchFocused = true
-                                    LBHaptic.light()
-                                } label: {
-                                    HStack(spacing: 8) {
-                                        Text("Ask LaterBox")
-                                            .font(.system(size: 16, weight: .regular))
-                                            .foregroundColor(Color.secondary)
-
-                                        Spacer()
-
-                                        Image(systemName: "sparkles")
-                                            .font(.system(size: 15, weight: .medium))
-                                            .foregroundColor(Color(hex: "1A73E8"))
-                                    }
-                                    .padding(.horizontal, 16)
-                                    .frame(height: 48)
-                                    .background(InboxAppearance.surface(for: colorScheme), in: Capsule())
-                                    .overlay(
-                                        Capsule().strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1)
-                                    )
-                                    .shadow(color: Color.black.opacity(0.04), radius: 6, y: 2)
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel("Search inbox")
-
-                                Button {
-                                    showingProfileMenu = true
-                                } label: {
-                                    ZStack {
-                                        Circle()
-                                            .fill(Color(hex: "171711"))
-                                            .frame(width: 36, height: 36)
-                                        Text(userInitial)
-                                            .font(.system(size: 14, weight: .bold))
-                                            .foregroundColor(.white)
-                                    }
-                                    .overlay(
-                                        Circle().stroke(Color(hex: "1A73E8"), lineWidth: 2)
-                                    )
-                                }
-                                .buttonStyle(.plain)
-                                .popover(isPresented: $showingProfileMenu, arrowEdge: .top) {
-                                    VStack(alignment: .leading, spacing: 0) {
-                                        profileMenuRow("Settings", icon: "gearshape.fill") {
-                                            showingProfileMenu = false
-                                            navigateToSettings = true
-                                        }
-
-                                        Divider().padding(.vertical, 6)
-
-                                        if let email = coordinator.currentUserEmail, !email.isEmpty {
-                                            Text(email)
-                                                .font(.caption)
-                                                .foregroundStyle(.secondary)
-                                                .lineLimit(1)
-                                                .padding(.horizontal, 16)
-                                                .padding(.bottom, 6)
-                                            profileMenuRow("Log Out", icon: "rectangle.portrait.and.arrow.right", destructive: true) {
-                                                showingProfileMenu = false
-                                                showingSignOutConfirm = true
-                                            }
-                                        } else {
-                                            Text("Guest Mode")
-                                                .font(.caption.weight(.semibold))
-                                                .foregroundStyle(.secondary)
-                                                .padding(.horizontal, 16)
-                                                .padding(.bottom, 6)
-                                            profileMenuRow("Log In", icon: "person.crop.circle.badge.plus") {
-                                                showingProfileMenu = false
-                                                coordinator.showingAuthSheet = true
-                                                LBHaptic.medium()
-                                            }
-                                            profileMenuRow("Exit Guest & Clear Data", icon: "rectangle.portrait.and.arrow.right", destructive: true) {
-                                                showingProfileMenu = false
-                                                showingExitGuestConfirm = true
-                                            }
-                                        }
-                                    }
-                                    .padding(.vertical, 10)
-                                    .frame(width: 285)
-                                    .presentationCompactAdaptation(.popover)
-                                }
-                                .accessibilityLabel("Profile menu")
-                            }
-                            .padding(.horizontal, 14)
-                            .padding(.top, 10)
-                            .padding(.bottom, 8)
-                            }
-                        } else {
+    /// Search replaces the normal Inbox logo/storage/capture header and stays
+    /// pinned while result cards scroll underneath it.
+    private var expandedSearchControls: some View {
+        VStack(spacing: 0) {
                             // Active Expanded Search Top Bar (Matching Image 1 & 2 layout)
                             HStack(spacing: 10) {
                                 Button {
@@ -555,6 +420,151 @@ public struct InboxView: View {
                                 }
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 6)
+                            }
+        }
+    }
+
+    public var body: some View {
+        NavigationStack(path: $itemPath) {
+            ZStack {
+                InboxGrainBackground().ignoresSafeArea()
+
+                VStack(spacing: 0) {
+                    // The header is part of this navigation root, not the outer
+                    // TabView. A push removes it without resizing the Inbox shell.
+                    if usesHeaderRefreshLogo && !isSearchActive {
+                        InboxHeaderView(
+                            refreshPull: $refreshPull,
+                            refreshIsRunning: $refreshIsRunning,
+                            showingCapture: $navigateToCapture
+                        )
+                    }
+
+                    if isSearchActive {
+                        expandedSearchControls
+                    }
+
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 0) {
+                        if usesHeaderRefreshLogo && !isSearchActive {
+                            LaterBoxPullRefreshMarker(
+                                distance: $refreshPull,
+                                enabled: !refreshIsRunning
+                            )
+                            .frame(height: 1)
+                        }
+                        // 1. Mobile Top Search Bar (Inactive vs Active Expanding state)
+                        if !isSearchActive {
+                            if isTabRoot {
+                                tabbedSearchHeader
+                            } else {
+                            // Standard Top Bar
+                            HStack(spacing: 10) {
+                                Button {
+                                    LBHaptic.light()
+                                    withAnimation(.spring(response: 0.32, dampingFraction: 0.85)) {
+                                        showingSidebar = true
+                                    }
+                                } label: {
+                                    Image(systemName: "line.3.horizontal")
+                                        .font(.system(size: 20, weight: .regular))
+                                        .foregroundColor(InboxAppearance.textPrimary(for: colorScheme))
+                                        .frame(width: 36, height: 36)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Open sidebar")
+
+                                Button {
+                                    withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
+                                        isSearchActive = true
+                                    }
+                                    isSearchFocused = true
+                                    LBHaptic.light()
+                                } label: {
+                                    HStack(spacing: 8) {
+                                        Text("Ask LaterBox")
+                                            .font(.system(size: 16, weight: .regular))
+                                            .foregroundColor(Color.secondary)
+
+                                        Spacer()
+
+                                        Image(systemName: "sparkles")
+                                            .font(.system(size: 15, weight: .medium))
+                                            .foregroundColor(Color(hex: "1A73E8"))
+                                    }
+                                    .padding(.horizontal, 16)
+                                    .frame(height: 48)
+                                    .background(InboxAppearance.surface(for: colorScheme), in: Capsule())
+                                    .overlay(
+                                        Capsule().strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1)
+                                    )
+                                    .shadow(color: Color.black.opacity(0.04), radius: 6, y: 2)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Search inbox")
+
+                                Button {
+                                    showingProfileMenu = true
+                                } label: {
+                                    ZStack {
+                                        Circle()
+                                            .fill(Color(hex: "171711"))
+                                            .frame(width: 36, height: 36)
+                                        Text(userInitial)
+                                            .font(.system(size: 14, weight: .bold))
+                                            .foregroundColor(.white)
+                                    }
+                                    .overlay(
+                                        Circle().stroke(Color(hex: "1A73E8"), lineWidth: 2)
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                                .popover(isPresented: $showingProfileMenu, arrowEdge: .top) {
+                                    VStack(alignment: .leading, spacing: 0) {
+                                        profileMenuRow("Settings", icon: "gearshape.fill") {
+                                            showingProfileMenu = false
+                                            navigateToSettings = true
+                                        }
+
+                                        Divider().padding(.vertical, 6)
+
+                                        if let email = coordinator.currentUserEmail, !email.isEmpty {
+                                            Text(email)
+                                                .font(.caption)
+                                                .foregroundStyle(.secondary)
+                                                .lineLimit(1)
+                                                .padding(.horizontal, 16)
+                                                .padding(.bottom, 6)
+                                            profileMenuRow("Log Out", icon: "rectangle.portrait.and.arrow.right", destructive: true) {
+                                                showingProfileMenu = false
+                                                showingSignOutConfirm = true
+                                            }
+                                        } else {
+                                            Text("Guest Mode")
+                                                .font(.caption.weight(.semibold))
+                                                .foregroundStyle(.secondary)
+                                                .padding(.horizontal, 16)
+                                                .padding(.bottom, 6)
+                                            profileMenuRow("Log In", icon: "person.crop.circle.badge.plus") {
+                                                showingProfileMenu = false
+                                                coordinator.showingAuthSheet = true
+                                                LBHaptic.medium()
+                                            }
+                                            profileMenuRow("Exit Guest & Clear Data", icon: "rectangle.portrait.and.arrow.right", destructive: true) {
+                                                showingProfileMenu = false
+                                                showingExitGuestConfirm = true
+                                            }
+                                        }
+                                    }
+                                    .padding(.vertical, 10)
+                                    .frame(width: 285)
+                                    .presentationCompactAdaptation(.popover)
+                                }
+                                .accessibilityLabel("Profile menu")
+                            }
+                            .padding(.horizontal, 14)
+                            .padding(.top, 10)
+                            .padding(.bottom, 8)
                             }
                         }
 
