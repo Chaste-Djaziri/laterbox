@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Search retrieval and shared index]** Fix misspelled Home searches returning empty results, merge corrected keyword and local semantic matches with account-scoped server search, and maintain a Supabase full-text/trigram search index automatically from items, metadata, notes, content and attachments for cross-platform reuse.
+
 - **[iOS / Persistent semantic search index]** Cache local per-item content passages and sentence embeddings for Home search, incrementally refresh changed items, remove deleted items, clear indexed data on sign-out, and show indexed-item coverage in search.
 
 - **[iOS / Home intelligent search]** Add private on-device query understanding, spelling suggestions, and sentence-level semantic ranking to Home search, with a fast lexical fallback when Apple Foundation Models are disabled or unavailable.

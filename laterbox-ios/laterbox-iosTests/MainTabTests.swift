@@ -14,6 +14,18 @@ struct MainTabTests {
         #expect(Set(MainTab.allCases.map(\.symbol)).count == 5)
     }
 
+    @Test("Misspelled YouTube searches still retrieve saved links")
+    @MainActor
+    func misspelledYouTubeSearch() {
+        let item = LBItem(
+            url: "https://www.youtube.com/watch?v=demo",
+            title: "YouTube tutorial"
+        )
+        let matches = LocalItemSearch.search("Yootibe", in: [item])
+        #expect(matches.map(\.id) == [item.id])
+        #expect(LocalItemSearch.search("youtube", in: [item]).count == 1)
+    }
+
     @Test("Native remote media classification matches supported streaming codecs")
     func mediaStreamingClassification() {
         #expect(RemoteMediaKind.directURL("https://example.com/clips/video.mp4?token=abc")?.1 == .video)

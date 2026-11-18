@@ -640,6 +640,29 @@ public actor LaterBoxAPIService {
         return UUID().uuidString
     }
 
+    /// Shared, RLS-protected search index. Returns IDs only; local SwiftData remains
+    /// the source of displayed items and offline queries continue to work.
+    public func searchIndexedItems(query: String, token: String) async throws -> [String] {
+        guard let url = URL(string: "\(supabaseUrl)/rest/v1/rpc/search_saved_items") else {
+            throw URLError(.badURL)
+        }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        for (key, value) in headers(token: token) {
+            request.setValue(value, forHTTPHeaderField: key)
+        }
+        request.httpBody = try JSONSerialization.data(withJSONObject: [
+            "p_query": String(query.prefix(200)),
+            "p_limit": 100
+        ])
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+            throw URLError(.badServerResponse)
+        }
+        struct Match: Decodable { let item_id: String }
+        return try JSONDecoder().decode([Match].self, from: data).map(\.item_id)
+    }
+
     // MARK: - Sync: Remote Items & Collections Fetch
     public func fetchRemoteItems(userId: String, token: String?) async throws -> [RemoteItemDTO] {
         guard let url = URL(string: "\(supabaseUrl)/rest/v1/items?select=*&order=created_at.desc&limit=100") else {

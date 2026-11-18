@@ -34,7 +34,9 @@ public enum LocalItemSearch {
             var hits = 0
             for term in terms {
                 if text.contains(term) { score += normalize(item.title).contains(term) ? 5 : 3; hits += 1; continue }
-                if term.count >= 4 && words.contains(where: { editDistance(term, $0) <= 1 }) { score += 2; hits += 1; continue }
+                if term.count >= 4 && words.contains(where: {
+                    editDistance(term, $0) <= (term.count >= 6 ? 2 : 1)
+                }) { score += 2.5; hits += 1; continue }
                 if let embedding, embedding.contains(term), words.contains(where: { embedding.contains($0) && embedding.distance(between: term, and: $0) < 0.65 }) { score += 1; hits += 1 }
             }
             guard hits > 0 else { return nil }
@@ -46,15 +48,18 @@ public enum LocalItemSearch {
         text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current).lowercased()
     }
     static func editDistance(_ a: String, _ b: String) -> Int {
-        guard abs(a.count - b.count) <= 1 else { return 2 }
+        guard abs(a.count - b.count) <= 2 else { return 3 }
         let rhs = Array(b)
         var previous = Array(0...rhs.count)
         for (i, character) in a.enumerated() {
             var row = [i + 1]
-            for (j, other) in rhs.enumerated() { row.append(min(row[j] + 1, previous[j + 1] + 1, previous[j] + (character == other ? 0 : 1))) }
+            for (j, other) in rhs.enumerated() {
+                row.append(min(row[j] + 1, previous[j + 1] + 1,
+                               previous[j] + (character == other ? 0 : 1)))
+            }
             previous = row
         }
-        return previous.last ?? 0
+        return previous.last ?? 3
     }
 }
 
@@ -65,6 +70,7 @@ final class LocalSearchController: ObservableObject {
     @Published var suggestions: [String] = []
     @Published private(set) var indexedItemCount = 0
     private var task: Task<Void, Never>?
+    private var remoteTask: Task<Void, Never>?
     private var revision = UUID()
     private var lastQuery = ""
     private var lastItems: [LBItem] = []
@@ -89,6 +95,7 @@ final class LocalSearchController: ObservableObject {
 
     func update(_ query: String, items: [LBItem], includeDeleted: Bool = false) {
         task?.cancel()
+        remoteTask?.cancel()
         lastQuery = query; lastItems = items; lastIncludeDeleted = includeDeleted
         let id = UUID(); revision = id
         correctedQuery = nil
@@ -121,6 +128,20 @@ final class LocalSearchController: ObservableObject {
             var seen = Set<String>()
             results = (results + semantic).filter { seen.insert($0.id).inserted }
 
+
+            // Cloud lookup runs independently; network delay must not block
+            // on-device spelling suggestions or results.
+            if let token = SyncCoordinator.shared.authToken, !token.isEmpty {
+                remoteTask = Task { @MainActor in
+                    guard let cloudIDs = try? await LaterBoxAPIService.shared.searchIndexedItems(
+                        query: query, token: token
+                    ), !Task.isCancelled, revision == id else { return }
+                    var uniqueIDs = Set<String>()
+                    results = (results + cloudIDs.compactMap { byID[$0] })
+                        .filter { uniqueIDs.insert($0.id).inserted }
+                }
+            }
+
             do {
                 try await Task.sleep(for: .milliseconds(350))
                 try Task.checkCancellation()
@@ -131,18 +152,38 @@ final class LocalSearchController: ObservableObject {
                 if !corrected.isEmpty && LocalItemSearch.normalize(corrected) != original {
                     correctedQuery = corrected
                 }
-                suggestions = interpretation.suggestions.filter {
-                    !$0.isEmpty && LocalItemSearch.normalize($0) != original
-                }.prefix(3).map { $0 }
+                suggestions = interpretation.suggestions
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty && LocalItemSearch.normalize($0) != original }
+                    .prefix(3).map { $0 }
                 let refined = Self.refinedResults(
                     SearchInterpretation(terms: corrected, contentType: interpretation.contentType, returnWindow: interpretation.returnWindow),
                     query: query, items: items, includeDeleted: includeDeleted
+                )
+                // Corrected text must be rerun through lexical ranking as well:
+                // embedding similarity alone can miss URLs and proper nouns.
+                let correctedLexical = LocalItemSearch.search(
+                    corrected, in: items, includeDeleted: includeDeleted
                 )
                 let expandedIDs = await index.search(corrected)
                 guard !Task.isCancelled, revision == id else { return }
                 let expanded = expandedIDs.compactMap { byID[$0] }
                 seen.removeAll()
-                results = (refined + expanded + results).filter { seen.insert($0.id).inserted }
+                seen.removeAll()
+                results = (correctedLexical + refined + expanded + results)
+                    .filter { seen.insert($0.id).inserted }
+                if !corrected.isEmpty && corrected != query,
+                   let token = SyncCoordinator.shared.authToken, !token.isEmpty {
+                    remoteTask?.cancel()
+                    remoteTask = Task { @MainActor in
+                        guard let cloudIDs = try? await LaterBoxAPIService.shared.searchIndexedItems(
+                            query: corrected, token: token
+                        ), !Task.isCancelled, revision == id else { return }
+                        var uniqueIDs = Set<String>()
+                        results = (results + cloudIDs.compactMap { byID[$0] })
+                            .filter { uniqueIDs.insert($0.id).inserted }
+                    }
+                }
             } catch {
                 // Local index and lexical matches still work without Foundation Models.
             }
@@ -174,7 +215,7 @@ final class LocalSearchController: ObservableObject {
         return (exact + expanded).filter { seen.insert($0.id).inserted }
     }
 
-    deinit { task?.cancel() }
+    deinit { task?.cancel(); remoteTask?.cancel() }
 }
 
 private struct OnDeviceSearchInterpretation {
