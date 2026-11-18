@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Notifications / One-hour unread email]** Add Resend-powered, server-scheduled one-hour Inbox reminder emails with per-user grouped batches, one-per-arrival delivery ledger, retry and idempotency protection, Supabase Vault credential storage, and authenticated opt-out preferences. Existing Inbox backlog is excluded from initial rollout.
+
 - **[iOS / Offline return reminders]** Schedule returns using system calendar notifications and repair future pending requests from the local item store on launch/foreground and after syncing. Keep overdue catch-up notifications on app launch; expose pending counts and repair in Settings.
 
 - **[iOS / Home search focus layout]** Replace the Inbox logo, cloud storage and capture header with a pinned search input and filters while Home search is active; leave results scrolling underneath and restore the normal header on back.

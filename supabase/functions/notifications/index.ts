@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.112.0';
 import { DeliveryError, sendDelivery, type Delivery } from './providers.ts';
+import { sendUnseenEmailDigests } from './unseen-email.ts';
 
 Deno.serve(async (request) => {
   const secret = Deno.env.get('NOTIFICATION_DISPATCH_SECRET');
@@ -47,5 +48,8 @@ Deno.serve(async (request) => {
       }
     }));
   }
-  return Response.json({ sent, failed });
+  // The same pg_cron dispatcher also sends one-hour unread email batches.
+  // Email delivery is independent of push success/failure.
+  const email = await sendUnseenEmailDigests(db);
+  return Response.json({ sent, failed, email });
 });
