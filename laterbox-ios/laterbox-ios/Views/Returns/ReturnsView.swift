@@ -134,6 +134,7 @@ public struct ReturnsView: View {
     @State private var snoozeTargetItem: LBItem?
     @State private var isSearching = false
     @State private var searchText = ""
+    @StateObject private var intelligentSearch = LocalSearchController()
     @State private var isSwitcherVisible = true
     @State private var scrollSwitcherTracker = ReturnsScrollSwitcherTracker()
     @FocusState private var searchFocused: Bool
@@ -172,9 +173,17 @@ public struct ReturnsView: View {
     }
 
     private var itemsForSegment: [LBItem] {
-        items(for: selectedSegment).filter {
-            ReturnsItemSearch.matches($0, query: searchText)
-        }
+        let scoped = items(for: selectedSegment)
+        guard hasSearchQuery else { return scoped }
+        // Keep results scoped to the selected Returns section. The shared
+        // controller searches the entire library to preserve its index.
+        let scopedIDs = Set(scoped.map(\.id))
+        let ranked = intelligentSearch.results.filter { scopedIDs.contains($0.id) }
+        // Instant metadata matching also prevents blank results while async
+        // semantic/corrected-query matches are still being calculated.
+        let direct = scoped.filter { ReturnsItemSearch.matches($0, query: searchText) }
+        var seen = Set<String>()
+        return (direct + ranked).filter { seen.insert($0.id).inserted }
     }
 
     private var hasSearchQuery: Bool {
@@ -212,6 +221,9 @@ public struct ReturnsView: View {
                             .frame(height: 0)
 
                             VStack(alignment: .leading, spacing: 12) {
+                                if hasSearchQuery {
+                                    returnsSearchSuggestions
+                                }
                                 if itemsForSegment.isEmpty {
                                     if hasSearchQuery {
                                         searchEmptyState
@@ -280,6 +292,13 @@ public struct ReturnsView: View {
                         Task { await coordinator.syncPendingItems(context: modelContext) }
                     }
                 )
+            }
+            .task(id: searchText + "|" + deduplicatedItems.map {
+                $0.id + ":" + String($0.updatedAt.timeIntervalSinceReferenceDate) + ":" + $0.status
+            }.joined(separator: "|")) {
+                // Feed all items, not just Today, so the persistent index doesn't
+                // discard Upcoming, Someday or other saved-item embeddings.
+                intelligentSearch.update(searchText, items: deduplicatedItems)
             }
             .onAppear {
                 LBItem.cleanupDuplicatesInStore(context: modelContext)
@@ -480,6 +499,51 @@ public struct ReturnsView: View {
         }
         .padding(.horizontal, 12)
         .padding(.top, 6)
+    }
+
+    @ViewBuilder
+    private var returnsSearchSuggestions: some View {
+        if intelligentSearch.correctedQuery != nil || !intelligentSearch.suggestions.isEmpty {
+            VStack(alignment: .leading, spacing: 9) {
+                if let corrected = intelligentSearch.correctedQuery {
+                    Button {
+                        searchText = corrected
+                        LBHaptic.light()
+                    } label: {
+                        Label("Search instead for “\(corrected)”", systemImage: "sparkles")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(primaryInk)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("Returns Search Correction")
+                }
+                if !intelligentSearch.suggestions.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(intelligentSearch.suggestions, id: \.self) { suggestion in
+                                Button {
+                                    searchText = suggestion
+                                    LBHaptic.light()
+                                } label: {
+                                    Text(suggestion)
+                                        .font(.system(size: 12, weight: .medium))
+                                        .foregroundStyle(primaryInk)
+                                        .lineLimit(1)
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 8)
+                                        .background(surface, in: Capsule())
+                                        .overlay(Capsule().strokeBorder(border, lineWidth: 1))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    .accessibilityIdentifier("Returns Search Suggestions")
+                }
+            }
+            .padding(.horizontal, 18)
+        }
     }
 
     private var searchEmptyState: some View {

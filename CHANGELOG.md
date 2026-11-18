@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Returns semantic search]** Reuse the Home on-device semantic, typo-correction and Supabase search controller in Today, Upcoming and Someday, preserving section-specific results, existing instant matches and visible suggestion chips.
+
 - **[iOS / Home search controls]** Use a high-contrast native text insertion caret and a haptic Liquid Glass back button in the expanded Home search bar, with a material fallback for older iOS versions.
 
 - **[iOS / Search suggestion visibility]** Ensure suggested-search chips have explicit readable text colors in light and dark mode and suppress blank or non-printing model suggestions.
