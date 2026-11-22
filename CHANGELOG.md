@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Centered Home Inbox empty states]** Remove the boxed surface and border from Inbox Zero and other empty mailbox views, centering the icon, heading and subtitle within the remaining screen height while retaining the Inbox header and search controls.
+
 - **[iOS / Centered Returns empty states]** Remove large background cards from empty Today, Upcoming, and Someday sections, centering the empty-state illustration and message within the available content height while retaining refresh and search behavior.
 
 - **[iOS / Library collection action]** Move Create Collection into the Library header as an interactive Liquid Glass pill, remove the Library sync-status indicator and duplicate lower action, and preserve collection creation and haptic feedback.

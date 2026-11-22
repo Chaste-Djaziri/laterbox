@@ -444,6 +444,7 @@ public struct InboxView: View {
                         expandedSearchControls
                     }
 
+                    GeometryReader { availableSpace in
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
                         if usesHeaderRefreshLogo && !isSearchActive {
@@ -797,17 +798,15 @@ public struct InboxView: View {
                                         .font(.caption)
                                         .foregroundColor(InboxAppearance.textSecondary(for: colorScheme))
                                         .multilineTextAlignment(.center)
+                                        .fixedSize(horizontal: false, vertical: true)
                                 }
                                 .frame(maxWidth: .infinity)
-                                .padding(48)
-                                .background(InboxAppearance.surface(for: colorScheme))
-                                .cornerRadius(16)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 16)
-                                        .strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1)
-                                )
-                                .padding(.horizontal, 12)
-                                .padding(.top, 12)
+                                // Reserve the space occupied by the search bar and
+                                // section heading; center within the rest of the
+                                // visible scroll area rather than near the top.
+                                .frame(minHeight: max(250, availableSpace.size.height - 155))
+                                .padding(.horizontal, 30)
+                                .accessibilityElement(children: .combine)
                             } else {
                                 LazyVStack(spacing: 2.5) {
                                     ForEach(Array(rawInboxItems.enumerated()), id: \.element.id) { index, item in
@@ -866,6 +865,7 @@ public struct InboxView: View {
                 }
                 .scrollBounceBehavior(.always)
                 .tint(usesHeaderRefreshLogo ? Color.clear : Color.primary)
+                    }
 
                 if isRefreshingInbox && !isTabRoot {
                     HStack(spacing: 8) {
