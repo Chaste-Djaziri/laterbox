@@ -206,39 +206,46 @@ public struct ReturnsView: View {
                 VStack(spacing: 0) {
                     pageHeader
 
-                    ScrollView {
-                        VStack(spacing: 0) {
-                            VStack(alignment: .leading, spacing: 12) {
-                                if hasSearchQuery {
-                                    returnsSearchSuggestions
-                                }
-                                if itemsForSegment.isEmpty {
+                    GeometryReader { availableSpace in
+                        ScrollView {
+                            VStack(spacing: 0) {
+                                VStack(alignment: .leading, spacing: 12) {
                                     if hasSearchQuery {
-                                        searchEmptyState
-                                    } else {
-                                        emptyState
+                                        returnsSearchSuggestions
                                     }
-                                } else if selectedSegment == .today {
-                                    TodayFocusList(
-                                        items: itemsForSegment,
-                                        onKeep: { coordinator.markDone(item: $0, context: modelContext) },
-                                        onReschedule: { snoozeTargetItem = $0 },
-                                        onDismiss: { coordinator.dismissReturn(item: $0, context: modelContext) }
-                                    )
-                                } else {
-                                    scheduleList(items: itemsForSegment)
+                                    if itemsForSegment.isEmpty {
+                                        if hasSearchQuery {
+                                            searchEmptyState
+                                        } else {
+                                            emptyState
+                                        }
+                                    } else if selectedSegment == .today {
+                                        TodayFocusList(
+                                            items: itemsForSegment,
+                                            onKeep: { coordinator.markDone(item: $0, context: modelContext) },
+                                            onReschedule: { snoozeTargetItem = $0 },
+                                            onDismiss: { coordinator.dismissReturn(item: $0, context: modelContext) }
+                                        )
+                                    } else {
+                                        scheduleList(items: itemsForSegment)
+                                    }
                                 }
+                                .padding(.top, itemsForSegment.isEmpty ? 0 : 12)
+                                .padding(.bottom, itemsForSegment.isEmpty ? 0 : 34)
+                                .id(selectedSegment)
                             }
-                            .padding(.top, 12)
-                            .padding(.bottom, 34)
-                            .id(selectedSegment)
+                            .frame(
+                                maxWidth: .infinity,
+                                minHeight: availableSpace.size.height,
+                                alignment: itemsForSegment.isEmpty ? .center : .top
+                            )
                         }
+                        .refreshable {
+                            LBHaptic.medium()
+                            await coordinator.syncPendingItems(context: modelContext)
+                        }
+                        .scrollBounceBehavior(.always)
                     }
-                    .refreshable {
-                        LBHaptic.medium()
-                        await coordinator.syncPendingItems(context: modelContext)
-                    }
-                    .scrollBounceBehavior(.always)
                 }
             }
             // A hidden root bar must not hide the native Back button in details.
@@ -501,15 +508,8 @@ public struct ReturnsView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, 24)
-        .padding(.vertical, 42)
-        .background(surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(border, lineWidth: 1)
-        }
-        .padding(.horizontal, 12)
-        .padding(.top, 6)
+        .padding(.horizontal, 30)
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
