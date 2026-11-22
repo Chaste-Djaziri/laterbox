@@ -302,13 +302,10 @@ public struct LibraryView: View {
                         LBHaptic.error()
                     }
                 }
-                // Let the sheet's bottom corners stay visible instead of
-                // disappearing into the straight bottom edge of the screen.
-                .padding(.horizontal, 9)
-                .padding(.bottom, 9)
                 .presentationDetents([.height(565), .large])
                 .presentationDragIndicator(.visible)
-                .presentationBackground(.clear)
+                .presentationCornerRadius(34)
+                .presentationBackground(.regularMaterial)
             }
             .alert("Rename Collection", isPresented: $showingRenameCollection) {
                 TextField("New collection name...", text: $renamedCollectionName)
@@ -579,24 +576,7 @@ private struct CreateLibraryCollectionSheet: View {
         .padding(.horizontal, 22)
         .padding(.top, 30)
         .padding(.bottom, 18)
-        .background {
-            if #available(iOS 26.0, *) {
-                RoundedRectangle(cornerRadius: 34, style: .continuous)
-                    .fill(.clear)
-                    .glassEffect(.regular, in: .rect(cornerRadius: 34))
-            } else {
-                RoundedRectangle(cornerRadius: 34, style: .continuous)
-                    .fill(.ultraThinMaterial)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 34, style: .continuous)
-                            .strokeBorder(
-                                InboxAppearance.border(for: colorScheme),
-                                lineWidth: 1
-                            )
-                    }
-            }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func create() {
