@@ -50,7 +50,7 @@ security cms -D -i "$PROFILE_PATH" > "$PROFILE_PLIST"
 
 # A Mac App Store Connect profile is required. Reject development, Developer ID,
 # device-restricted and incorrect-bundle profiles before attempting an upload.
-PROFILE_NAME="$(python3 - "$PROFILE_PLIST" "$TEAM_ID" <<'PY'
+PROFILE_NAME=$(python3 - "$PROFILE_PLIST" "$TEAM_ID" <<'PY'
 import datetime
 import plistlib
 import sys
@@ -70,14 +70,21 @@ if not any(platform in ("OSX", "macOS") for platform in platforms):
     raise SystemExit("::error::Expected a Mac App Store provisioning profile for " + bundle + "; an iOS profile cannot sign the native macOS app (profile platform: " + ", ".join(platforms) + ")")
 # Passkey authentication requires the same Associated Domains entitlement
 # in the app signature and the macOS App Store provisioning profile.
-associated_domains = entitlements.get("com.apple.developer.associated-domains", [])
-if "webcredentials:app.laterbox.dev" not in associated_domains:
+associated_domains = entitlements.get("com.apple.developer.associated-domains")
+# Apple distribution profiles can authorize all domains using the string "*".
+# The app's own signed entitlement still specifies webcredentials:app.laterbox.dev.
+if isinstance(associated_domains, str):
+    authorized_domains = [associated_domains]
+elif isinstance(associated_domains, list):
+    authorized_domains = associated_domains
+else:
+    authorized_domains = []
+if not any(domain in authorized_domains for domain in ("*", "webcredentials:app.laterbox.dev")):
     raise SystemExit(
-        "::error::Mac App Store provisioning profile lacks Associated Domains for "
-        "webcredentials:app.laterbox.dev. Enable Associated Domains on the "
-        "pro.micorp.laterbox App ID, regenerate the Mac App Store provisioning "
-        "profile, and replace APPLE_MAC_PROVISIONING_PROFILE_BASE64 with its "
-        "new base64-encoded contents. Do not remove the app entitlement."
+        "::error::Mac App Store provisioning profile does not authorize Associated Domains. "
+        "Regenerate the profile for pro.micorp.laterbox and update "
+        "APPLE_MAC_PROVISIONING_PROFILE_BASE64. Expected wildcard (*) or "
+        "webcredentials:app.laterbox.dev."
     )
 if entitlements.get("com.apple.security.get-task-allow", entitlements.get("get-task-allow")):
     raise SystemExit("::error::Development provisioning profile cannot be used for App Store Connect")
@@ -88,7 +95,7 @@ if expiry.replace(tzinfo=datetime.timezone.utc) <= datetime.datetime.now(datetim
     raise SystemExit("::error::macOS provisioning profile has expired")
 print(profile["Name"])
 PY
-)"
+)
 PROFILE_UUID="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$PROFILE_PLIST")"
 PROFILE_DIR="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
 mkdir -p "$PROFILE_DIR"
