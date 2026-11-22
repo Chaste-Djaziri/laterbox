@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Collection sheet curved bottom]** Give Create Collection a floating, fully rounded sheet surface with bottom corners inset to follow the iPhone silhouette and a transparent presentation backdrop, keeping its icon picker and actions intact.
+
 - **[iOS / Library collection creation sheet]** Replace the New Collection alert with a themed slide-up sheet featuring collection name, icon selection, live preview and duplicate validation; persist the selected SF Symbol on the collection and display it on Library cards and collection details with Laterbox theme accent.
 
 - **[iOS / About developer identity]** Update the About screen developer attribution from Chaste Djaziri to MiCorp and replace the independent-developer subtitle with organization branding.

@@ -302,9 +302,13 @@ public struct LibraryView: View {
                         LBHaptic.error()
                     }
                 }
-                .presentationDetents([.height(545), .large])
+                // Let the sheet's bottom corners stay visible instead of
+                // disappearing into the straight bottom edge of the screen.
+                .padding(.horizontal, 9)
+                .padding(.bottom, 9)
+                .presentationDetents([.height(565), .large])
                 .presentationDragIndicator(.visible)
-                .presentationCornerRadius(28)
+                .presentationBackground(.clear)
             }
             .alert("Rename Collection", isPresented: $showingRenameCollection) {
                 TextField("New collection name...", text: $renamedCollectionName)
@@ -575,7 +579,8 @@ private struct CreateLibraryCollectionSheet: View {
         .padding(.horizontal, 22)
         .padding(.top, 30)
         .padding(.bottom, 18)
-        .background(InboxGrainBackground().ignoresSafeArea())
+        .background(InboxGrainBackground())
+        .clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
     }
 
     private func create() {
