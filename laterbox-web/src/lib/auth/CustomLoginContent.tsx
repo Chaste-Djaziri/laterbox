@@ -1,5 +1,6 @@
 'use client';
 
+import { getSupabaseClient } from '@/lib/supabase/client';
 import { safeReturnPath } from '@/lib/auth/config';
 import { submitPasswordByMode, withAuthTimeout } from '@/lib/auth/flow';
 
@@ -10,7 +11,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import type { AuthContextType } from '@/lib/store/AuthContext';
 import { useAuth } from '@/lib/store/AuthContext';
 import type { AuthError } from '@supabase/supabase-js';
-import { Loader2, AlertCircle, CheckCircle2, Eye, EyeOff, Apple } from 'lucide-react';
+import { Loader2, AlertCircle, CheckCircle2, Eye, EyeOff, Apple, KeyRound } from 'lucide-react';
 
 export type EmailStartResult = { error: AuthError | null; nextStep?: 'email' | 'signup' | 'password' };
 
@@ -243,6 +244,21 @@ export function CustomLoginContent({ actions, extra, initialMode = 'login' }: { 
       if (result.error) setError(result.error.message);
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not start sign-in. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePasskey = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      if (!window.PublicKeyCredential) throw new Error('Passkeys are not supported in this browser.');
+      const { error: passkeyError } = await getSupabaseClient().auth.signInWithPasskey();
+      if (passkeyError) throw passkeyError;
+      // AuthContext receives SIGNED_IN and performs the dashboard redirect.
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Passkey sign-in failed.');
     } finally {
       setLoading(false);
     }
@@ -505,6 +521,17 @@ export function CustomLoginContent({ actions, extra, initialMode = 'login' }: { 
         <button type="button" disabled={loading || authLoading || Boolean(isAuthenticated)} onClick={() => void handleApple()} className="h-14 w-full cursor-pointer rounded-2xl border border-[#e0e5d9] bg-white text-[15px] font-bold text-[#263320] shadow-sm transition-colors hover:border-[#afbf95] hover:bg-[#f7faf2] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#829b60]">
           <span className="inline-flex items-center justify-center gap-3"><Apple className="size-5" aria-hidden="true" />{authMode === 'signup' ? 'Create account with Apple' : 'Continue with Apple'}</span>
         </button>
+
+        {authMode === 'login' && (
+          <button type="button" onClick={() => void handlePasskey()}
+            disabled={loading || authLoading || Boolean(isAuthenticated)}
+            className="h-14 w-full rounded-2xl border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)] text-[15px] font-bold transition-all hover:brightness-95 disabled:opacity-50">
+            <span className="inline-flex items-center justify-center gap-3">
+              <KeyRound className="size-5" aria-hidden="true" />
+              Sign in with passkey
+            </span>
+          </button>
+        )}
 
         {/* Continue without account */}
         <div className="pt-2 text-center">

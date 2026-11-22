@@ -12,7 +12,7 @@ let browserClient: SupabaseClient | null = null;
 export function getSupabaseClient(): SupabaseClient {
   if (typeof window === 'undefined') {
     return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      auth: { persistSession: false },
+      auth: { persistSession: false, experimental: { passkey: true } },
     });
   }
 
@@ -20,6 +20,7 @@ export function getSupabaseClient(): SupabaseClient {
     browserClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: {
         persistSession: true,
+        experimental: { passkey: true },
         autoRefreshToken: true,
         detectSessionInUrl: true,
         storage: window.localStorage,
