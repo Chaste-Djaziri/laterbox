@@ -19,3 +19,21 @@ test('expired Whop connection challenge never authorizes payout identity',()=>{
   assert.equal(verifyOAuthState(signOAuthState(payload,secret),secret),null);
   assert.equal(verifyOAuthState('invalid',secret),null);
 });
+
+test('rejects non-canonical Base64URL signature encodings of the same HMAC',()=>{
+  const payload=newOAuthState(user);
+  const signed=signOAuthState(payload,secret);
+  const dot=signed.lastIndexOf('.');
+  const signature=signed.slice(dot+1);
+  const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  const last=signature.at(-1)!;
+  const index=alphabet.indexOf(last);
+  assert.notEqual(index,-1);
+  // SHA-256 has 32 bytes, leaving two unused low bits in its last
+  // Base64URL character. Flip one of those bits: decoded bytes are unchanged.
+  const alias=alphabet[index ^ 1];
+  const mutated=signed.slice(0,-1)+alias;
+  assert.notEqual(mutated,signed);
+  assert.equal(Buffer.from(signature,'base64url').equals(Buffer.from(signature.slice(0,-1)+alias,'base64url')),true);
+  assert.equal(verifyOAuthState(mutated,secret),null);
+});

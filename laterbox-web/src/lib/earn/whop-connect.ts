@@ -77,7 +77,12 @@ export function verifyOAuthState(value:string,secret:string):EarnOAuthState|null
   if(!payload||!signature||payload.length>1800)return null;
   const expected=createHmac('sha256',secret).update(payload).digest();
   let actual:Buffer;
-  try {actual=Buffer.from(signature,'base64url');}catch{return null;}
+  try {
+    actual=Buffer.from(signature,'base64url');
+    // Reject alternate textual encodings of the same MAC, including
+    // non-zero unused Base64URL padding bits and ignored characters.
+    if(actual.toString('base64url')!==signature)return null;
+  }catch{return null;}
   if(actual.length!==expected.length||!timingSafeEqual(actual,expected))return null;
   let state:unknown;
   try{state=JSON.parse(Buffer.from(payload,'base64url').toString('utf8'));}catch{return null;}
