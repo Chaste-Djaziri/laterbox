@@ -247,9 +247,16 @@ public struct EmailInboxRowView: View {
                             Circle()
                                 .strokeBorder(Color(hex: "171711").opacity(0.10), lineWidth: 1)
                         }
-                    Text(avatarInitial)
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundColor(Color(hex: "171711"))
+                    if item.seen {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 18, weight: .bold))
+                            .foregroundStyle(Color(hex: "171711"))
+                            .accessibilityLabel("Seen")
+                    } else {
+                        Text(avatarInitial)
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(Color(hex: "171711"))
+                    }
                 }
                 .task(id: item.attachmentsData) {
                     attachmentThumbnail = nil

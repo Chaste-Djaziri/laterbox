@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Seen Inbox item avatars]** Replace the initial-letter avatar with a checkmark for previously viewed Inbox items, retaining original initials for unread items and theme-aware avatar styling.
+
 - **[iOS / Library header accent color]** Replace the fixed green Library header logo asset with the existing vector Laterbox mark on the selected theme accent, ensuring the header matches customized Library category colors.
 
 - **[iOS / Today accent consistency]** Make Today, Upcoming, and Someday empty-state icon backgrounds and symbols use the saved accent in both light and dark appearance instead of fixed green shades; retain semantic contrast and immediately reflect color changes.
