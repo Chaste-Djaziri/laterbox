@@ -1,5 +1,8 @@
 # Free extension and local library
 
+- **[iOS / Create Item Liquid Glass navigation]** Apply native interactive Liquid Glass and haptic feedback to the Create Item header back button and multi-step previous button, preserving compatibility styling on older iOS versions.
+- **[iOS + Web + macOS / Synced account accent color]** Save signed-in users' chosen accent in shared Supabase Auth user metadata; restore it across devices, offer color controls on Web and Mac, and replace fixed app-facing accent treatments with the shared theme while keeping guest mode local.
+
 - **[iOS / Seen Inbox item avatars]** Replace the initial-letter avatar with a checkmark for previously viewed Inbox items, retaining original initials for unread items and theme-aware avatar styling.
 
 - **[iOS / Library header accent color]** Replace the fixed green Library header logo asset with the existing vector Laterbox mark on the selected theme accent, ensuring the header matches customized Library category colors.

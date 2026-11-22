@@ -317,7 +317,7 @@ export function AppTopHeader() {
             type="button"
             onClick={handleGetAiSuggestions}
             disabled={aiLoading}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#e6edb0] hover:bg-[#d8e09e] text-[#171711] text-xs font-bold shadow-2xs transition-all cursor-pointer active:scale-98 disabled:opacity-75"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[var(--accent)] hover:bg-[#d8e09e] text-[#171711] text-xs font-bold shadow-2xs transition-all cursor-pointer active:scale-98 disabled:opacity-75"
             title={`AI organize ${title.toLowerCase()} items`}
           >
             {aiLoading ? (
@@ -353,7 +353,7 @@ export function AppTopHeader() {
               type="button"
               onClick={() => setProfileMenuOpen((prev) => !prev)}
               title={effectiveName || userEmail || 'Account menu'}
-              className="w-9 h-9 rounded-full bg-[#171711] text-[#e6edb0] font-black text-xs flex items-center justify-center shadow-2xs border-2 border-white hover:scale-105 transition-transform cursor-pointer"
+              className="w-9 h-9 rounded-full bg-[#171711] text-[var(--accent)] font-black text-xs flex items-center justify-center shadow-2xs border-2 border-white hover:scale-105 transition-transform cursor-pointer"
             >
               {userInitials}
             </button>
@@ -362,7 +362,7 @@ export function AppTopHeader() {
               <div className="absolute right-0 top-full mt-2 w-72 bg-white border border-[#e4e0d5] rounded-2xl shadow-xl p-3.5 z-50 text-[#171711] animate-in fade-in zoom-in-95">
                 {/* Profile Header Card */}
                 <div className="flex items-center gap-3 pb-3 border-b border-[#f0ede4]">
-                  <div className="w-10 h-10 rounded-full bg-[#171711] text-[#e6edb0] font-black text-sm flex items-center justify-center shrink-0 shadow-2xs">
+                  <div className="w-10 h-10 rounded-full bg-[#171711] text-[var(--accent)] font-black text-sm flex items-center justify-center shrink-0 shadow-2xs">
                     {userInitials}
                   </div>
                   <div className="min-w-0 flex-1">

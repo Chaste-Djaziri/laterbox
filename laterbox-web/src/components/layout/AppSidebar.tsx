@@ -238,7 +238,7 @@ export function AppSidebar({ onOpenCapture }: AppSidebarProps) {
   const railItemClass = (active: boolean) =>
     `relative group flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl border transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#758a50] ${
       active
-        ? 'border-[#d3df9e] bg-[#e6edb0] text-[#21291c] shadow-[0_2px_8px_rgba(30,42,20,0.06)]'
+        ? 'border-[#d3df9e] bg-[var(--accent)] text-[#21291c] shadow-[0_2px_8px_rgba(30,42,20,0.06)]'
         : 'border-transparent text-[#85877c] hover:bg-white hover:text-[#171711]'
     }`;
 
@@ -359,7 +359,7 @@ export function AppSidebar({ onOpenCapture }: AppSidebarProps) {
         aria-label="LaterBox home"
         {...tooltipHandlers('LaterBox home')}
         onClick={() => setTooltip(null)}
-        className="relative flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl bg-[#e6edb0] transition-transform hover:-rotate-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#758a50]"
+        className="relative flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl bg-[var(--accent)] transition-transform hover:-rotate-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#758a50]"
       >
         <Image src="/branding/laterbox-icon.png" alt="" fill priority sizes="52px" className="object-contain p-1.5" />
       </Link>
@@ -371,7 +371,7 @@ export function AppSidebar({ onOpenCapture }: AppSidebarProps) {
         onClick={onOpenCapture}
         aria-label="Save item"
         {...tooltipHandlers('Save Item · Ctrl + Alt + L')}
-        className="group flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl bg-[#171711] text-[#e6edb0] shadow-[0_6px_14px_rgba(23,23,17,0.12)] transition-all hover:-translate-y-0.5 hover:bg-[#30372a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#758a50]"
+        className="group flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl bg-[#171711] text-[var(--accent)] shadow-[0_6px_14px_rgba(23,23,17,0.12)] transition-all hover:-translate-y-0.5 hover:bg-[#30372a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#758a50]"
       >
         <Plus className="h-[28px] w-[28px] transition-transform group-hover:rotate-90" strokeWidth={2.6} aria-hidden="true" />
       </button>
@@ -476,7 +476,7 @@ export function AppSidebar({ onOpenCapture }: AppSidebarProps) {
                 setConfirmDelete(null);
                 setCollectionError('');
               }}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#e6edb0] px-3 py-3 text-xs font-bold text-[#29331d] transition-colors hover:bg-[#dae5a3] focus-visible:outline-2 focus-visible:outline-[#758a50]"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-3 py-3 text-xs font-bold text-[#29331d] transition-colors hover:bg-[#dae5a3] focus-visible:outline-2 focus-visible:outline-[#758a50]"
             >
               <Plus className="h-4 w-4" aria-hidden="true" /> Create collection
             </button>
@@ -549,7 +549,7 @@ export function AppSidebar({ onOpenCapture }: AppSidebarProps) {
                           onClick={closeCollections}
                           aria-current={active ? 'page' : undefined}
                           className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-2 text-xs font-semibold transition-colors ${
-                            active ? 'bg-[#e6edb0] text-[#171711]' : 'text-[#5e6859] hover:bg-white hover:text-[#171711]'
+                            active ? 'bg-[var(--accent)] text-[#171711]' : 'text-[#5e6859] hover:bg-white hover:text-[#171711]'
                           }`}
                         >
                           <FolderOpen className="h-4 w-4 shrink-0" aria-hidden="true" />

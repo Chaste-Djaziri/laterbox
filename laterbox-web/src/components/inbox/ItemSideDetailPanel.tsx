@@ -589,7 +589,7 @@ export function ItemSideDetailPanel({ item, onClose }: ItemSideDetailPanelProps)
       {/* Drag & Drop Visual Overlay */}
       {isDragging && (
         <div className="absolute inset-0 bg-[#f7f5ee]/95 border-2 border-dashed border-[#171711] z-50 flex flex-col items-center justify-center p-6 text-center animate-in fade-in">
-          <div className="w-12 h-12 rounded-2xl bg-[#e6edb0] border border-[#171711] flex items-center justify-center text-[#171711] mb-2 shadow-xs">
+          <div className="w-12 h-12 rounded-2xl bg-[var(--accent)] border border-[#171711] flex items-center justify-center text-[#171711] mb-2 shadow-xs">
             <UploadCloud className="w-6 h-6" />
           </div>
           <p className="text-sm font-bold text-[#171711]">Drop documents to attach</p>
@@ -606,7 +606,7 @@ export function ItemSideDetailPanel({ item, onClose }: ItemSideDetailPanelProps)
           <div className="flex items-center justify-between gap-2">
             {/* Left: Sender Profile Pic, Name, Link Domain & Timestamp */}
             <div className="flex items-center gap-2.5 min-w-0 text-xs text-[#6c6b63]">
-              <div className="w-6 h-6 rounded-full bg-[#171711] text-[#e6edb0] font-black text-[10px] flex items-center justify-center shrink-0 shadow-2xs">
+              <div className="w-6 h-6 rounded-full bg-[#171711] text-[var(--accent)] font-black text-[10px] flex items-center justify-center shrink-0 shadow-2xs">
                 {sender.slice(0, 2).toUpperCase()}
               </div>
               <div className="min-w-0 flex items-center gap-1.5 truncate">
@@ -714,7 +714,7 @@ export function ItemSideDetailPanel({ item, onClose }: ItemSideDetailPanelProps)
                   <span
                     key={col.id}
                     onClick={() => setCollectionModalOpen(true)}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#e6edb0]/60 hover:bg-[#e6edb0] text-[#171711] border border-[#d0db84] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[var(--accent)]/60 hover:bg-[var(--accent)] text-[#171711] border border-[#d0db84] transition-colors cursor-pointer"
                     title="Click to manage collections"
                   >
                     <Folder className="w-2.5 h-2.5 text-[#171711]" />
@@ -742,7 +742,7 @@ export function ItemSideDetailPanel({ item, onClose }: ItemSideDetailPanelProps)
           <div className="flex items-center justify-between text-xs text-[#6c6b63]">
             <div className="flex items-center gap-2 min-w-0">
               <span className="font-bold text-[#171711] truncate">{sender}</span>
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#e6edb0] text-[#171711] shrink-0">
+              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[var(--accent)] text-[#171711] shrink-0">
                 Saved Content
               </span>
               <span className="text-[10px] text-[#9e9b92] shrink-0">
@@ -840,7 +840,7 @@ export function ItemSideDetailPanel({ item, onClose }: ItemSideDetailPanelProps)
                   onClick={() => handleToggleRootReaction(emoji)}
                   className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
                     hasUserReacted
-                      ? 'bg-[#171711] text-[#e6edb0] border-[#171711]'
+                      ? 'bg-[#171711] text-[var(--accent)] border-[#171711]'
                       : 'bg-white text-[#171711] border-[#e4e0d5] hover:bg-[#faf8f5]'
                   }`}
                 >
@@ -931,7 +931,7 @@ export function ItemSideDetailPanel({ item, onClose }: ItemSideDetailPanelProps)
                         {entry.authorName || 'Note'}
                       </span>
                       {entry.type === 'poll' && (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#e6edb0] text-[#171711]">
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[var(--accent)] text-[#171711]">
                           Poll
                         </span>
                       )}
@@ -1015,7 +1015,7 @@ export function ItemSideDetailPanel({ item, onClose }: ItemSideDetailPanelProps)
                         <button
                           type="button"
                           onClick={() => handleSaveEdit(entry.id)}
-                          className="px-3 py-1 text-xs font-bold bg-[#171711] text-[#e6edb0] rounded-lg shadow-2xs cursor-pointer"
+                          className="px-3 py-1 text-xs font-bold bg-[#171711] text-[var(--accent)] rounded-lg shadow-2xs cursor-pointer"
                         >
                           Save
                         </button>
@@ -1047,7 +1047,7 @@ export function ItemSideDetailPanel({ item, onClose }: ItemSideDetailPanelProps)
                               {/* Progress bar background fill */}
                               <div
                                 className={`absolute left-0 top-0 bottom-0 transition-all ${
-                                  isVoted ? 'bg-[#e6edb0]/70' : 'bg-[#f0ede4]/60'
+                                  isVoted ? 'bg-[var(--accent)]/70' : 'bg-[#f0ede4]/60'
                                 }`}
                                 style={{ width: `${percent}%` }}
                               />
@@ -1110,7 +1110,7 @@ export function ItemSideDetailPanel({ item, onClose }: ItemSideDetailPanelProps)
                           onClick={() => handleToggleReaction(entry.id, emoji)}
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
                             hasUserReacted
-                              ? 'bg-[#171711] text-[#e6edb0] border-[#171711]'
+                              ? 'bg-[#171711] text-[var(--accent)] border-[#171711]'
                               : 'bg-white text-[#171711] border-[#e4e0d5] hover:bg-[#faf8f5]'
                           }`}
                         >
@@ -1261,7 +1261,7 @@ export function ItemSideDetailPanel({ item, onClose }: ItemSideDetailPanelProps)
                 <button
                   type="button"
                   onClick={handleCreatePoll}
-                  className="px-3.5 py-1 text-xs font-bold bg-[#171711] text-[#e6edb0] rounded-lg shadow-2xs cursor-pointer"
+                  className="px-3.5 py-1 text-xs font-bold bg-[#171711] text-[var(--accent)] rounded-lg shadow-2xs cursor-pointer"
                 >
                   Publish Poll
                 </button>
@@ -1407,12 +1407,12 @@ export function ItemSideDetailPanel({ item, onClose }: ItemSideDetailPanelProps)
             onClick={handleSendMessage}
             disabled={(!inputText.trim() && stagedFiles.length === 0) || isUploading}
             title="Send"
-            className="w-7 h-7 rounded-full bg-[#171711] text-[#e6edb0] hover:bg-[#2e2d24] flex items-center justify-center transition-all cursor-pointer disabled:opacity-25 disabled:cursor-not-allowed shrink-0 ml-1 shadow-2xs"
+            className="w-7 h-7 rounded-full bg-[#171711] text-[var(--accent)] hover:bg-[#2e2d24] flex items-center justify-center transition-all cursor-pointer disabled:opacity-25 disabled:cursor-not-allowed shrink-0 ml-1 shadow-2xs"
           >
             {isUploading ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#e6edb0]" />
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--accent)]" />
             ) : (
-              <Send className="w-3.5 h-3.5 fill-[#e6edb0]" />
+              <Send className="w-3.5 h-3.5 fill-[var(--accent)]" />
             )}
           </button>
         </div>

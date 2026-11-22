@@ -149,7 +149,7 @@ export function ItemListRow({ item }: { item: LaterBoxItem }) {
                           e.stopPropagation();
                           setCollectionModalOpen(true);
                         }}
-                        className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[#e6edb0]/60 hover:bg-[#e6edb0] text-[#171711] border border-[#d0db84] transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[var(--accent)]/60 hover:bg-[var(--accent)] text-[#171711] border border-[#d0db84] transition-colors cursor-pointer"
                         title={`In collection: ${col.name} (Click to manage)`}
                       >
                         <Folder className="w-2.5 h-2.5 text-[#171711]" />
@@ -203,7 +203,7 @@ export function ItemListRow({ item }: { item: LaterBoxItem }) {
                 keepItem(item.id);
               }}
               title="Keep in Library"
-              className="p-1.5 rounded-xl text-[#9e9b92] hover:text-[#171711] hover:bg-[#e6edb0] transition-colors cursor-pointer"
+              className="p-1.5 rounded-xl text-[#9e9b92] hover:text-[#171711] hover:bg-[var(--accent)] transition-colors cursor-pointer"
             >
               <CheckCircle className="w-4 h-4" />
             </button>
@@ -225,7 +225,7 @@ export function ItemListRow({ item }: { item: LaterBoxItem }) {
                 markUnseen(item.id);
               }}
               title="Move back to Inbox"
-              className="p-1.5 rounded-xl text-[#9e9b92] hover:text-[#171711] hover:bg-[#e6edb0] transition-colors cursor-pointer"
+              className="p-1.5 rounded-xl text-[#9e9b92] hover:text-[#171711] hover:bg-[var(--accent)] transition-colors cursor-pointer"
             >
               <CheckCircle className="w-4 h-4 text-[#171711]" />
             </button>

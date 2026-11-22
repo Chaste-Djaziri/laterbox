@@ -307,7 +307,7 @@ export function ScheduleDashboard({ view }: { view?: ScheduleView }) {
                 onClick={() => setFormatFilter(pill.id)}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                   active
-                    ? 'bg-[#e6edb0] border border-[#d0db84] text-[#171711] shadow-2xs'
+                    ? 'bg-[var(--accent)] border border-[#d0db84] text-[#171711] shadow-2xs'
                     : 'bg-white border border-[#e4e0d5] text-[#6c6b63] hover:text-[#171711] hover:bg-[#faf8f5]'
                 }`}
               >
@@ -732,11 +732,11 @@ export function ScheduleDashboard({ view }: { view?: ScheduleView }) {
               }}
               className={`p-6 rounded-2xl border-2 border-dashed text-center space-y-2.5 transition-all ${
                 dragging
-                  ? 'border-[#171711] bg-[#e6edb0]/30 scale-[1.02]'
+                  ? 'border-[#171711] bg-[var(--accent)]/30 scale-[1.02]'
                   : 'border-[#e4e0d5] bg-[#faf8f5] hover:border-[#171711]/40'
               }`}
             >
-              <div className="w-9 h-9 mx-auto rounded-xl bg-[#e6edb0] text-[#171711] flex items-center justify-center shadow-2xs">
+              <div className="w-9 h-9 mx-auto rounded-xl bg-[var(--accent)] text-[#171711] flex items-center justify-center shadow-2xs">
                 <Upload className="w-4 h-4" />
               </div>
               <p className="font-bold text-xs sm:text-sm text-[#171711]">Drop files or links here</p>

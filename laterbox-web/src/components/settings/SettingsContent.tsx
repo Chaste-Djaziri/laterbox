@@ -5,6 +5,7 @@ import { InboxNotificationSettings } from '@/components/notifications/InboxNotif
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/store/AuthContext';
+import { getLegacySupabaseClient } from '@/lib/supabase/client';
 import { useItems } from '@/lib/store/ItemContext';
 import { useBilling } from '@/lib/store/BillingContext';
 import { AppleSubscriptionDetails } from '@/components/billing/AppleSubscriptionDetails';
@@ -69,6 +70,49 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
   } = useItems();
   const { entitlement, isPro, loading: billingLoading, manage } = useBilling();
   const [billingMessage, setBillingMessage] = useState<string | null>(null);
+  const [accentHex, setAccentHex] = useState('#E6EDB0');
+  const [accentStatus, setAccentStatus] = useState<string | null>(null);
+  const [savingAccent, setSavingAccent] = useState(false);
+  const accentPresets = [
+    ['Original Green', '#E6EDB0'], ['Mint', '#B4F0D1'],
+    ['Sky', '#BEDFFF'], ['Lavender', '#DDD0FF'],
+    ['Rose', '#FFC9D9'], ['Peach', '#FFD7B5'],
+    ['Lemon', '#FFF0A8'], ['Ice', '#B9ECEC'],
+  ] as const;
+
+  useEffect(() => {
+    const saved = user?.user_metadata?.laterbox_accent_hex;
+    if (typeof saved === 'string' && /^#[a-fA-F0-9]{6}$/.test(saved)) {
+      setAccentHex(saved.toUpperCase());
+    } else {
+      setAccentHex('#E6EDB0');
+    }
+  }, [user?.id, user?.user_metadata?.laterbox_accent_hex]);
+
+  const saveAccent = async (value: string) => {
+    if (!/^#[0-9a-fA-F]{6}$/.test(value)) return;
+    const hex = value.toUpperCase();
+    setAccentHex(hex);
+    document.documentElement.style.setProperty('--accent', hex);
+    setAccentStatus(null);
+    if (!user?.id) {
+      setAccentStatus('Sign in to sync this color across your devices.');
+      return;
+    }
+    setSavingAccent(true);
+    try {
+      const { error } = await getLegacySupabaseClient().auth.updateUser({
+        data: { laterbox_accent_hex: hex },
+      });
+      if (error) throw error;
+      setAccentStatus('Saved to your Laterbox account.');
+    } catch {
+      setAccentStatus('Could not save this color to your account. Try again.');
+    } finally {
+      setSavingAccent(false);
+    }
+  };
+
   const plan = presentEntitlement(entitlement);
 
   const [currentVersion, setCurrentVersion] = useState<VersionInfo | null>(null);
@@ -311,13 +355,13 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="flex items-center gap-2">
-                <Crown className="size-5 text-[#e6edb0]" />
+                <Crown className="size-5 text-[var(--accent)]" />
                 <h2 className="font-extrabold">{plan.label}</h2>
               </div>
               <p className="mt-2 max-w-xl text-xs leading-5 text-zinc-300">
                 {plan.description}
               </p>
-              {plan.progress !== null && <div className="mt-3 h-1.5 max-w-md overflow-hidden rounded-full bg-white/15"><div className={`h-full ${plan.tone === 'warning' ? 'bg-amber-300' : 'bg-[#e6edb0]'}`} style={{ width: `${Math.round(plan.progress * 100)}%` }} /></div>}
+              {plan.progress !== null && <div className="mt-3 h-1.5 max-w-md overflow-hidden rounded-full bg-white/15"><div className={`h-full ${plan.tone === 'warning' ? 'bg-amber-300' : 'bg-[var(--accent)]'}`} style={{ width: `${Math.round(plan.progress * 100)}%` }} /></div>}
               {entitlement.billingWarning && <p className="mt-2 text-xs font-bold text-amber-300">Payment needs attention. Update it in the billing portal to keep your storage plan active.</p>}
               {billingMessage && <p className="mt-2 text-xs font-bold text-red-300">{billingMessage}</p>}
             </div>
@@ -336,7 +380,7 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
             ) : isPro && entitlement.provider === 'apple' ? (
               <AppleSubscriptionDetails entitlement={entitlement} />
             ) : (
-              <Link href="/plans" className="rounded-xl bg-[#e6edb0] hover:bg-[#d8e09e] px-4 py-2.5 text-center text-xs font-black text-[#171711] transition-colors">View storage plans</Link>
+              <Link href="/plans" className="rounded-xl bg-[var(--accent)] hover:bg-[#d8e09e] px-4 py-2.5 text-center text-xs font-black text-[#171711] transition-colors">View storage plans</Link>
             )}
           </div>
         </section>
@@ -346,10 +390,62 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
         {section === 'preferences' && (
           <>
         <div className="space-y-5">
+          <section className="rounded-[24px] border border-[#e5e4da] bg-white p-5 shadow-[0_3px_20px_rgba(36,42,29,0.035)] sm:p-6">
+            <div className="mb-5 flex items-center gap-3">
+              <span
+                className="flex h-11 w-11 items-center justify-center rounded-2xl text-[#171711]"
+                style={{ backgroundColor: 'var(--accent)' }}
+                aria-hidden="true"
+              >
+                <span className="text-xl">✦</span>
+              </span>
+              <div>
+                <h2 className="text-sm font-black text-[#242c20]">Accent color</h2>
+                <p className="mt-1 text-xs text-[#8c9187]">Synced to your account across Laterbox devices.</p>
+              </div>
+              <span className="ml-auto font-mono text-xs text-[#7a8075]">{accentHex}</span>
+            </div>
+            <div className="grid grid-cols-4 gap-3 sm:grid-cols-8">
+              {accentPresets.map(([name, hex]) => (
+                <button
+                  type="button"
+                  key={hex}
+                  disabled={savingAccent}
+                  onClick={() => void saveAccent(hex)}
+                  className="flex flex-col items-center gap-2 rounded-xl p-1.5 text-center text-[10px] font-semibold text-[#434a40] transition hover:bg-[#f6f6f3] disabled:opacity-60"
+                  aria-label={`Select ${name} accent`}
+                  aria-pressed={accentHex === hex}
+                >
+                  <span
+                    className={`flex h-11 w-11 items-center justify-center rounded-full border text-[#171711] ${accentHex === hex ? 'ring-2 ring-offset-2 ring-[#171711]' : 'border-[#deded6]'}`}
+                    style={{ backgroundColor: hex }}
+                  >{accentHex === hex ? '✓' : ''}</span>
+                  <span>{name}</span>
+                </button>
+              ))}
+            </div>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#eeeee8] pt-4">
+              <label className="flex items-center gap-3 text-xs font-semibold text-[#434a40]">
+                Custom color
+                <input
+                  type="color"
+                  value={accentHex}
+                  onChange={(event) => setAccentHex(event.target.value.toUpperCase())}
+                  aria-label="Custom accent color"
+                  className="h-9 w-12 cursor-pointer rounded-md"
+                />
+              </label>
+              <button type="button" disabled={savingAccent} onClick={() => void saveAccent(accentHex)}
+                className="rounded-xl px-4 py-2.5 text-xs font-bold text-[#171711] disabled:opacity-60"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >Save color</button>
+            </div>
+            {accentStatus && <p role="status" className="mt-3 text-xs text-[#72786c]">{accentStatus}</p>}
+          </section>
           <section className="overflow-hidden rounded-[24px] border border-[#e5e4da] bg-white shadow-[0_3px_20px_rgba(36,42,29,0.035)]">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#edede6] px-5 py-5 sm:px-6">
               <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#e6edb0] text-[#33452b]">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--accent)] text-[#33452b]">
                   <Calendar className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
@@ -380,7 +476,7 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
                     type="time"
                     value={preset.value}
                     onChange={event => preset.change(event.target.value)}
-                    className="min-h-10 w-full rounded-xl border border-[#dfe4d7] bg-white px-3 text-sm font-bold tabular-nums text-[#26311f] outline-none focus:border-[#8da66a] focus:ring-2 focus:ring-[#e6edb0]"
+                    className="min-h-10 w-full rounded-xl border border-[#dfe4d7] bg-white px-3 text-sm font-bold tabular-nums text-[#26311f] outline-none focus:border-[#8da66a] focus:ring-2 focus:ring-[var(--accent)]"
                   />
                 </label>
               ))}
@@ -393,7 +489,7 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
                   aria-label="Weekend return preset"
                   value={weekendDay}
                   onChange={event => setWeekendDay(event.target.value)}
-                  className="min-h-10 w-full rounded-xl border border-[#dfe4d7] bg-white px-3 text-xs font-bold text-[#26311f] outline-none focus:border-[#8da66a] focus:ring-2 focus:ring-[#e6edb0]"
+                  className="min-h-10 w-full rounded-xl border border-[#dfe4d7] bg-white px-3 text-xs font-bold text-[#26311f] outline-none focus:border-[#8da66a] focus:ring-2 focus:ring-[var(--accent)]"
                 >
                   <option value="Saturday 10:00 AM">Saturday · 10:00 AM</option>
                   <option value="Sunday 10:00 AM">Sunday · 10:00 AM</option>
@@ -425,7 +521,7 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
                 id="settings-default-snooze"
                 value={defaultSnooze}
                 onChange={event => setDefaultSnooze(event.target.value)}
-                className="min-h-11 min-w-[184px] rounded-xl border border-[#dfe4d7] bg-[#fafbf7] px-3.5 text-xs font-bold text-[#2f392a] outline-none focus:border-[#8da66a] focus:ring-2 focus:ring-[#e6edb0]"
+                className="min-h-11 min-w-[184px] rounded-xl border border-[#dfe4d7] bg-[#fafbf7] px-3.5 text-xs font-bold text-[#2f392a] outline-none focus:border-[#8da66a] focus:ring-2 focus:ring-[var(--accent)]"
               >
                 <option value="3hours">3 hours</option>
                 <option value="tomorrow">Tomorrow morning</option>
@@ -655,7 +751,7 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
               <Layers className="w-5 h-5 text-[#171711]" />
               <h2 className="text-base font-extrabold text-[#171711]">Web Deployment & Updates</h2>
             </div>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#e6edb0] text-[#171711] border border-[#d0db84]">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--accent)] text-[#171711] border border-[#d0db84]">
               v{currentVersion?.version || '1.0.0'}
             </span>
           </div>
@@ -715,7 +811,7 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
                 type="button"
                 onClick={handleApplyUpdate}
                 disabled={isReloading}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#e6edb0] hover:bg-[#d8e09e] text-[#171711] text-xs font-bold transition-all cursor-pointer shrink-0 shadow-xs"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--accent)] hover:bg-[#d8e09e] text-[#171711] text-xs font-bold transition-all cursor-pointer shrink-0 shadow-xs"
               >
                 {isReloading ? (
                   <>
@@ -761,7 +857,7 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
         <section className="p-6 sm:p-7 rounded-3xl bg-white border border-[#e4e0d5] space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#e6edb0] border border-[#d0db84] text-[10px] font-black text-[#171711] uppercase tracking-wider">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--accent)] border border-[#d0db84] text-[10px] font-black text-[#171711] uppercase tracking-wider">
                 <Shield className="w-3 h-3 text-[#171711]" />
                 <span>Local-first web storage</span>
               </div>
@@ -885,7 +981,7 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
             <p className="text-xs font-black text-[#405a32]">Protect your local data</p>
             <p className="mt-1 text-[11px] leading-5 text-[#75836a]">Create a backup before clearing browser storage or changing devices.</p>
           </div>
-          <Link href="/settings/backup" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#e6edb0] px-4 text-xs font-bold text-[#344629] hover:bg-[#dae7a0]">
+          <Link href="/settings/backup" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[var(--accent)] px-4 text-xs font-bold text-[#344629] hover:bg-[#dae7a0]">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> Backup options
           </Link>
         </div>
@@ -903,7 +999,7 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
         <div className="space-y-5">
           <section className="overflow-hidden rounded-[24px] border border-[#e5e4da] bg-white shadow-[0_3px_20px_rgba(36,42,29,0.035)]">
             <div className="flex items-center gap-3 border-b border-[#edede6] px-5 py-5 sm:px-6">
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#e6edb0] text-[#3e5331]">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--accent)] text-[#3e5331]">
                 <Puzzle className="h-5 w-5" aria-hidden="true" />
               </span>
               <div>
@@ -942,7 +1038,7 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
               <h3 className="text-sm font-extrabold text-[#384b2e]">New to saving with LaterBox?</h3>
               <p className="mt-1 text-xs leading-5 text-[#73866a]">Read the setup guide for capturing, organizing and returning to saved things.</p>
             </div>
-            <Link href="/guide" className="inline-flex min-h-10 items-center rounded-xl bg-[#e6edb0] px-4 text-xs font-bold text-[#36452c] transition-colors hover:bg-[#dae7a0]">
+            <Link href="/guide" className="inline-flex min-h-10 items-center rounded-xl bg-[var(--accent)] px-4 text-xs font-bold text-[#36452c] transition-colors hover:bg-[#dae7a0]">
               Read guide
             </Link>
           </section>
@@ -954,7 +1050,7 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
           <>
         <section className="overflow-hidden rounded-[24px] border border-[#e5e4da] bg-white shadow-[0_3px_20px_rgba(36,42,29,0.035)]">
           <div className="flex items-center gap-3 border-b border-[#edede6] px-5 py-5 sm:px-6">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#e6edb0] text-[#3e5331]">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--accent)] text-[#3e5331]">
               <ShieldCheck className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>

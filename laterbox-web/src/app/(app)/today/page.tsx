@@ -41,7 +41,7 @@ export default function TodayPage() {
             </p>
           </div>
           {!loading && (
-            <span className="rounded-full bg-[#e6edb0] px-3 py-1 text-xs font-extrabold tabular-nums text-[#33452b]">
+            <span className="rounded-full bg-[var(--accent)] px-3 py-1 text-xs font-extrabold tabular-nums text-[#33452b]">
               {arrivals.length} {arrivals.length === 1 ? 'arrival' : 'arrivals'}
             </span>
           )}

@@ -91,7 +91,7 @@ struct MacInboxTableView: View {
         dark ? .white.opacity(0.10) : Color(red: 228 / 255, green: 224 / 255, blue: 213 / 255)
     }
     private var muted: Color { dark ? .white.opacity(0.54) : .black.opacity(0.48) }
-    private var accent: Color { Color(red: 230 / 255, green: 237 / 255, blue: 176 / 255) }
+    private var accent: Color { MacAppearanceSettings.shared.accent }
 
     private var visibleItems: [MacInboxEntry] {
         let filtered = items.filter { item in

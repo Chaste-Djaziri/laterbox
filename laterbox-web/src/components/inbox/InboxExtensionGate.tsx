@@ -118,7 +118,7 @@ export function InboxExtensionGate({
         className="fixed inset-0 m-auto w-[calc(100%_-_2rem)] max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl border border-[#e4e0d5] bg-[#f7f5ee] p-6 sm:p-8 text-[#171711] shadow-xl backdrop:bg-[#171711]/45 backdrop:backdrop-blur-sm"
       >
         <div className="flex items-start justify-between gap-4 mb-3">
-          <div className="flex size-12 items-center justify-center rounded-2xl bg-[#e6edb0]">
+          <div className="flex size-12 items-center justify-center rounded-2xl bg-[var(--accent)]">
             <Puzzle className="size-6" aria-hidden="true" />
           </div>
           <button
@@ -193,7 +193,7 @@ export function InboxExtensionGate({
                 type="button"
                 onClick={connect}
                 disabled={!state.installed || connecting}
-                className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#e6edb0] px-4 text-sm font-semibold text-[#171711] hover:bg-[#dce39e] transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 text-sm font-semibold text-[#171711] hover:bg-[#dce39e] transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
               >
                 {connecting && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
                 {connecting ? 'Opening connection…' : 'Connect extension'}

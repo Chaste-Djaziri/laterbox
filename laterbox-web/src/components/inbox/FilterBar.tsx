@@ -71,7 +71,7 @@ export function FilterBar({
               onClick={() => setActiveFilter(type)}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs transition-all duration-150 shrink-0 select-none cursor-pointer ${
                 isActive
-                  ? 'bg-[#e6edb0] border border-[#cfdb84] text-[#171711] font-bold shadow-2xs'
+                  ? 'bg-[var(--accent)] border border-[#cfdb84] text-[#171711] font-bold shadow-2xs'
                   : 'bg-white border border-[#e4e0d5] text-[#6c6b63] hover:text-[#171711] font-medium'
               }`}
             >

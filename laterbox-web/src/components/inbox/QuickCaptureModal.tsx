@@ -369,7 +369,7 @@ export function QuickCaptureModal({
                     isActive
                       ? 'bg-[#171711] text-white shadow-xs'
                       : isPast
-                      ? 'bg-[#e6edb0] text-[#171711] hover:bg-[#d8e09f]'
+                      ? 'bg-[var(--accent)] text-[#171711] hover:bg-[#d8e09f]'
                       : 'bg-[#f4f3ed] text-[#8c897f] hover:text-[#171711] hover:bg-[#e9e7df]'
                   }`}
                 >
@@ -432,7 +432,7 @@ export function QuickCaptureModal({
                         onClick={() => selectKind(type.id)}
                         className={`flex min-h-[74px] flex-col items-center justify-center gap-1.5 rounded-2xl border px-2 py-3 text-xs font-bold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7b8e4e] ${
                           active
-                            ? 'border-[#cbd88c] bg-[#e6edb0] text-[#26311d] shadow-sm'
+                            ? 'border-[#cbd88c] bg-[var(--accent)] text-[#26311d] shadow-sm'
                             : 'border-[#e8e7df] bg-[#faf9f5] text-[#777b70] hover:border-[#c8d0af] hover:bg-[#f2f5e9]'
                         }`}
                       >
@@ -449,7 +449,7 @@ export function QuickCaptureModal({
                   kind === 'task' ? 'border-[#d7e29e] bg-[#f2f7df]' : 'border-[#e6e6df] bg-[#f7f7f2]'
                 }`}>
                   <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                    kind === 'task' ? 'bg-[#e6edb0] text-[#35452d]' : 'bg-white text-[#586b4d]'
+                    kind === 'task' ? 'bg-[var(--accent)] text-[#35452d]' : 'bg-white text-[#586b4d]'
                   }`}>
                     {kind === 'task' ? <CheckSquare className="h-5 w-5" aria-hidden="true" /> : <FileText className="h-5 w-5" aria-hidden="true" />}
                   </span>
@@ -480,7 +480,7 @@ export function QuickCaptureModal({
                     disabled={saving || success}
                     onClick={() => { setTaskMode('checklist'); setError(null); }}
                     className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs font-bold transition-colors ${
-                      taskMode === 'checklist' ? 'bg-[#e6edb0] text-[#25321e] shadow-sm' : 'text-[#76806f] hover:bg-white/70'
+                      taskMode === 'checklist' ? 'bg-[var(--accent)] text-[#25321e] shadow-sm' : 'text-[#76806f] hover:bg-white/70'
                     }`}>
                     <ListTodo className="h-4 w-4" aria-hidden="true" /> Task checklist
                   </button>
@@ -501,7 +501,7 @@ export function QuickCaptureModal({
                     onChange={event => setTitleOverride(event.target.value)}
                     placeholder={taskMode === 'checklist' ? 'e.g. Launch my portfolio' : 'e.g. Finish the project presentation'}
                     disabled={saving || success}
-                    className="w-full rounded-2xl border border-[#d9e3c9] bg-white px-4 py-3.5 text-base font-bold text-[#171711] outline-none transition-colors placeholder:font-medium placeholder:text-[#a5ada0] focus:border-[#869d5b] focus:ring-2 focus:ring-[#e6edb0]"
+                    className="w-full rounded-2xl border border-[#d9e3c9] bg-white px-4 py-3.5 text-base font-bold text-[#171711] outline-none transition-colors placeholder:font-medium placeholder:text-[#a5ada0] focus:border-[#869d5b] focus:ring-2 focus:ring-[var(--accent)]"
                   />
                 </label>
               )}
@@ -513,7 +513,7 @@ export function QuickCaptureModal({
                       <h3 className="text-xs font-black text-[#2b3724]">Checklist items</h3>
                       <p className="mt-0.5 text-[11px] text-[#839078]">One named action per row · minimum 2</p>
                     </div>
-                    <span className="shrink-0 rounded-full bg-[#e6edb0] px-2.5 py-1 text-[11px] font-bold text-[#536644]">
+                    <span className="shrink-0 rounded-full bg-[var(--accent)] px-2.5 py-1 text-[11px] font-bold text-[#536644]">
                       {taskEntries.length} tasks
                     </span>
                   </div>
@@ -562,7 +562,7 @@ export function QuickCaptureModal({
                     type="button"
                     disabled={taskEntries.length >= MAX_TASK_CHECKLIST_ENTRIES || saving || success}
                     onClick={() => setTaskEntries(previous => [...previous, { id: crypto.randomUUID(), title: '', done: false }])}
-                    className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#cbd9ac] bg-[#edf4d8] px-4 text-xs font-black text-[#445c31] transition-colors hover:bg-[#e6edb0] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-[#7d9454]"
+                    className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#cbd9ac] bg-[#edf4d8] px-4 text-xs font-black text-[#445c31] transition-colors hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-[#7d9454]"
                   >
                     <Plus className="h-4 w-4" aria-hidden="true" /> Add another task
                   </button>
@@ -584,7 +584,7 @@ export function QuickCaptureModal({
                     onChange={event => setTitleOverride(event.target.value)}
                     placeholder="Give your note a name"
                     disabled={saving || success}
-                    className="w-full rounded-2xl border border-[#e4e0d5] bg-white px-4 py-3 text-sm font-semibold text-[#171711] outline-none placeholder:font-medium placeholder:text-[#a5ada0] focus:border-[#869d5b] focus:ring-2 focus:ring-[#e6edb0]"
+                    className="w-full rounded-2xl border border-[#e4e0d5] bg-white px-4 py-3 text-sm font-semibold text-[#171711] outline-none placeholder:font-medium placeholder:text-[#a5ada0] focus:border-[#869d5b] focus:ring-2 focus:ring-[var(--accent)]"
                   />
                 </label>
               )}
@@ -612,7 +612,7 @@ export function QuickCaptureModal({
                       : kind === 'file'
                         ? 'Describe the files you are saving…'
                         : 'https://example.com/an-interesting-article'}
-                  className={`w-full resize-y rounded-2xl border border-[#e4e0d5] bg-[#fbfbf8] px-4 py-3.5 text-sm leading-6 text-[#171711] outline-none transition-colors placeholder:text-[#afb2a8] focus:border-[#91a768] focus:ring-2 focus:ring-[#e6edb0] ${
+                  className={`w-full resize-y rounded-2xl border border-[#e4e0d5] bg-[#fbfbf8] px-4 py-3.5 text-sm leading-6 text-[#171711] outline-none transition-colors placeholder:text-[#afb2a8] focus:border-[#91a768] focus:ring-2 focus:ring-[var(--accent)] ${
                     kind === 'note' ? 'min-h-[150px]' : 'min-h-[96px]'
                   }`}
                 />
@@ -631,7 +631,7 @@ export function QuickCaptureModal({
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={saving || success}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#e4e0d5] bg-white px-3 py-2 text-xs font-semibold text-[#30372a] transition-colors hover:bg-[#e6edb0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7b8e4e]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#e4e0d5] bg-white px-3 py-2 text-xs font-semibold text-[#30372a] transition-colors hover:bg-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7b8e4e]"
                 >
                   <Paperclip className="h-4 w-4" aria-hidden="true" />
                   {files.length > 0 ? `${files.length} attached` : 'Attach file'}
@@ -672,7 +672,7 @@ export function QuickCaptureModal({
               {/* Friendly Schedule Preview Banner */}
               <div className="p-4 rounded-2xl bg-[#f7f5ee] border border-[#e4e0d5] flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-[#e6edb0] border border-[#171711]/20 flex items-center justify-center text-[#171711] shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-[var(--accent)] border border-[#171711]/20 flex items-center justify-center text-[#171711] shrink-0">
                     <Clock className="w-4 h-4" />
                   </div>
                   <div>
@@ -704,7 +704,7 @@ export function QuickCaptureModal({
                     setError(null);
                   }}
                   className={activePreset === 'auto'
-                    ? 'inline-flex items-center gap-1.5 text-xs font-bold px-4 py-2 rounded-full border bg-[#e6edb0] border-[#171711]/25'
+                    ? 'inline-flex items-center gap-1.5 text-xs font-bold px-4 py-2 rounded-full border bg-[var(--accent)] border-[#171711]/25'
                     : 'inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-full border bg-[#f4f3ed] text-[#4a4940] hover:bg-[#e9e7df] border-transparent'}
                 >
                   <Sparkles className="h-3.5 w-3.5" />
@@ -719,7 +719,7 @@ export function QuickCaptureModal({
                       onClick={() => handlePresetSelect(opt.key)}
                       className={`text-xs font-semibold px-4 py-2 rounded-full transition-all duration-200 cursor-pointer ${
                         isSelected
-                          ? 'bg-[#e6edb0] text-[#171711] font-bold shadow-xs scale-102 border border-[#171711]/25'
+                          ? 'bg-[var(--accent)] text-[#171711] font-bold shadow-xs scale-102 border border-[#171711]/25'
                           : 'bg-[#f4f3ed] text-[#4a4940] hover:bg-[#e9e7df] border border-transparent'
                       }`}
                     >
@@ -825,7 +825,7 @@ export function QuickCaptureModal({
                         onClick={() => toggleTag(tag)}
                         className={`text-xs px-3 py-1 rounded-full font-semibold transition-all cursor-pointer ${
                           isSelected
-                            ? 'bg-[#e6edb0] text-[#171711] font-bold border border-[#171711]/25'
+                            ? 'bg-[var(--accent)] text-[#171711] font-bold border border-[#171711]/25'
                             : 'bg-[#f4f3ed] text-[#6c6b63] hover:bg-[#e9e7df] border border-transparent'
                         }`}
                       >
@@ -842,7 +842,7 @@ export function QuickCaptureModal({
                         key={tag}
                         type="button"
                         onClick={() => toggleTag(tag)}
-                        className="text-xs px-3 py-1 rounded-full font-bold bg-[#e6edb0] text-[#171711] border border-[#171711]/25 cursor-pointer"
+                        className="text-xs px-3 py-1 rounded-full font-bold bg-[var(--accent)] text-[#171711] border border-[#171711]/25 cursor-pointer"
                       >
                         #{tag}
                       </button>
@@ -1028,11 +1028,11 @@ export function QuickCaptureModal({
 
         {/* Slide-Up Green Color Fill Overlay (Revealing "SAVED.") */}
         <div
-          className={`absolute inset-0 bg-[#e6edb0] flex flex-col items-center justify-center transition-transform duration-500 ease-out z-30 pointer-events-none select-none ${
+          className={`absolute inset-0 bg-[var(--accent)] flex flex-col items-center justify-center transition-transform duration-500 ease-out z-30 pointer-events-none select-none ${
             success ? 'translate-y-0' : 'translate-y-full'
           }`}
         >
-          <div className="w-12 h-12 rounded-full bg-[#171711] text-[#e6edb0] flex items-center justify-center mb-3 shadow-md">
+          <div className="w-12 h-12 rounded-full bg-[#171711] text-[var(--accent)] flex items-center justify-center mb-3 shadow-md">
             <Check className="w-6 h-6 stroke-[3]" />
           </div>
           <span className="text-2xl font-black tracking-widest text-[#171711]">

@@ -42,7 +42,7 @@ export function SettingsSidebar() {
         aria-current={active ? 'page' : undefined}
         className={`group flex min-h-10 shrink-0 items-center gap-3 rounded-xl border px-3 py-2.5 text-[12px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7d9454] ${
           active
-            ? 'border-[#d8e3ad] bg-[#e6edb0] text-[#26331e]'
+            ? 'border-[#d8e3ad] bg-[var(--accent)] text-[#26331e]'
             : 'border-transparent text-[#787d72] hover:bg-white hover:text-[#171711]'
         }`}
       >

@@ -210,6 +210,56 @@ final class MacCloudSyncStore: ObservableObject {
         throw MacCloudError.unauthorized
     }
 
+    // MARK: - Account appearance shared with iOS and Web
+    private func accentAccountRequest(method: String, hex: String? = nil) async throws -> [String: Any] {
+        let url = URL(string: "https://ltjisrgldssqskcylcbj.supabase.co/auth/v1/user")!
+        for attempt in 0...1 {
+            let credentials = try readAuth()
+            var request = URLRequest(url: url)
+            request.httpMethod = method
+            request.setValue(apiKey, forHTTPHeaderField: "apikey")
+            request.setValue("Bearer \(credentials.access)", forHTTPHeaderField: "Authorization")
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue("no-store", forHTTPHeaderField: "Cache-Control")
+            if let hex {
+                request.httpBody = try JSONSerialization.data(withJSONObject: [
+                    "data": ["laterbox_accent_hex": hex]
+                ])
+            }
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+            if http.statusCode == 401 && attempt == 0 {
+                try await renewAuth()
+                continue
+            }
+            guard (200..<300).contains(http.statusCode),
+                  let account = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let userID = account["id"] as? String,
+                  userID == credentials.userID else {
+                throw MacCloudError.server(http.statusCode, "Unable to sync account appearance")
+            }
+            return account
+        }
+        throw MacCloudError.unauthorized
+    }
+
+    func loadAccountAccent() async {
+        do {
+            let user = try await accentAccountRequest(method: "GET")
+            let metadata = user["user_metadata"] as? [String: Any] ?? [:]
+            if let hex = metadata["laterbox_accent_hex"] as? String {
+                MacAppearanceSettings.shared.setAccent(hex)
+            }
+        } catch {
+            // Offline: preserve this Mac's locally cached color.
+        }
+    }
+
+    func saveAccountAccent(_ hex: String) async throws {
+        _ = try await accentAccountRequest(method: "PUT", hex: hex)
+        MacAppearanceSettings.shared.setAccent(hex)
+    }
+
     /// Earn must use the same authenticated server endpoints as Web. All
     /// money, referral status and payout eligibility are computed server-side.
     func earnAPI(_ path: String = "", method: String = "GET", body: [String: Any]? = nil) async throws -> Data {
@@ -420,6 +470,7 @@ final class MacCloudSyncStore: ObservableObject {
         defer { refreshInFlight = false; loading = false }
         do {
             let credentials = try readAuth()
+            await loadAccountAccent()
             // RLS is still enforced. User ID filters scope the request and
             // avoid accidental cross-account UI display.
             let data = try await request("items?select=id,title,url,text_content,type,status,favorite,return_at,created_at,inbox_entered_at,deleted_at&user_id=eq.\(credentials.userID)&order=created_at.desc&limit=500")

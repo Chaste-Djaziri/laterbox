@@ -271,7 +271,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
             )}
             {intelligent.suggestions.map(suggestion => (
               <button key={suggestion} type="button"
-                className="px-2.5 py-1 rounded-full border border-[#d0db84] bg-white text-[#171711] text-xs font-medium hover:bg-[#e6edb0]"
+                className="px-2.5 py-1 rounded-full border border-[#d0db84] bg-white text-[#171711] text-xs font-medium hover:bg-[var(--accent)]"
                 onClick={() => { setQuery(suggestion); setSelectedIndex(0); }}>
                 {suggestion}
               </button>
@@ -332,7 +332,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
                       }}
                       className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all text-left cursor-pointer ${
                         isSelected
-                          ? 'bg-[#e6edb0] text-[#171711] shadow-2xs'
+                          ? 'bg-[var(--accent)] text-[#171711] shadow-2xs'
                           : 'hover:bg-white text-[#4a4941]'
                       }`}
                     >
@@ -436,7 +436,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
 
           <div className="flex items-center gap-3">
             {isPro ? (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#444a10] bg-[#e6edb0] border border-[#d0db84] px-2 py-0.5 rounded-full">
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#444a10] bg-[var(--accent)] border border-[#d0db84] px-2 py-0.5 rounded-full">
                 <Sparkles className="w-3 h-3 text-[#171711]" />
                 <span>Later AI Search Active</span>
               </span>

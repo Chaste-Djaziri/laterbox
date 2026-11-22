@@ -134,7 +134,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 href={href}
                 className={`relative flex flex-col items-center justify-center py-1 px-3.5 rounded-xl transition-colors ${
                   isActive
-                    ? 'text-[#171711] font-bold bg-[#e6edb0]'
+                    ? 'text-[#171711] font-bold bg-[var(--accent)]'
                     : 'text-[#6c6b63] font-medium hover:text-[#171711]'
                 }`}
               >

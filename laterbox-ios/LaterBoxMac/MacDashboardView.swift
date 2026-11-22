@@ -2,8 +2,8 @@
 import SwiftUI
 import AppKit
 
-private enum DashboardStyle {
-    static let lime = Color(red: 230 / 255, green: 237 / 255, blue: 176 / 255)
+@MainActor private enum DashboardStyle {
+    static var lime: Color { MacAppearanceSettings.shared.accent }
     static let ink = Color(red: 23 / 255, green: 23 / 255, blue: 17 / 255)
     static let cream = Color(red: 247 / 255, green: 245 / 255, blue: 238 / 255)
     static let muted = Color(red: 133 / 255, green: 135 / 255, blue: 124 / 255)

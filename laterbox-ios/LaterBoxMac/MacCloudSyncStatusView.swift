@@ -21,7 +21,7 @@ struct MacCloudSyncStatusView: View {
     private var synced: Bool {
         isConnected && lastSynced != nil && !busy && !hasError
     }
-    private var accent: Color { Color(red: 230 / 255, green: 237 / 255, blue: 176 / 255) }
+    private var accent: Color { MacAppearanceSettings.shared.accent }
     private var background: Color {
         dark ? Color(red: 38 / 255, green: 40 / 255, blue: 43 / 255) : .white
     }

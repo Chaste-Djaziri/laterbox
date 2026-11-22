@@ -60,7 +60,7 @@ function EarnSkeleton() {
         <div className="h-3.5 w-full max-w-lg rounded-md bg-[#e8ede1]/80" />
         <div className="pt-2 flex flex-wrap gap-2">
           <div className="h-12 flex-1 min-w-[200px] rounded-xl border border-[#dce6d3] bg-[#f8faf3]" />
-          <div className="h-12 w-32 rounded-xl bg-[#e6edb0]/60" />
+          <div className="h-12 w-32 rounded-xl bg-[var(--accent)]/60" />
         </div>
         <div className="flex items-center gap-4 pt-1">
           <div className="h-4 w-24 rounded bg-[#e8ede1]" />
@@ -216,7 +216,7 @@ export default function EarnPage(){
     {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>}
     {!data&&loading&&<EarnSkeleton />}
     {data&&<div className="w-full space-y-6">
-      {!data.payoutConnected&&<section className="rounded-3xl border border-[#c6d5ad] bg-[#e6edb0] p-7 sm:p-9">
+      {!data.payoutConnected&&<section className="rounded-3xl border border-[#c6d5ad] bg-[var(--accent)] p-7 sm:p-9">
         <span className="text-xs font-black uppercase tracking-widest text-[#526741]">Step 1 · Required</span>
         <h2 className="mt-3 text-2xl font-black">Connect your Whop account to unlock referrals</h2>
         <p className="mt-3 max-w-2xl text-sm leading-7 text-[#536748]">Securely verify your Whop identity first. After connecting, your personal code and shareable referral link will appear here. A paid LaterBox plan is not required.</p>
@@ -242,7 +242,7 @@ export default function EarnPage(){
         <p className="mt-2 text-sm text-[#7b8573]">Your unique code is unlocked by Whop verification. {data.status==='active'&&data.programEnabled?'Share either one and disclose your affiliate relationship.':'Your code is reserved; referral attribution and commissions will start only when your Earn enrollment and the referral program are active.'}</p>
         <div className="mt-5 flex flex-wrap gap-2">
           <div className="min-w-0 flex-1 break-all rounded-xl border border-[#dce6d3] bg-[#f8faf3] px-4 py-3 font-mono text-sm">{data.referralUrl}</div>
-          <button onClick={()=>void copy(`${data.referralUrl}\nI may earn a commission if you buy through my link.`)} className="flex items-center gap-2 rounded-xl bg-[#e6edb0] px-5 py-3 text-sm font-bold"><Copy size={16}/>{copied?'Copied':'Copy link'}</button>
+          <button onClick={()=>void copy(`${data.referralUrl}\nI may earn a commission if you buy through my link.`)} className="flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-3 text-sm font-bold"><Copy size={16}/>{copied?'Copied':'Copy link'}</button>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
           <span>Code: <strong className="font-mono">{data.referralCode}</strong></span>
@@ -273,7 +273,7 @@ export default function EarnPage(){
       {data.status==='active'&&<section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#e1e7d7] bg-white p-6">
         <div><h2 className="font-black">{data.payoutConnected?'Whop account verified':'Connect Whop for payouts'}</h2>
           <p className="mt-1 max-w-xl text-xs text-[#7d8777]">Whop handles identity checks, withdrawal methods and balances. LaterBox does not collect your bank credentials.</p></div>
-        {data.payoutConnected?<span className="rounded-full bg-[#e6edb0] px-4 py-2 text-xs font-black">Connected</span>:
+        {data.payoutConnected?<span className="rounded-full bg-[var(--accent)] px-4 py-2 text-xs font-black">Connected</span>:
         <button disabled={connecting} onClick={()=>void connect()} className="rounded-xl bg-[#171711] px-5 py-3 text-sm font-bold text-white disabled:opacity-40">{connecting?'Connecting…':'Connect Whop'}</button>}
       </section>}
       <div className="grid gap-6 lg:grid-cols-2">
@@ -297,7 +297,7 @@ export default function EarnPage(){
             ['2','Trial','Your new subscriber receives a free month only on a verified trial offer.'],
             ['3','Qualify','They must remain subscribed and complete two successful paid billing periods.'],
             ['4','Earn','Eligible renewals accrue commission; Whop handles verified payouts.'],
-          ].map(([n,t,d])=><div key={n}><span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#e6edb0] text-xs font-black">{n}</span><h3 className="mt-2 font-bold">{t}</h3><p className="mt-1 text-xs leading-6 text-[#7b8575]">{d}</p></div>)}
+          ].map(([n,t,d])=><div key={n}><span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--accent)] text-xs font-black">{n}</span><h3 className="mt-2 font-bold">{t}</h3><p className="mt-1 text-xs leading-6 text-[#7b8575]">{d}</p></div>)}
         </div>
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t pt-5 text-xs text-[#7d8678]"><span className="flex items-center gap-2"><ShieldCheck size={16}/>Refunded transactions do not qualify. Terms and regional eligibility apply.</span>
           <a href="https://whop.com/" rel="noopener noreferrer" target="_blank" className="flex items-center gap-1 font-bold underline">Manage Whop withdrawals <ArrowUpRight size={14}/></a></div>

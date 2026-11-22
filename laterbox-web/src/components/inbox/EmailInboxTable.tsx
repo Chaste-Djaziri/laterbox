@@ -276,7 +276,7 @@ export function EmailInboxTable({
       snippet: tabBuckets.primary[0]
         ? `${getEmailSender(tabBuckets.primary[0])} — ${tabBuckets.primary[0].title || 'Saved item'}`
         : 'All inbox items',
-      badgeBg: 'bg-[#e6edb0] text-[#171711]',
+      badgeBg: 'bg-[var(--accent)] text-[#171711]',
     },
     {
       id: 'articles' as const,
@@ -672,7 +672,7 @@ export function EmailInboxTable({
             type="button"
             onClick={closeItemDetails}
             data-tooltip={`Back to ${propTitle || 'items'}`}
-            className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-xl px-2 text-xs font-bold transition-colors hover:bg-[#e6edb0] focus-visible:outline-2 focus-visible:outline-[#758a50] sm:px-3"
+            className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-xl px-2 text-xs font-bold transition-colors hover:bg-[var(--accent)] focus-visible:outline-2 focus-visible:outline-[#758a50] sm:px-3"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">Back to {propTitle || 'items'}</span>
@@ -714,7 +714,7 @@ export function EmailInboxTable({
                         : archiveItem(openedItem.id),
                       'update task completion'
                     )}
-                    className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-[#e6edb0] px-3 text-xs font-bold text-[#27321c] transition-colors hover:bg-[#d9e6a0] focus-visible:outline-2 focus-visible:outline-[#758a50] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3 text-xs font-bold text-[#27321c] transition-colors hover:bg-[#d9e6a0] focus-visible:outline-2 focus-visible:outline-[#758a50] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <CheckCircle className={`h-4 w-4 ${isTaskComplete(openedItem) ? 'fill-[#678b4a] text-white' : ''}`} aria-hidden="true" />
                     <span>{openedTaskGroup
@@ -729,7 +729,7 @@ export function EmailInboxTable({
                       aria-label={openedItem.status === 'saved' ? 'Already kept' : 'Keep in library'}
                       disabled={detailActionPending || Boolean(openedItem.deleted_at) || openedItem.status === 'saved'}
                       onClick={() => void runDetailAction(() => keepItem(openedItem.id), 'keep item')}
-                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-[#e6edb0] px-3 text-xs font-bold text-[#27321c] transition-colors hover:bg-[#d9e6a0] focus-visible:outline-2 focus-visible:outline-[#758a50] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3 text-xs font-bold text-[#27321c] transition-colors hover:bg-[#d9e6a0] focus-visible:outline-2 focus-visible:outline-[#758a50] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       <CheckCircle className="h-4 w-4" aria-hidden="true" />
                       <span>{openedItem.status === 'saved' ? 'Kept' : 'Keep'}</span>
@@ -1176,19 +1176,19 @@ export function EmailInboxTable({
         <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 border-b border-[#e4e0d5] bg-[#faf8f5]/60 text-xs relative z-30">
           <div className="flex flex-wrap items-center gap-1.5" ref={filterMenuRef}>
             {/* Search Pill Badge */}
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#171711] text-[#e6edb0] shadow-2xs">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#171711] text-[var(--accent)] shadow-2xs">
               <Search className="w-3.5 h-3.5" />
               <span>Results for &ldquo;{searchQuery}&rdquo;</span>
             </span>
             {intelligent.isAiRanked && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#d0db84] bg-[#e6edb0] px-2.5 py-1 text-[#171711] font-semibold">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#d0db84] bg-[var(--accent)] px-2.5 py-1 text-[#171711] font-semibold">
                 <Search className="h-3.5 w-3.5" /> Semantic results
               </span>
             )}
             {intelligent.suggestions.map(suggestion => (
               <button key={suggestion} type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent('laterbox-search-suggestion', { detail: suggestion }))}
-                className="rounded-full bg-white border border-[#e4e0d5] px-2.5 py-1 text-[#171711] hover:bg-[#e6edb0]">
+                className="rounded-full bg-white border border-[#e4e0d5] px-2.5 py-1 text-[#171711] hover:bg-[var(--accent)]">
                 {suggestion}
               </button>
             ))}
@@ -1199,7 +1199,7 @@ export function EmailInboxTable({
                 onClick={() => setFilterMenuOpen(filterMenuOpen === 'format' ? null : 'format')}
                 className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
                   filters.format !== 'all'
-                    ? 'bg-[#171711] text-[#e6edb0] border-[#171711] shadow-2xs'
+                    ? 'bg-[#171711] text-[var(--accent)] border-[#171711] shadow-2xs'
                     : 'bg-white text-[#171711] border-[#e4e0d5] hover:border-[#171711]/50 hover:bg-[#faf8f5]'
                 }`}
               >
@@ -1249,7 +1249,7 @@ export function EmailInboxTable({
                 onClick={() => setFilterMenuOpen(filterMenuOpen === 'date' ? null : 'date')}
                 className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
                   filters.dateRange !== 'all'
-                    ? 'bg-[#171711] text-[#e6edb0] border-[#171711] shadow-2xs'
+                    ? 'bg-[#171711] text-[var(--accent)] border-[#171711] shadow-2xs'
                     : 'bg-white text-[#171711] border-[#e4e0d5] hover:border-[#171711]/50 hover:bg-[#faf8f5]'
                 }`}
               >
@@ -1298,7 +1298,7 @@ export function EmailInboxTable({
               onClick={() => updateFilters((prev) => ({ ...prev, hasAttachment: !prev.hasAttachment }))}
               className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
                 filters.hasAttachment
-                  ? 'bg-[#171711] text-[#e6edb0] border-[#171711] shadow-2xs'
+                  ? 'bg-[#171711] text-[var(--accent)] border-[#171711] shadow-2xs'
                   : 'bg-white text-[#171711] border-[#e4e0d5] hover:border-[#171711]/50 hover:bg-[#faf8f5]'
               }`}
             >
@@ -1312,7 +1312,7 @@ export function EmailInboxTable({
               onClick={() => updateFilters((prev) => ({ ...prev, starred: !prev.starred }))}
               className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
                 filters.starred
-                  ? 'bg-[#171711] text-[#e6edb0] border-[#171711] shadow-2xs'
+                  ? 'bg-[#171711] text-[var(--accent)] border-[#171711] shadow-2xs'
                   : 'bg-white text-[#171711] border-[#e4e0d5] hover:border-[#171711]/50 hover:bg-[#faf8f5]'
               }`}
             >
@@ -1584,7 +1584,7 @@ export function EmailInboxTable({
                             setCollectionModalItem(item);
                           }}
                           title={`In collection: ${col.name} (Click to manage)`}
-                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#e6edb0]/60 hover:bg-[#e6edb0] text-[#171711] border border-[#d0db84] transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[var(--accent)]/60 hover:bg-[var(--accent)] text-[#171711] border border-[#d0db84] transition-colors cursor-pointer"
                         >
                           <Folder className="w-2.5 h-2.5 text-[#171711]" />
                           <span className="max-w-[70px] truncate">{col.name}</span>
@@ -1597,7 +1597,7 @@ export function EmailInboxTable({
                             setCollectionModalItem(item);
                           }}
                           title="Click to manage all collections"
-                          className="px-1 py-0.5 rounded text-[9px] font-bold bg-[#ebe7dc] text-[#6c6b63] cursor-pointer hover:bg-[#e6edb0] hover:text-[#171711]"
+                          className="px-1 py-0.5 rounded text-[9px] font-bold bg-[#ebe7dc] text-[#6c6b63] cursor-pointer hover:bg-[var(--accent)] hover:text-[#171711]"
                         >
                           +{item.collections.length - 2}
                         </span>

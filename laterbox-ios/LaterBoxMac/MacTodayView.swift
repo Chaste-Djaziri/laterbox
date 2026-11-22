@@ -37,7 +37,7 @@ struct MacTodayView: View {
         dark ? Color(red: 222 / 255, green: 232 / 255, blue: 211 / 255)
              : Color(red: 77 / 255, green: 98 / 255, blue: 64 / 255)
     }
-    private let lime = Color(red: 230 / 255, green: 237 / 255, blue: 176 / 255)
+    private var lime: Color { MacAppearanceSettings.shared.accent }
 
     var body: some View {
         VStack(spacing: 12) {

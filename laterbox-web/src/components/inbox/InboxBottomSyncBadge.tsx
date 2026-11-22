@@ -167,12 +167,12 @@ export function InboxBottomSyncBadge({ isInbox = true }: InboxBottomSyncBadgePro
   return (
     <div className="shrink-0 mt-2 px-3.5 py-2 rounded-2xl bg-white border border-[#e4e0d5] shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
       <div className="flex items-center gap-2.5 min-w-0">
-        <div className="w-6 h-6 rounded-full bg-[#e6edb0] text-[#171711] flex items-center justify-center shrink-0">
+        <div className="w-6 h-6 rounded-full bg-[var(--accent)] text-[#171711] flex items-center justify-center shrink-0">
           <Cloud className="w-3.5 h-3.5" />
         </div>
         <div className="flex items-center gap-2 min-w-0">
           <span className="font-bold text-[#171711] truncate">Pro Cloud Sync</span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#e6edb0] text-[#171711] text-[10px] font-black tracking-wider uppercase">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--accent)] text-[#171711] text-[10px] font-black tracking-wider uppercase">
             <CheckCircle2 className="w-3 h-3 text-[#171711]" />
             <span>Synced</span>
           </span>

@@ -75,7 +75,7 @@ export function StorageUsageIndicator() {
           setOpen(value => !value);
           if (!open && isSignedIn) void refresh();
         }}
-        className={`group relative flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#758a50] ${open ? 'border-[#d3df9e] bg-[#e6edb0]' : 'border-transparent hover:bg-white'}`}
+        className={`group relative flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#758a50] ${open ? 'border-[#d3df9e] bg-[var(--accent)]' : 'border-transparent hover:bg-white'}`}
       >
         <svg viewBox="0 0 48 48" className="absolute inset-1 h-[44px] w-[44px] -rotate-90" aria-hidden="true">
           <circle cx="24" cy="24" r="19" fill="none" stroke="#e1e5d9" strokeWidth="3.5" />

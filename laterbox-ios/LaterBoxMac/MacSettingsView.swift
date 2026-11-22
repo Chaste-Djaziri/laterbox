@@ -20,8 +20,39 @@ struct MacSettingsView: View {
     @State private var exporting = false
     @State private var exportError: String?
     @State private var exportSuccess: String?
+    @State private var accentError: String?
+    @State private var customAccent = Color(red: 230 / 255, green: 237 / 255, blue: 176 / 255)
 
-    private let lime = Color(red: 230 / 255, green: 237 / 255, blue: 176 / 255)
+    private let accentPresets: [(String, String)] = [
+        ("Green", "#E6EDB0"), ("Mint", "#B4F0D1"),
+        ("Sky", "#BEDFFF"), ("Lavender", "#DDD0FF"),
+        ("Rose", "#FFC9D9"), ("Peach", "#FFD7B5"),
+        ("Lemon", "#FFF0A8"), ("Ice", "#B9ECEC")
+    ]
+
+    private func presetColor(_ hex: String) -> Color {
+        let value = UInt64(hex.dropFirst(), radix: 16) ?? 0xE6EDB0
+        return Color(.sRGB,
+                     red: Double((value >> 16) & 0xFF) / 255,
+                     green: Double((value >> 8) & 0xFF) / 255,
+                     blue: Double(value & 0xFF) / 255,
+                     opacity: 1)
+    }
+
+    private func saveAccent(_ hex: String) {
+        theme.setAccent(hex)
+        customAccent = theme.accent
+        accentError = nil
+        Task {
+            do {
+                try await cloud.saveAccountAccent(hex)
+            } catch {
+                accentError = "Saved on this Mac, but account sync failed: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    private var lime: Color { MacAppearanceSettings.shared.accent }
     private var dark: Bool { scheme == .dark }
     private var surface: Color { dark ? Color(red: 38 / 255, green: 40 / 255, blue: 43 / 255) : .white }
     private var secondary: Color { dark ? Color.white.opacity(0.62) : Color.black.opacity(0.55) }
@@ -231,6 +262,72 @@ struct MacSettingsView: View {
                     }
                 }
                 .padding(19)
+            }
+            groupHeading("ACCOUNT ACCENT COLOR")
+            settingsCard {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "paintpalette.fill")
+                            .font(.system(size: 18))
+                            .foregroundStyle(Color.black)
+                            .frame(width: 39, height: 39)
+                            .background(lime, in: RoundedRectangle(cornerRadius: 12))
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("LaterBox Accent").font(.system(size: 15, weight: .semibold))
+                            Text("Shared with iOS and Web when signed in.")
+                                .font(.system(size: 11)).foregroundStyle(secondary)
+                        }
+                        Spacer()
+                        Text(theme.accentHex)
+                            .font(.system(size: 11, design: .monospaced))
+                            .foregroundStyle(secondary)
+                    }
+
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 12) {
+                        ForEach(accentPresets.indices, id: \.self) { index in
+                            let (name, hex) = accentPresets[index]
+                            Button {
+                                saveAccent(hex)
+                            } label: {
+                                VStack(spacing: 7) {
+                                    Circle()
+                                        .fill(presetColor(hex))
+                                        .frame(width: 45, height: 45)
+                                        .overlay {
+                                            if theme.accentHex == hex {
+                                                Image(systemName: "checkmark")
+                                                    .font(.system(size: 14, weight: .bold))
+                                                    .foregroundStyle(Color.black)
+                                            }
+                                        }
+                                    Text(name)
+                                        .font(.system(size: 11, weight: .medium))
+                                }
+                                .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Accent \(name)")
+                        }
+                    }
+
+                    HStack(spacing: 12) {
+                        ColorPicker("Custom accent", selection: $customAccent, supportsOpacity: false)
+                        Button("Apply") {
+                            guard let color = NSColor(customAccent).usingColorSpace(.deviceRGB) else { return }
+                            let hex = String(format: "#%02X%02X%02X",
+                                Int((color.redComponent * 255).rounded()),
+                                Int((color.greenComponent * 255).rounded()),
+                                Int((color.blueComponent * 255).rounded()))
+                            saveAccent(hex)
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                    if let accentError {
+                        Text(accentError).font(.caption).foregroundStyle(.orange)
+                    }
+                }
+                .padding(19)
+                .onAppear { customAccent = theme.accent }
             }
             groupHeading("PREVIEW DISPLAY")
             settingsCard {

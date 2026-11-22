@@ -384,6 +384,50 @@ public actor LaterBoxAPIService {
         return (accessToken, refreshToken, userId)
     }
 
+    // MARK: - Account-synced visual preferences
+    /// Accent is user-editable presentation metadata, never an authorization claim.
+    public func fetchAccountAccent(token: String, expectedUserID: String) async throws -> String? {
+        guard let url = URL(string: "\(supabaseUrl)/auth/v1/user") else {
+            throw URLError(.badURL)
+        }
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        for (key, value) in headers(token: token) {
+            request.setValue(value, forHTTPHeaderField: key)
+        }
+        request.setValue("no-store", forHTTPHeaderField: "Cache-Control")
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+            throw URLError(.userAuthenticationRequired)
+        }
+        guard let user = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let userID = user["id"] as? String,
+              userID.caseInsensitiveCompare(expectedUserID) == .orderedSame else {
+            throw URLError(.userAuthenticationRequired)
+        }
+        let metadata = user["user_metadata"] as? [String: Any] ?? [:]
+        return metadata["laterbox_accent_hex"] as? String
+    }
+
+    public func updateAccountAccent(token: String, hex: String) async throws {
+        guard let url = URL(string: "\(supabaseUrl)/auth/v1/user") else {
+            throw URLError(.badURL)
+        }
+        var request = URLRequest(url: url)
+        request.httpMethod = "PUT"
+        for (key, value) in headers(token: token) {
+            request.setValue(value, forHTTPHeaderField: key)
+        }
+        request.setValue("Content-Type", forHTTPHeaderField: "application/json")
+        request.httpBody = try JSONSerialization.data(withJSONObject: [
+            "data": ["laterbox_accent_hex": hex]
+        ])
+        let (_, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            throw URLError(.badServerResponse)
+        }
+    }
+
     // MARK: - Linked Account Identities
     public func fetchConnectedIdentities(token: String, expectedUserID: String) async throws -> AccountConnectedIdentities {
         guard let url = URL(string: "\(supabaseUrl)/auth/v1/user") else {

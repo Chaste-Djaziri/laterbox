@@ -88,14 +88,14 @@ export function AddToCollectionModal({ item, isOpen, onClose }: AddToCollectionM
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-[#e6edb0] flex items-center justify-center text-[#171711] border border-[#d0db84] shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-[var(--accent)] flex items-center justify-center text-[#171711] border border-[#d0db84] shrink-0">
               <FolderPlus className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-lg font-black text-[#171711] tracking-tight">Manage Collections</h3>
                 {activeCols.size > 0 && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-[#171711] text-[#e6edb0]">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-[#171711] text-[var(--accent)]">
                     {activeCols.size} in
                   </span>
                 )}
@@ -142,7 +142,7 @@ export function AddToCollectionModal({ item, isOpen, onClose }: AddToCollectionM
                   disabled={isBusy}
                   className={`w-full flex items-center justify-between p-3 rounded-2xl border transition-all text-left cursor-pointer group ${
                     isAdded
-                      ? 'bg-[#e6edb0]/60 border-[#bac77e] text-[#171711] shadow-2xs'
+                      ? 'bg-[var(--accent)]/60 border-[#bac77e] text-[#171711] shadow-2xs'
                       : 'bg-white hover:bg-[#ebe7dc]/50 border-[#e4e0d5] text-[#171711]'
                   }`}
                 >

@@ -120,8 +120,8 @@ final class LaterBoxMacDelegate: NSObject, NSApplicationDelegate {
 }
 
 
-private enum MacColors {
-    static let accent = Color(red: 230 / 255, green: 237 / 255, blue: 176 / 255)
+@MainActor private enum MacColors {
+    static var accent: Color { MacAppearanceSettings.shared.accent }
 }
 
 // Apply the saved appearance to the actual macOS NSWindow, including window
@@ -206,6 +206,29 @@ private struct MacAuthCanvas: View {
 final class MacAppearanceSettings: ObservableObject {
     static let shared = MacAppearanceSettings()
     static let key = "laterbox.mac.appearance"
+    static let accentKey = "laterbox.mac.accentHex"
+    @Published var accentHex: String {
+        didSet {
+            guard accentHex != oldValue else { return }
+            UserDefaults.standard.set(accentHex, forKey: Self.accentKey)
+        }
+    }
+
+    var accent: Color {
+        let value = UInt64(accentHex.dropFirst(), radix: 16) ?? 0xE6EDB0
+        return Color(.sRGB,
+                     red: Double((value >> 16) & 0xFF) / 255,
+                     green: Double((value >> 8) & 0xFF) / 255,
+                     blue: Double(value & 0xFF) / 255,
+                     opacity: 1)
+    }
+
+    func setAccent(_ value: String) {
+        guard value.count == 7, value.first == "#",
+              value.dropFirst().allSatisfy({ $0.isHexDigit }) else { return }
+        accentHex = value.uppercased()
+    }
+
     @Published var mode: String {
         didSet {
             guard mode != oldValue else { return }
@@ -218,6 +241,7 @@ final class MacAppearanceSettings: ObservableObject {
     }
 
     private init() {
+        accentHex = UserDefaults.standard.string(forKey: Self.accentKey) ?? "#E6EDB0"
         mode = Self.normalized(UserDefaults.standard.string(forKey: Self.key) ?? "system")
     }
 

@@ -51,6 +51,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isGuest, setIsGuest] = useState(false);
   const [userName, setUserNameState] = useState<string>('');
 
+  // The accent is stored on the account's editable Supabase Auth profile.
+  // Only visual appearance is read from user_metadata; never use it for access control.
+  useEffect(() => {
+    const candidate = user?.user_metadata?.laterbox_accent_hex;
+    const hex = typeof candidate === 'string' && /^#[0-9a-fA-F]{6}$/.test(candidate)
+      ? candidate.toUpperCase()
+      : '#E6EDB0';
+    document.documentElement.style.setProperty('--accent', hex);
+  }, [user]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    // A device may change the accent while this web tab stays open.
+    const refreshAppearance = () => {
+      if (document.visibilityState !== 'visible') return;
+      void getSupabaseClient().auth.getUser().then(({ data, error }) => {
+        if (!error && data.user?.id === user.id) {
+          setUser(data.user as AccountUser);
+        }
+      }).catch(() => {});
+    };
+    window.addEventListener('focus', refreshAppearance);
+    document.addEventListener('visibilitychange', refreshAppearance);
+    return () => {
+      window.removeEventListener('focus', refreshAppearance);
+      document.removeEventListener('visibilitychange', refreshAppearance);
+    };
+  }, [user?.id]);
+
   const retryAuth = () => {
     setAuthError(null);
     setLoading(true);

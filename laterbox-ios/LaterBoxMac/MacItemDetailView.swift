@@ -33,7 +33,7 @@ struct MacItemDetailView: View {
     @State private var attachments: [MacCloudAttachment] = []
     @State private var downloadURLs: [String: URL] = [:]
 
-    private let lime = Color(red: 230 / 255, green: 237 / 255, blue: 176 / 255)
+    private var lime: Color { MacAppearanceSettings.shared.accent }
     private var dark: Bool { scheme == .dark }
     private var surface: Color { dark ? Color(red: 38 / 255, green: 40 / 255, blue: 43 / 255) : .white }
     private var muted: Color { dark ? .white.opacity(0.6) : .black.opacity(0.55) }

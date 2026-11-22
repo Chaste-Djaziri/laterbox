@@ -46,7 +46,7 @@ export function ReturnTimePicker({
               disabled={disabled}
               className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer disabled:opacity-50 ${
                 isSomedaySelected
-                  ? 'bg-[#e6edb0] border-[#d0db84] text-[#171711]'
+                  ? 'bg-[var(--accent)] border-[#d0db84] text-[#171711]'
                   : 'bg-white border-[#e4e0d5] text-[#6c6b63] hover:text-[#171711] hover:bg-[#faf8f5]'
               }`}
               onClick={() => {

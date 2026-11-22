@@ -3,8 +3,8 @@ import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 
-private enum CaptureStyle {
-    static let lime = Color(red: 230 / 255, green: 237 / 255, blue: 176 / 255)
+@MainActor private enum CaptureStyle {
+    static var lime: Color { MacAppearanceSettings.shared.accent }
     static let ink = Color(red: 23 / 255, green: 23 / 255, blue: 17 / 255)
     static let cream = Color(red: 248 / 255, green: 249 / 255, blue: 245 / 255)
 }

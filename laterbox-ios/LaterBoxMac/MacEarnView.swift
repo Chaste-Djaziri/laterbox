@@ -66,7 +66,7 @@ struct MacEarnView: View {
     @State private var adult = false
     @State private var terms = false
 
-    private let lime = Color(red: 230 / 255, green: 237 / 255, blue: 176 / 255)
+    private var lime: Color { MacAppearanceSettings.shared.accent }
     private var dark: Bool { theme == .dark }
     private var panel: Color { dark ? Color(red: 38 / 255, green: 40 / 255, blue: 43 / 255) : .white }
     private var muted: Color { dark ? Color.white.opacity(0.64) : Color.black.opacity(0.56) }

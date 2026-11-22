@@ -60,7 +60,7 @@ export function TodayFocusView() {
                 </div>
                 <span className={overdueGroup
                   ? 'shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800'
-                  : 'shrink-0 rounded-full bg-[#e6edb0]/70 px-2.5 py-1 text-[11px] font-bold text-[#4c532d]'}>
+                  : 'shrink-0 rounded-full bg-[var(--accent)]/70 px-2.5 py-1 text-[11px] font-bold text-[#4c532d]'}>
                   {overdueGroup ? 'Overdue' : 'Today'}
                 </span>
               </div>
@@ -70,7 +70,7 @@ export function TodayFocusView() {
               <div className="mt-4 flex flex-wrap gap-2">
                 <button type="button" disabled={busyId !== null}
                   onClick={() => void act(item, 'keep')}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#e6edb0] px-3.5 py-2 text-xs font-bold text-[#171711] hover:bg-[#dce5a2] disabled:opacity-50">
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3.5 py-2 text-xs font-bold text-[#171711] hover:bg-[#dce5a2] disabled:opacity-50">
                   <Check className="h-3.5 w-3.5" /> Keep
                 </button>
                 <button type="button" disabled={busyId !== null}
@@ -120,7 +120,7 @@ export function TodayFocusView() {
           </div>
         ) : count === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#e4e0d5] bg-white px-5 py-14 text-center">
-            <span className="rounded-full bg-[#e6edb0] p-4"><Inbox className="h-7 w-7 text-[#171711]" /></span>
+            <span className="rounded-full bg-[var(--accent)] p-4"><Inbox className="h-7 w-7 text-[#171711]" /></span>
             <h2 className="text-lg font-bold text-[#171711]">All caught up</h2>
             <p className="max-w-sm text-sm text-[#6c6b63]">Nothing overdue or returning today. Scheduled items will appear here when their day arrives.</p>
             <Link href="/inbox" className="mt-2 text-sm font-bold text-[#171711] underline underline-offset-4">Back to Inbox</Link>

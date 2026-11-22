@@ -55,6 +55,17 @@ public final class LaterboxAccentPreference: @unchecked Sendable {
     public func select(_ value: String) {
         guard let normalized = Self.normalizedHex(value), normalized != hex else { return }
         hex = normalized
+        Task { @MainActor in
+            // A guest can change their local theme; signed-in users also save
+            // their selection to the shared Supabase Auth profile.
+            await SyncCoordinator.shared.saveAccountAccent(normalized)
+        }
+    }
+
+    public func applyCloudValue(_ value: String) {
+        guard let normalized = Self.normalizedHex(value), normalized != hex else { return }
+        // Do not echo downloaded state back to the account.
+        hex = normalized
     }
 
     public static func normalizedHex(_ value: String) -> String? {

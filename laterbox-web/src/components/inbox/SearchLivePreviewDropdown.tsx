@@ -98,7 +98,7 @@ export function SearchLivePreviewDropdown({
           onClick={toggleAttachment}
           className={`shrink-0 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
             filters.hasAttachment
-              ? 'bg-[#171711] text-[#e6edb0] border border-[#171711] shadow-2xs'
+              ? 'bg-[#171711] text-[var(--accent)] border border-[#171711] shadow-2xs'
               : 'bg-white text-[#171711] border border-[#e4e0d5] hover:border-[#171711]/50 hover:bg-[#faf8f5]'
           }`}
         >
@@ -111,7 +111,7 @@ export function SearchLivePreviewDropdown({
           onClick={toggle7Days}
           className={`shrink-0 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
             filters.dateRange === '7d'
-              ? 'bg-[#171711] text-[#e6edb0] border border-[#171711] shadow-2xs'
+              ? 'bg-[#171711] text-[var(--accent)] border border-[#171711] shadow-2xs'
               : 'bg-white text-[#171711] border border-[#e4e0d5] hover:border-[#171711]/50 hover:bg-[#faf8f5]'
           }`}
         >
@@ -124,7 +124,7 @@ export function SearchLivePreviewDropdown({
           onClick={toggleStarred}
           className={`shrink-0 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
             filters.starred
-              ? 'bg-[#171711] text-[#e6edb0] border border-[#171711] shadow-2xs'
+              ? 'bg-[#171711] text-[var(--accent)] border border-[#171711] shadow-2xs'
               : 'bg-white text-[#171711] border border-[#e4e0d5] hover:border-[#171711]/50 hover:bg-[#faf8f5]'
           }`}
         >
@@ -137,7 +137,7 @@ export function SearchLivePreviewDropdown({
           onClick={toggleArticles}
           className={`shrink-0 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
             filters.format === 'articles'
-              ? 'bg-[#171711] text-[#e6edb0] border border-[#171711] shadow-2xs'
+              ? 'bg-[#171711] text-[var(--accent)] border border-[#171711] shadow-2xs'
               : 'bg-white text-[#171711] border border-[#e4e0d5] hover:border-[#171711]/50 hover:bg-[#faf8f5]'
           }`}
         >
@@ -150,7 +150,7 @@ export function SearchLivePreviewDropdown({
           onClick={toggleMedia}
           className={`shrink-0 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
             filters.format === 'media'
-              ? 'bg-[#171711] text-[#e6edb0] border border-[#171711] shadow-2xs'
+              ? 'bg-[#171711] text-[var(--accent)] border border-[#171711] shadow-2xs'
               : 'bg-white text-[#171711] border border-[#e4e0d5] hover:border-[#171711]/50 hover:bg-[#faf8f5]'
           }`}
         >
@@ -164,7 +164,7 @@ export function SearchLivePreviewDropdown({
           {intelligent.isAiRanked && <span className="text-[11px] font-semibold text-[#3d4929]">Semantic search</span>}
           {intelligent.suggestions.map(suggestion => (
             <button key={suggestion} type="button"
-              className="rounded-full bg-white border border-[#d0db84] px-2.5 py-1 text-xs text-[#171711] hover:bg-[#e6edb0]"
+              className="rounded-full bg-white border border-[#d0db84] px-2.5 py-1 text-xs text-[#171711] hover:bg-[var(--accent)]"
               onClick={() => window.dispatchEvent(new CustomEvent('laterbox-search-suggestion', { detail: suggestion }))}>
               {suggestion}
             </button>

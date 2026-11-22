@@ -49,7 +49,7 @@ export function ExactScheduleModal({ count, initialValue, onClose, onConfirm }: 
         finally { setBusy(false); }
       }}>
         <div className="flex items-start gap-3 border-b border-[#e4e0d5] p-5">
-          <div className="rounded-2xl bg-[#e6edb0] p-3"><CalendarDays className="h-5 w-5" /></div>
+          <div className="rounded-2xl bg-[var(--accent)] p-3"><CalendarDays className="h-5 w-5" /></div>
           <div className="flex-1"><h2 id={heading} className="text-lg font-bold">Choose a return time</h2>
             <p className="mt-1 text-xs text-[#6c6b63]">Schedule {count === 1 ? 'this item' : `${count} selected items`} for later.</p></div>
           <button type="button" onClick={onClose} disabled={busy} aria-label="Close scheduling" className="rounded-lg p-1.5 hover:bg-[#ebe7dc] disabled:opacity-50"><X className="h-4 w-4" /></button>
@@ -82,7 +82,7 @@ export function ExactScheduleModal({ count, initialValue, onClose, onConfirm }: 
               <p className="flex items-center gap-2 text-sm font-bold">
                 <Clock className="h-4 w-4" aria-hidden="true" /> Custom time
               </p>
-              <span className="rounded-full bg-[#e6edb0] px-2.5 py-1 text-[10px] font-bold text-[#3b472a]">24-hour format</span>
+              <span className="rounded-full bg-[var(--accent)] px-2.5 py-1 text-[10px] font-bold text-[#3b472a]">24-hour format</span>
             </div>
             <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-3">
               <div>
@@ -92,7 +92,7 @@ export function ExactScheduleModal({ count, initialValue, onClose, onConfirm }: 
                     id={hourId}
                     value={String(hours).padStart(2, '0')}
                     onChange={event => { setTime(`${event.target.value}:${String(minutes).padStart(2, '0')}`); setError(''); }}
-                    className="w-full appearance-none rounded-xl border border-[#e4e0d5] bg-[#faf9f5] px-4 py-3 pr-9 text-center text-lg font-black tabular-nums text-[#171711] outline-none transition-colors hover:border-[#a9ba79] focus:border-[#92a862] focus:ring-2 focus:ring-[#e6edb0]"
+                    className="w-full appearance-none rounded-xl border border-[#e4e0d5] bg-[#faf9f5] px-4 py-3 pr-9 text-center text-lg font-black tabular-nums text-[#171711] outline-none transition-colors hover:border-[#a9ba79] focus:border-[#92a862] focus:ring-2 focus:ring-[var(--accent)]"
                   >
                     {Array.from({ length: 24 }, (_, hour) => {
                       const value = String(hour).padStart(2, '0');
@@ -110,7 +110,7 @@ export function ExactScheduleModal({ count, initialValue, onClose, onConfirm }: 
                     id={minuteId}
                     value={String(minutes).padStart(2, '0')}
                     onChange={event => { setTime(`${String(hours).padStart(2, '0')}:${event.target.value}`); setError(''); }}
-                    className="w-full appearance-none rounded-xl border border-[#e4e0d5] bg-[#faf9f5] px-4 py-3 pr-9 text-center text-lg font-black tabular-nums text-[#171711] outline-none transition-colors hover:border-[#a9ba79] focus:border-[#92a862] focus:ring-2 focus:ring-[#e6edb0]"
+                    className="w-full appearance-none rounded-xl border border-[#e4e0d5] bg-[#faf9f5] px-4 py-3 pr-9 text-center text-lg font-black tabular-nums text-[#171711] outline-none transition-colors hover:border-[#a9ba79] focus:border-[#92a862] focus:ring-2 focus:ring-[var(--accent)]"
                   >
                     {Array.from({ length: 60 }, (_, minute) => {
                       const value = String(minute).padStart(2, '0');
@@ -122,7 +122,7 @@ export function ExactScheduleModal({ count, initialValue, onClose, onConfirm }: 
               </div>
             </div>
           </div>
-          <div className="rounded-xl bg-[#e6edb0]/50 p-3" aria-live="polite">
+          <div className="rounded-xl bg-[var(--accent)]/50 p-3" aria-live="polite">
             <p className="text-xs font-bold">{Number.isFinite(scheduled.getTime()) ? scheduled.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Choose a time'}</p>
             <p className="mt-1 text-[10px] text-[#6c6b63]">Your local time · {zone}</p>
           </div>

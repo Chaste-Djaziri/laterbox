@@ -296,6 +296,7 @@ public final class SyncCoordinator: ObservableObject {
         Task {
             await refreshSystemStatus()
             await refreshEntitlement()
+            await restoreAccountAccent()
         }
     }
 
@@ -340,8 +341,43 @@ public final class SyncCoordinator: ObservableObject {
         defaults.set(token, forKey: "lb_auth_token")
         defaults.set(false, forKey: "lb_guest_mode")
         defaults.set(api.supabaseUrl, forKey: Self.endpointDefaultsKey)
-        Task { await StoreKitManager.shared.updatePurchasedProducts(); await refreshEntitlement() }
+        Task {
+            await StoreKitManager.shared.updatePurchasedProducts()
+            await refreshEntitlement()
+            await restoreAccountAccent()
+        }
         LBHaptic.success()
+    }
+
+    /// A signed-in account owns its appearance choice across devices.
+    public func restoreAccountAccent() async {
+        guard !isGuestMode, let uid = currentUserId, let token = authToken else { return }
+        do {
+            let value = try await api.fetchAccountAccent(token: token, expectedUserID: uid)
+            guard currentUserId == uid, authToken == token else { return }
+            if let value, let normalized = LaterboxAccentPreference.normalizedHex(value) {
+                LaterboxAccentPreference.shared.applyCloudValue(normalized)
+            } else {
+                // A newly signed-in account without a saved color starts with
+                // the original theme rather than another account's selection.
+                LaterboxAccentPreference.shared.applyCloudValue(
+                    LaterboxAccentPreference.defaultHex
+                )
+            }
+        } catch {
+            // Offline: retain the existing locally cached appearance.
+        }
+    }
+
+    public func saveAccountAccent(_ hex: String) async {
+        guard !isGuestMode, let uid = currentUserId, let token = authToken else { return }
+        guard let normalized = LaterboxAccentPreference.normalizedHex(hex) else { return }
+        do {
+            try await api.updateAccountAccent(token: token, hex: normalized)
+        } catch {
+            guard currentUserId == uid else { return }
+            // Keep the local choice; a later sign-in or selection can retry.
+        }
     }
 
     public func continueAsGuest() {

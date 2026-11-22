@@ -70,7 +70,7 @@ struct MacHelpView: View {
     @State private var successID: String?
     @Environment(\.colorScheme) private var scheme
 
-    private let lime = Color(red: 230 / 255, green: 237 / 255, blue: 176 / 255)
+    private var lime: Color { MacAppearanceSettings.shared.accent }
     private var surface: Color { scheme == .dark ? Color(white: 0.16) : .white }
     private var muted: Color { scheme == .dark ? .white.opacity(0.61) : .black.opacity(0.56) }
     private var border: Color { scheme == .dark ? .white.opacity(0.12) : .black.opacity(0.10) }

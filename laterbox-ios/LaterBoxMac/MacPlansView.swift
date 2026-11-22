@@ -21,7 +21,7 @@ struct MacPlansView: View {
     @State private var loading = true
     @State private var errorMessage: String?
 
-    private let lime = Color(red: 230 / 255, green: 237 / 255, blue: 176 / 255)
+    private var lime: Color { MacAppearanceSettings.shared.accent }
     private let ink = Color(red: 23 / 255, green: 23 / 255, blue: 17 / 255)
     private var surface: Color {
         scheme == .dark ? Color(red: 38 / 255, green: 40 / 255, blue: 43 / 255) : .white

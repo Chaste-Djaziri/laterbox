@@ -214,7 +214,7 @@ export function ItemCard({ item }: ItemCardProps) {
             {/* FORMAT 5: Note Header */}
             {isNote ? (
               <div className="flex items-center justify-between mb-2.5">
-                <div className="w-7 h-7 rounded-lg bg-[#e6edb0] text-[#171711] flex items-center justify-center">
+                <div className="w-7 h-7 rounded-lg bg-[var(--accent)] text-[#171711] flex items-center justify-center">
                   <StickyNote className="w-3.5 h-3.5" />
                 </div>
                 <span className="px-2.5 py-0.5 rounded-full bg-[#f0ede4] text-[#6c6b63] text-[10px] font-semibold flex items-center gap-1">
@@ -353,7 +353,7 @@ export function ItemCard({ item }: ItemCardProps) {
                   }
                 }}
                 title="Mark done / Keep"
-                className="p-1 rounded-lg text-[#9e9b92] hover:text-[#171711] hover:bg-[#e6edb0] transition-colors cursor-pointer"
+                className="p-1 rounded-lg text-[#9e9b92] hover:text-[#171711] hover:bg-[var(--accent)] transition-colors cursor-pointer"
               >
                 <Check className="w-3.5 h-3.5" />
               </button>
