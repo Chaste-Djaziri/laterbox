@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Expanded Today search Liquid Glass]** Give the expanded Returns search field a native Liquid Glass surface and replace the text Cancel action with a haptic circular glass close button, retaining the older-iOS material fallback.
+
 - **[iOS / Today Liquid Glass controls]** Style Today, Upcoming and Someday switcher chips and the search action with native interactive Liquid Glass, selected accent tint and compatible material fallback, preserving existing haptics and accessibility.
 
 - **[iOS / Today header layout]** Replace the Returns title and subtitle with the compact, horizontally scrollable Today / Upcoming / Someday segment switcher in the top header beside Search; remove the duplicate floating switcher and reduce unused space above the list.

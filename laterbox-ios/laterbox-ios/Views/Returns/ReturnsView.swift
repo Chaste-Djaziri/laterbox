@@ -308,18 +308,46 @@ public struct ReturnsView: View {
                 .padding(.horizontal, 13)
                 .frame(maxWidth: .infinity)
                 .frame(height: 43)
-                .background(surface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 13, style: .continuous)
-                        .strokeBorder(border, lineWidth: 1)
+                .background {
+                    if #available(iOS 26.0, *) {
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(.clear)
+                            .glassEffect(.regular, in: .rect(cornerRadius: 14))
+                    } else {
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(.ultraThinMaterial)
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .strokeBorder(border, lineWidth: 1)
+                            }
+                    }
                 }
 
-                Button("Cancel") {
+                Button {
+                    LBHaptic.light()
                     closeSearch()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(primaryInk)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Circle())
+                        .background {
+                            if #available(iOS 26.0, *) {
+                                Circle()
+                                    .fill(.clear)
+                                    .glassEffect(.regular.interactive(), in: .circle)
+                            } else {
+                                Circle()
+                                    .fill(.ultraThinMaterial)
+                                    .overlay {
+                                        Circle().strokeBorder(border, lineWidth: 1)
+                                    }
+                            }
+                        }
                 }
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(primaryInk)
                 .buttonStyle(.plain)
+                .accessibilityLabel("Close returns search")
                 .accessibilityIdentifier("Returns Search Cancel")
             } else {
                 if !isTabRoot {
