@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Today header layout]** Replace the Returns title and subtitle with the compact, horizontally scrollable Today / Upcoming / Someday segment switcher in the top header beside Search; remove the duplicate floating switcher and reduce unused space above the list.
+
 - **[iOS / Sign-in Liquid Glass close control]** Use an interactive circular Liquid Glass close/back button on the native authentication page, with material fallback on older iOS versions and haptic feedback while retaining dismissal/navigation behavior.
 
 - **[Web / Intelligent search]** Connect Inbox search, live previews and global search to the cross-platform Supabase full-text/fuzzy index, preserve instant local matches, and add optional Pro semantic AI ranking, query corrections and suggested searches with authenticated, debounced requests and offline fallback.

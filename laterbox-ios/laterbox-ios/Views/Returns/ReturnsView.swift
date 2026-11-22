@@ -135,8 +135,6 @@ public struct ReturnsView: View {
     @State private var isSearching = false
     @State private var searchText = ""
     @StateObject private var intelligentSearch = LocalSearchController()
-    @State private var isSwitcherVisible = true
-    @State private var scrollSwitcherTracker = ReturnsScrollSwitcherTracker()
     @FocusState private var searchFocused: Bool
     private let isTabRoot: Bool
 
@@ -210,16 +208,6 @@ public struct ReturnsView: View {
 
                     ScrollView {
                         VStack(spacing: 0) {
-                            // Fixed reference point for the whole list, so
-                            // hiding the floating chips cannot change offsets.
-                            GeometryReader { geometry in
-                                Color.clear.preference(
-                                    key: ReturnsScrollOffsetKey.self,
-                                    value: -geometry.frame(in: .named("returnsVerticalScroll")).minY
-                                )
-                            }
-                            .frame(height: 0)
-
                             VStack(alignment: .leading, spacing: 12) {
                                 if hasSearchQuery {
                                     returnsSearchSuggestions
@@ -241,36 +229,16 @@ public struct ReturnsView: View {
                                     scheduleList(items: itemsForSegment)
                                 }
                             }
-                            .padding(.top, 54)
+                            .padding(.top, 12)
                             .padding(.bottom, 34)
                             .id(selectedSegment)
                         }
-                    }
-                    .coordinateSpace(name: "returnsVerticalScroll")
-                    .onPreferenceChange(ReturnsScrollOffsetKey.self) { offset in
-                        let shouldShow = scrollSwitcherTracker.update(offset: offset)
-                        guard shouldShow != isSwitcherVisible else { return }
-                        withAnimation(.easeOut(duration: 0.18)) {
-                            isSwitcherVisible = shouldShow
-                        }
-                    }
-                    .onChange(of: selectedSegment) { _, _ in
-                        scrollSwitcherTracker.reset()
-                        isSwitcherVisible = true
                     }
                     .refreshable {
                         LBHaptic.medium()
                         await coordinator.syncPendingItems(context: modelContext)
                     }
                     .scrollBounceBehavior(.always)
-                    .overlay(alignment: .top) {
-                        segmentSwitcher
-                            .padding(.top, 2)
-                            .offset(y: isSwitcherVisible ? 0 : -56)
-                            .opacity(isSwitcherVisible ? 1 : 0)
-                            .allowsHitTesting(isSwitcherVisible)
-                            .accessibilityHidden(!isSwitcherVisible)
-                    }
                 }
             }
             // A hidden root bar must not hide the native Back button in details.
@@ -366,16 +334,9 @@ public struct ReturnsView: View {
                     .buttonStyle(.plain)
                 }
 
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(isTabRoot ? "Returns" : "Returns Schedule")
-                        .font(.system(size: 25, weight: .bold))
-                        .foregroundStyle(primaryInk)
-                    Text("Make time for what you saved.")
-                        .font(.system(size: 12))
-                        .foregroundStyle(secondaryInk)
-                }
-
-                Spacer(minLength: 0)
+                segmentSwitcher
+                    .frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("Returns Header Segments")
 
                 Button {
                     withAnimation(.easeInOut(duration: 0.2)) {
@@ -459,7 +420,6 @@ public struct ReturnsView: View {
                         .accessibilityIdentifier("Returns Segment \(segment.rawValue)")
                     }
                 }
-                .padding(.horizontal, 16)
                 .padding(.vertical, 3)
             }
             .onChange(of: selectedSegment) { _, next in
