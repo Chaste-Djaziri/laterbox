@@ -21,6 +21,26 @@ class ReleaseTests(unittest.TestCase):
     def test_marketing_version_advances_if_at_or_behind_approved_store_version(self):
         self.assertEqual(release_numbers({'version':'1.0.181','buildNumber':180}, [], [{'attributes':{'versionString':'1.0.181'}}]), ('1.0.182','181'))
         self.assertEqual(release_numbers({'version':'1.0.177','buildNumber':180}, [], [{'attributes':{'versionString':'1.0.181'}}]), ('1.0.182','181'))
+    def test_new_version_bypasses_closed_approved_app_store_train(self):
+        # ASC may return an incomplete or delayed version list. Explicit iOS
+        # metadata must still keep an upload above the closed 1.1.2 train.
+        self.assertEqual(
+            release_numbers(
+                {'version': '1.1.3', 'buildNumber': 184},
+                [{'attributes': {'version': '210'}}],
+                [{'attributes': {'versionString': '1.1.1'}}],
+            ),
+            ('1.1.3', '211'),
+        )
+        self.assertEqual(
+            release_numbers(
+                {'version': '1.1.3', 'buildNumber': 184},
+                [],
+                [{'attributes': {'versionString': '1.1.2'}}],
+            ),
+            ('1.1.3', '185'),
+        )
+
     def test_new_repository_version_is_preserved(self):
         self.assertEqual(release_numbers({'version':'1.1.0','buildNumber':184}, [], [{'attributes':{'versionString':'1.0.183'}}]), ('1.1.0','185'))
     def test_app_store_connect_version_can_include_parenthesized_build_number(self):
@@ -55,8 +75,8 @@ class ReleaseTests(unittest.TestCase):
         project = (root / "laterbox-ios/laterbox-ios.xcodeproj/project.pbxproj").read_text()
         swift = (root / "laterbox-ios/laterbox-ios/AppVersion.swift").read_text()
 
-        self.assertEqual(ios["version"], "1.1.0")
-        self.assertEqual((ios["major"], ios["minor"], ios["patch"]), (1, 1, 0))
+        self.assertEqual(ios["version"], "1.1.3")
+        self.assertEqual((ios["major"], ios["minor"], ios["patch"]), (1, 1, 3))
         self.assertNotEqual(shared["version"], ios["version"])
         self.assertEqual(project.count("MARKETING_VERSION = " + ios["version"] + ";"), 10)
         self.assertIn('marketingVersion = "' + ios["version"] + '"', swift)
