@@ -91,7 +91,7 @@ final class laterbox_iosUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Browse folders"].exists, "No duplicate sidebar opener beside search")
 
         tabBar.buttons["Today"].tap()
-        XCTAssertTrue(app.staticTexts["Returns"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Returns Segment Today"].waitForExistence(timeout: 5), "Today opens the Returns segment switcher")
         XCTAssertFalse(app.buttons["LaterBox home"].exists, "Header is hidden outside Inbox")
         XCTAssertFalse(app.buttons["Capture Item"].exists, "Header actions are Inbox-only")
 
@@ -159,7 +159,20 @@ final class laterbox_iosUITests: XCTestCase {
         searchField.typeText("unlikely-return-search-term")
         XCTAssertTrue(app.staticTexts["No matches in Today"].waitForExistence(timeout: 5))
 
+        // Expanding search deliberately replaces the segment switcher with
+        // the text field. Close it before selecting another segment.
+        XCTAssertFalse(upcoming.exists, "Expanded search occupies the segment switcher area")
+        app.buttons["Returns Search Cancel"].tap()
+        XCTAssertTrue(searchButton.waitForExistence(timeout: 5))
+        XCTAssertFalse(searchField.exists)
+
+        XCTAssertTrue(upcoming.waitForExistence(timeout: 5))
         upcoming.tap()
+        XCTAssertEqual(upcoming.value as? String, "Selected")
+        searchButton.tap()
+        XCTAssertTrue(searchField.waitForExistence(timeout: 5))
+        searchField.tap()
+        searchField.typeText("unlikely-return-search-term")
         XCTAssertTrue(app.staticTexts["No matches in Upcoming"].waitForExistence(timeout: 5),
                       "Search applies to the active segment")
 
