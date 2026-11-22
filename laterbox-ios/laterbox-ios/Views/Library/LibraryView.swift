@@ -289,7 +289,7 @@ public struct LibraryView: View {
                 CreateLibraryCollectionSheet(existingNames: allCollectionNames) { name, iconName in
                     let collection = LBCollection(
                         name: name,
-                        colorHex: "#E6EDB0",
+                        colorHex: LaterboxAccentPreference.shared.hex,
                         iconName: iconName
                     )
                     modelContext.insert(collection)

@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Customizable accent color]** Add an Appearance → Accent Color page with saved pastel presets and a custom color picker; make the shared accent resolve from persistent preferences and replace remaining hard-coded original green in interactive iOS surfaces so changes propagate through the app.
+
 - **[iOS / Selected Returns tab contrast]** Keep selected Today, Upcoming and Someday tab icons, labels and counts dark against Laterbox's green Liquid Glass tint in both light and dark appearance.
 
 - **[iOS / Single-surface Create Collection modal]** Remove the inset custom glass card and transparent duplicate sheet layer; present all form controls directly on one system-rounded, translucent sheet background with correct bottom-safe-area integration.

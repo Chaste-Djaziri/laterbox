@@ -360,7 +360,7 @@ public struct InboxView: View {
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 7)
                                         .background(searchStarredOnly ? Color(hex: "171711") : InboxAppearance.surface(for: colorScheme), in: Capsule())
-                                        .foregroundColor(searchStarredOnly ? Color(hex: "E6EDB0") : InboxAppearance.textPrimary(for: colorScheme))
+                                        .foregroundColor(searchStarredOnly ? AppTheme.accent : InboxAppearance.textPrimary(for: colorScheme))
                                         .overlay(
                                             Capsule().strokeBorder(searchStarredOnly ? Color.clear : InboxAppearance.border(for: colorScheme), lineWidth: 1)
                                         )
@@ -381,7 +381,7 @@ public struct InboxView: View {
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 7)
                                         .background(searchHasAttachmentOnly ? Color(hex: "171711") : InboxAppearance.surface(for: colorScheme), in: Capsule())
-                                        .foregroundColor(searchHasAttachmentOnly ? Color(hex: "E6EDB0") : InboxAppearance.textPrimary(for: colorScheme))
+                                        .foregroundColor(searchHasAttachmentOnly ? AppTheme.accent : InboxAppearance.textPrimary(for: colorScheme))
                                         .overlay(
                                             Capsule().strokeBorder(searchHasAttachmentOnly ? Color.clear : InboxAppearance.border(for: colorScheme), lineWidth: 1)
                                         )
@@ -404,7 +404,7 @@ public struct InboxView: View {
                                             .padding(.horizontal, 12)
                                             .padding(.vertical, 7)
                                             .background(isSelected ? Color(hex: "171711") : InboxAppearance.surface(for: colorScheme), in: Capsule())
-                                            .foregroundColor(isSelected ? Color(hex: "E6EDB0") : InboxAppearance.textPrimary(for: colorScheme))
+                                            .foregroundColor(isSelected ? AppTheme.accent : InboxAppearance.textPrimary(for: colorScheme))
                                             .overlay(
                                                 Capsule().strokeBorder(isSelected ? Color.clear : InboxAppearance.border(for: colorScheme), lineWidth: 1)
                                             )
@@ -757,7 +757,7 @@ public struct InboxView: View {
                                         .foregroundColor(Color(hex: "171711"))
                                         .padding(.horizontal, 8)
                                         .padding(.vertical, 3)
-                                        .background(Color(hex: "E6EDB0"), in: Capsule())
+                                        .background(AppTheme.accent, in: Capsule())
                                     }
                                     .buttonStyle(.plain)
                                 }
@@ -1309,7 +1309,7 @@ public struct InboxView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "crown.fill")
                             .font(.system(size: 10))
-                            .foregroundColor(Color(hex: "E6EDB0"))
+                            .foregroundColor(AppTheme.accent)
                         Text("Get Pro")
                             .font(.system(size: 12, weight: .bold))
                             .foregroundColor(.white)

@@ -565,7 +565,7 @@ public struct ItemDetailView: View {
             .frame(height: 34)
             .background(
                 (item.status == ItemStatus.inbox.rawValue || item.status == ItemStatus.deferred.rawValue)
-                    ? Color(hex: "E6EDB0")
+                    ? AppTheme.accent
                     : detailSurface,
                 in: RoundedRectangle(cornerRadius: 10, style: .continuous)
             )
@@ -622,11 +622,11 @@ public struct ItemDetailView: View {
         return HStack(spacing: 10) {
             ZStack {
                 Circle()
-                    .fill(isTodayOrOverdue ? Color(hex: "171711") : Color(hex: "E6EDB0"))
+                    .fill(isTodayOrOverdue ? Color(hex: "171711") : AppTheme.accent)
                     .frame(width: 30, height: 30)
                 Image(systemName: isTodayOrOverdue ? "exclamationmark.clock.fill" : "calendar.badge.clock")
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundColor(isTodayOrOverdue ? Color(hex: "E6EDB0") : Color(hex: "171711"))
+                    .foregroundColor(isTodayOrOverdue ? AppTheme.accent : Color(hex: "171711"))
             }
 
             VStack(alignment: .leading, spacing: 1) {
@@ -1376,7 +1376,7 @@ public struct ItemDetailView: View {
                         .frame(width: 22, height: 22)
                     Text((entry.authorName ?? "Me").prefix(1).uppercased())
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundColor(Color(hex: "E6EDB0"))
+                        .foregroundColor(AppTheme.accent)
                 }
 
                 Text(entry.authorName ?? "Me")
@@ -1601,7 +1601,7 @@ public struct ItemDetailView: View {
                             .foregroundColor(Color(hex: "171711"))
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
-                            .background(Color(hex: "E6EDB0"), in: Capsule())
+                            .background(AppTheme.accent, in: Capsule())
                         }
                     }
                     .padding(.horizontal, 12)

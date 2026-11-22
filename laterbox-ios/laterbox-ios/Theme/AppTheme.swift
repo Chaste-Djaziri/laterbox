@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Observation
 
 // MARK: - Centralized LaterBox Theme
 /// Change these simple master variables to easily restyle the entire app from one place.
@@ -13,7 +14,7 @@ public enum AppTheme {
     // Primary Brand Surfaces & Accents
     public static var background: Color = Color(hex: "F7F5EE")       // Main warm canvas background (#F7F5EE)
     public static var canvasBackground: Color = Color(hex: "F7F5EE") // Canvas background alias (#F7F5EE)
-    public static var accent: Color = Color(hex: "E6EDB0")           // Signature pastel green brand accent (#E6EDB0)
+    public static var accent: Color { Color(hex: LaterboxAccentPreference.shared.hex) } // User-selected accent
     public static var darkSurface: Color = Color(hex: "181818")      // Primary dark button / dark card background
     public static var cardBackground: Color = Color.white            // Default card background
     public static var cardBorder: Color = Color.black.opacity(0.06)  // Light card border
@@ -30,6 +31,40 @@ public enum AppTheme {
     public static var statusSuccess: Color = Color(hex: "E6EDB0")    // Synced / success state
     public static var amber: Color = Color(hex: "F59E0B")            // Starred / highlight amber
     public static var indigo: Color = Color(hex: "6366F1")           // Contrast indigo
+}
+
+// MARK: - Persisted appearance accent
+/// Observable so SwiftUI views using AppTheme.accent update in place.
+@Observable
+public final class LaterboxAccentPreference: @unchecked Sendable {
+    public static let shared = LaterboxAccentPreference()
+    public static let storageKey = "laterbox.appearance.accentHex"
+    public static let defaultHex = "#E6EDB0"
+
+    public var hex: String {
+        didSet {
+            UserDefaults.standard.set(hex, forKey: Self.storageKey)
+        }
+    }
+
+    private init() {
+        let saved = UserDefaults.standard.string(forKey: Self.storageKey) ?? Self.defaultHex
+        hex = Self.normalizedHex(saved) ?? Self.defaultHex
+    }
+
+    public func select(_ value: String) {
+        guard let normalized = Self.normalizedHex(value), normalized != hex else { return }
+        hex = normalized
+    }
+
+    public static func normalizedHex(_ value: String) -> String? {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "#"))
+        guard trimmed.count == 6,
+              trimmed.unicodeScalars.allSatisfy({ CharacterSet(charactersIn: "0123456789ABCDEFabcdef").contains($0) })
+        else { return nil }
+        return "#" + trimmed.uppercased()
+    }
 }
 
 // MARK: - Hex Color Initializer

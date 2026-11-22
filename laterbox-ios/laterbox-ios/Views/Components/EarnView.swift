@@ -92,7 +92,7 @@ struct EarnView: View {
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
-                    .background(Color(hex: "E6EDB0"), in: Capsule())
+                    .background(AppTheme.accent, in: Capsule())
                     .overlay(Capsule().strokeBorder(Color(hex: "526741").opacity(0.3), lineWidth: 1))
                     .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
                     .padding(.top, 8)
@@ -162,7 +162,7 @@ struct EarnView: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(hex: "E6EDB0"), in: RoundedRectangle(cornerRadius: 20))
+        .background(AppTheme.accent, in: RoundedRectangle(cornerRadius: 20))
     }
 
     private var guestPanel: some View {
@@ -714,7 +714,7 @@ struct EarnCommissionsDetailView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .background(Color(hex: "E6EDB0"), in: Capsule())
+        .background(AppTheme.accent, in: Capsule())
         .overlay(Capsule().strokeBorder(Color(hex: "526741").opacity(0.3), lineWidth: 1))
         .padding(.top, 8)
     }
@@ -875,7 +875,7 @@ struct EarnPayoutsDetailView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .background(Color(hex: "E6EDB0"), in: Capsule())
+        .background(AppTheme.accent, in: Capsule())
         .overlay(Capsule().strokeBorder(Color(hex: "526741").opacity(0.3), lineWidth: 1))
         .padding(.top, 8)
     }

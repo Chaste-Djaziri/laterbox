@@ -388,7 +388,7 @@ public struct MobileSidebarDrawer: View {
                     .foregroundColor(Color(hex: "171711"))
                     .padding(.horizontal, 10)
                     .padding(.vertical, 7)
-                    .background(Color(hex: "E6EDB0"), in: RoundedRectangle(cornerRadius: 8))
+                    .background(AppTheme.accent, in: RoundedRectangle(cornerRadius: 8))
                 }
                 .padding(.horizontal, 14)
                 .padding(.bottom, 4)
@@ -640,7 +640,7 @@ public struct MobileSidebarDrawer: View {
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
                         .background(
-                            isActive ? Color(hex: "D8E09E") : Color(hex: "E6EDB0"),
+                            isActive ? AppTheme.accent.opacity(0.9) : AppTheme.accent,
                             in: Capsule()
                         )
                 }
@@ -650,7 +650,7 @@ public struct MobileSidebarDrawer: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
             .background(
-                isActive ? Color(hex: "E6EDB0") : Color.clear,
+                isActive ? AppTheme.accent : Color.clear,
                 in: RoundedRectangle(cornerRadius: 12, style: .continuous)
             )
         }

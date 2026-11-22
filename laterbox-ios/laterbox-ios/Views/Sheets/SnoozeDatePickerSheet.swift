@@ -131,7 +131,7 @@ public struct SnoozeDatePickerSheet: View {
                         }
                         .padding(.horizontal, 14)
                         .padding(.vertical, 12)
-                        .background(Color(hex: "E6EDB0"), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(AppTheme.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .overlay(
                             RoundedRectangle(cornerRadius: 14, style: .continuous)
                                 .strokeBorder(Color.black.opacity(0.08), lineWidth: 1)
@@ -161,7 +161,7 @@ public struct SnoozeDatePickerSheet: View {
                                         .foregroundColor(isSelected ? Color(hex: "171711") : ink)
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 11)
-                                        .background(isSelected ? Color(hex: "E6EDB0") : surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                        .background(isSelected ? AppTheme.accent : surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                                         .overlay(
                                             RoundedRectangle(cornerRadius: 12, style: .continuous)
                                                 .strokeBorder(border, lineWidth: 1)
@@ -261,7 +261,7 @@ public struct SnoozeDatePickerSheet: View {
                             .font(.system(size: 14, weight: .bold))
                             .padding(.horizontal, 14)
                             .padding(.vertical, 6)
-                            .background(Color(hex: "E6EDB0"), in: Capsule())
+                            .background(AppTheme.accent, in: Capsule())
                             .foregroundColor(Color(hex: "171711"))
                     }
                 }
