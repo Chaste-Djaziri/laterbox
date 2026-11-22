@@ -732,6 +732,37 @@ public final class SyncCoordinator: ObservableObject {
         return ("folder.fill", "#F59E0B")
     }
 
+    // Resolve missing website artwork on the device, without repeating failed
+    // requests every time a row reappears. Store results through normal sync.
+    private var attemptedPreviewRecovery = Set<String>()
+    private var previewRecoveryRunning = false
+
+    public func recoverMissingPreviewImages(items: [LBItem], context: ModelContext) async {
+        guard !previewRecoveryRunning else { return }
+        previewRecoveryRunning = true
+        defer { previewRecoveryRunning = false }
+
+        let candidates = items.filter { item in
+            guard item.status != ItemStatus.deleted.rawValue,
+                  let rawURL = item.url,
+                  let url = URL(string: rawURL),
+                  ["http", "https"].contains(url.scheme?.lowercased() ?? ""),
+                  item.previewImageUrl?.isEmpty != false else { return false }
+            return !attemptedPreviewRecovery.contains("\(currentUserId ?? "guest"):\(item.id)")
+        }
+        // Bounded per pass to avoid network bursts or blocking the Inbox.
+        var resolved = false
+        for item in candidates.prefix(8) {
+            let key = "\(currentUserId ?? "guest"):\(item.id)"
+            attemptedPreviewRecovery.insert(key)
+            await enrich(item: item, context: context)
+            if item.isSyncPending { resolved = true }
+        }
+        if resolved && isAuthenticated {
+            await syncPendingItems(context: context, announceFailure: false)
+        }
+    }
+
     public func enrich(item: LBItem, context: ModelContext) async {
         await enrichItem(id: item.id, originalURL: item.url, context: context)
     }

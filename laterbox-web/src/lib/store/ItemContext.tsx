@@ -7,6 +7,8 @@ import { getSupabaseClient } from '../supabase/client';
 import { LaterBoxItem, ItemStatus, InboxFilterType, Collection, Attachment, ItemMetadata, ItemContent } from '../supabase/types';
 import { useAuth } from './AuthContext';
 import { useBilling } from './BillingContext';
+import { useWebsitePreviewsEnabled } from '@/lib/utils/websitePreviewPreference';
+import { resolveItemPreviewImageUrl } from '@/lib/utils/emailFormatters';
 import { requireStorageCapacity } from '@/lib/billing/storage-write-guard';
 import { normalizeUrl, isUrl, extractDomain } from '../utils/url';
 import { storeLocalAttachment, deleteLocalAttachment } from '../utils/local-attachments';
@@ -99,6 +101,8 @@ export function ItemProvider({ children }: { children: ReactNode }) {
   };
   // Account sync is free; paid plans control cloud bytes, not metadata synchronization.
   const canCloudSync = Boolean(user?.id);
+  const showWebsitePreviews = useWebsitePreviewsEnabled();
+  const previewRecoveryAttempts = React.useRef(new Set<string>());
   const [items, setItems] = useState<LaterBoxItem[]>([]);
   const [deletedItems, setDeletedItems] = useState<LaterBoxItem[]>([]);
   const [now, setNow] = useState(() => new Date());
@@ -799,6 +803,83 @@ export function ItemProvider({ children }: { children: ReactNode }) {
       void checkRemoteChanges();
     }
   };
+
+  // Recover older links that were saved without OG artwork. A bounded,
+  // session-deduplicated pass avoids excessive network traffic and retries.
+  // Recovered metadata is queued by the same offline-first sync path as captures.
+  useEffect(() => {
+    if (!showWebsitePreviews || loading || previewRecoveryAttempts.current.size >= 30) return;
+    const candidates = items.filter(item => {
+      if (!item.url || !/^https?:\/\//i.test(item.url)) return false;
+      if (item.metadata?.preview_image_url) return false;
+      if (item.deleted_at) return false;
+      return !previewRecoveryAttempts.current.has(`${user?.id || 'guest'}:${item.id}`);
+    }).slice(0, Math.min(12, 30 - previewRecoveryAttempts.current.size));
+    if (!candidates.length) return;
+    let cancelled = false;
+    const recover = async () => {
+      let found = false;
+      for (const item of candidates) {
+        if (cancelled) break;
+        previewRecoveryAttempts.current.add(`${user?.id || 'guest'}:${item.id}`);
+        try {
+          const locallyResolved = resolveItemPreviewImageUrl(item);
+          let raw: unknown = locallyResolved;
+          if (!raw || !/^https?:\/\//i.test(String(raw))) {
+            const response = await fetch('/api/enrich', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ url: item.url }),
+            });
+            if (!response.ok) continue;
+            const result = await response.json() as Record<string, unknown>;
+            raw = result.previewImageUrl ?? result.preview_image_url;
+          }
+          if (typeof raw !== 'string' || !/^https?:\/\//i.test(raw) || cancelled) continue;
+          const imageUrl = raw;
+          const timestamp = new Date().toISOString();
+          // Enqueue outside React state updates; StrictMode may replay state updaters.
+          const updated: LaterBoxItem = {
+            ...item,
+            updated_at: timestamp,
+            metadata: {
+              ...item.metadata,
+              item_id: item.id,
+              user_id: item.user_id || user?.id || '',
+              preview_image_url: imageUrl,
+              updated_at: timestamp,
+            } as LaterBoxItem['metadata'],
+          };
+          if (user?.id) queueCapture(updated);
+          found = true;
+          setItems(prev => {
+            const next = prev.map(current => {
+              if (current.id !== item.id || current.metadata?.preview_image_url) return current;
+              return {
+                ...current,
+                updated_at: timestamp,
+                metadata: {
+                  ...current.metadata,
+                  item_id: current.id,
+                  user_id: current.user_id || user?.id || '',
+                  preview_image_url: imageUrl,
+                  updated_at: timestamp,
+                } as LaterBoxItem['metadata'],
+              };
+            });
+            saveLocalData(next);
+            return next;
+          });
+        } catch {
+          // Offline or site without accessible preview; retain the item.
+        }
+      }
+      if (found && user?.id) {
+        void safeSyncPending(user.id);
+      }
+    };
+    void recover();
+    return () => { cancelled = true; };
+  }, [items, loading, showWebsitePreviews, user?.id, saveLocalData]);
 
   const setFavorite = async (id: string, favorite: boolean) => {
     await ensureWritable();

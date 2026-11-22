@@ -5,6 +5,7 @@ public struct AppIconSelectionView: View {
     @ObservedObject private var coordinator = SyncCoordinator.shared
     @StateObject private var iconManager = AppIconManager.shared
     @State private var selectedCategory = "All"
+    @AppStorage("laterbox.showLinkPreviews") private var showLinkPreviews = true
 
     public init() {}
 
@@ -46,6 +47,28 @@ public struct AppIconSelectionView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("Appearance Accent Color")
+
+                    Toggle(isOn: $showLinkPreviews) {
+                        HStack(spacing: 13) {
+                            Image(systemName: "photo")
+                                .font(.system(size: 19, weight: .semibold))
+                                .foregroundStyle(SettingsAppearance.textPrimary(for: colorScheme))
+                                .frame(width: 42, height: 42)
+                                .background(SettingsAppearance.surface(for: colorScheme), in: RoundedRectangle(cornerRadius: 13))
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Show website preview images")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(SettingsAppearance.textPrimary(for: colorScheme))
+                                Text("Show OG artwork in saved-item lists")
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(SettingsAppearance.textSecondary(for: colorScheme))
+                            }
+                        }
+                    }
+                    .tint(AppTheme.accent)
+                    .padding(16)
+                    .settingsCard(for: colorScheme, cornerRadius: 18)
+                    .accessibilityIdentifier("Appearance Website Previews")
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Make LaterBox yours")

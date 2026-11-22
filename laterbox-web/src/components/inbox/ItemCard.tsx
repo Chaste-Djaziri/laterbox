@@ -4,6 +4,7 @@ import React, { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { LaterBoxItem } from '@/lib/supabase/types';
 import { useItems } from '@/lib/store/ItemContext';
+import { useWebsitePreviewsEnabled } from '@/lib/utils/websitePreviewPreference';
 import { formatTimeAgo, extractDomain, buildTextFragmentUrl } from '@/lib/utils/url';
 import { PortalMenu } from '@/components/ui/PortalMenu';
 import { getMusicSource, MusicSourceIcon, musicSourceLabel } from '@/components/music/MusicSource';
@@ -33,6 +34,7 @@ interface ItemCardProps {
 }
 
 export function ItemCard({ item }: ItemCardProps) {
+  const showPreviews = useWebsitePreviewsEnabled();
   const router = useRouter();
   const { setFavorite, keepItem, archiveItem, markUnseen, deleteItem } = useItems();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -48,7 +50,7 @@ export function ItemCard({ item }: ItemCardProps) {
   const title = item.metadata?.title || item.title || primaryAttachment?.original_file_name || domain || 'Saved Item';
   const description = item.metadata?.description || item.text_content || '';
   const timeAgo = formatTimeAgo(item.created_at);
-  const previewImage = item.metadata?.preview_image_url;
+  const previewImage = showPreviews ? item.metadata?.preview_image_url : null;
 
   // Determine card format category
   const ext = (primaryAttachment?.file_extension || primaryAttachment?.original_file_name || title || '')

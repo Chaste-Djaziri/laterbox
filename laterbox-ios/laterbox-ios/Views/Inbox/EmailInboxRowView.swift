@@ -12,6 +12,7 @@ import ImageIO
 
 public struct EmailInboxRowView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @AppStorage("laterbox.showLinkPreviews") private var showLinkPreviews = true
     @State private var attachmentThumbnail: UIImage?
     public let item: LBItem
     public var isSelectionMode: Bool = false
@@ -171,7 +172,7 @@ public struct EmailInboxRowView: View {
     public var body: some View {
         ZStack(alignment: .trailing) {
             // Right-aligned fading OG / Video cover image watermark (matching web anime-card style)
-            if let attachmentThumbnail {
+            if showLinkPreviews, let attachmentThumbnail {
                 GeometryReader { geo in
                     Image(uiImage: attachmentThumbnail)
                         .resizable()
@@ -189,7 +190,7 @@ public struct EmailInboxRowView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
                 }
                 .allowsHitTesting(false)
-            } else if let previewUrlStr = effectivePreviewImageUrl, let previewUrl = URL(string: previewUrlStr) {
+            } else if showLinkPreviews, let previewUrlStr = effectivePreviewImageUrl, let previewUrl = URL(string: previewUrlStr) {
                 GeometryReader { geo in
                     let cardHeight = geo.size.height
                     let watermarkWidth = max(geo.size.width * 0.45, 185)

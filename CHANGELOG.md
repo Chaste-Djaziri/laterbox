@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS + Web / Website preview display and recovery]** Add persistent Show website preview images controls matching macOS Appearance; hide OG artwork without deleting metadata, recover missing link preview images with bounded device-side enrichment, and save resolved preview URLs through the existing offline-first item sync pipeline for reuse on other devices, including images newly resolved by macOS.
+
 - **[iOS / Seen Inbox row visibility]** Remove the 68% opacity applied to seen Inbox items so row contents and swipe controls remain fully visible and interactive; keep the seen checkmark status indicator.
 
 - **[Web / App Store banner cleanup]** Remove the custom App Store promotion banner above the marketing header while retaining the existing native Apple Smart App Banner integration via Next.js `metadata.itunes`.

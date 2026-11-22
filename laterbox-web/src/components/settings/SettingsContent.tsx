@@ -16,6 +16,7 @@ import { presentEntitlement } from '@/lib/billing/types';
 import { CloudSyncIndicator } from '@/components/ui/CloudSyncIndicator';
 import { BackupRestorePanel } from '@/components/settings/BackupRestorePanel';
 import { SettingsSwitch } from '@/components/settings/SettingsSwitch';
+import { useWebsitePreviewsEnabled, setShowWebsitePreviews } from '@/lib/utils/websitePreviewPreference';
 import { getSettingsSection, type SettingsSectionId } from '@/lib/utils/settingsNavigation';
 import {
   User,
@@ -35,6 +36,7 @@ import {
   Lock,
   Trash2,
   Eye,
+  Image as ImageIcon,
   EyeOff,
   AlertTriangle,
   Crown,
@@ -73,6 +75,7 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
   const [accentHex, setAccentHex] = useState('#E6EDB0');
   const [accentStatus, setAccentStatus] = useState<string | null>(null);
   const [savingAccent, setSavingAccent] = useState(false);
+  const showPreviews = useWebsitePreviewsEnabled();
   const accentPresets = [
     ['Original Green', '#E6EDB0'], ['Mint', '#B4F0D1'],
     ['Sky', '#BEDFFF'], ['Lavender', '#DDD0FF'],
@@ -441,6 +444,16 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
               >Save color</button>
             </div>
             {accentStatus && <p role="status" className="mt-3 text-xs text-[#72786c]">{accentStatus}</p>}
+          </section>
+          <section className="overflow-hidden rounded-[24px] border border-[#e5e4da] bg-white shadow-[0_3px_20px_rgba(36,42,29,0.035)]">
+            <SettingsSwitch
+              id="settings-website-previews"
+              title="Show website preview images"
+              description="Show OG artwork in saved-item lists. Missing previews are recovered when available and synced to your other devices."
+              icon={ImageIcon}
+              checked={showPreviews}
+              onCheckedChange={setShowWebsitePreviews}
+            />
           </section>
           <section className="overflow-hidden rounded-[24px] border border-[#e5e4da] bg-white shadow-[0_3px_20px_rgba(36,42,29,0.035)]">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#edede6] px-5 py-5 sm:px-6">

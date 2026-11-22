@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LaterBoxItem } from '@/lib/supabase/types';
 import { useItems } from '@/lib/store/ItemContext';
+import { useWebsitePreviewsEnabled } from '@/lib/utils/websitePreviewPreference';
 import { formatTimeAgo, extractDomain, buildTextFragmentUrl } from '@/lib/utils/url';
 import {
   Star,
@@ -29,6 +30,7 @@ import { AddToCollectionModal } from '../collections/AddToCollectionModal';
 import { resolveItemPreviewImageUrl } from '@/lib/utils/emailFormatters';
 
 export function ItemListRow({ item }: { item: LaterBoxItem }) {
+  const showPreviews = useWebsitePreviewsEnabled();
   const router = useRouter();
   const { setFavorite, keepItem, archiveItem, markUnseen, deleteItem } = useItems();
   const [collectionModalOpen, setCollectionModalOpen] = useState(false);
@@ -78,7 +80,7 @@ export function ItemListRow({ item }: { item: LaterBoxItem }) {
     setMenuOpen(false);
   };
 
-  const previewImageUrl = resolveItemPreviewImageUrl(item);
+  const previewImageUrl = showPreviews ? resolveItemPreviewImageUrl(item) : null;
 
   return (
     <>

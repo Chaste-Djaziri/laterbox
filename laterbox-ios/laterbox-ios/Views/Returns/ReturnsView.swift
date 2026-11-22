@@ -129,6 +129,7 @@ public struct ReturnsView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Query(sort: \LBItem.returnAt, order: .forward) private var allItems: [LBItem]
     @ObservedObject private var coordinator = SyncCoordinator.shared
+    @AppStorage("laterbox.showLinkPreviews") private var showLinkPreviews = true
 
     @State private var selectedSegment: ReturnSegment = .today
     @State private var snoozeTargetItem: LBItem?
@@ -274,6 +275,11 @@ public struct ReturnsView: View {
                 // Feed all items, not just Today, so the persistent index doesn't
                 // discard Upcoming, Someday or other saved-item embeddings.
                 intelligentSearch.update(searchText, items: deduplicatedItems)
+            }
+            .task(id: "\(showLinkPreviews):" + allItems.filter { $0.previewImageUrl?.isEmpty != false && $0.url != nil }.map(\.id).joined(separator: ",")) {
+                if showLinkPreviews {
+                    await coordinator.recoverMissingPreviewImages(items: allItems, context: modelContext)
+                }
             }
             .onAppear {
                 LBItem.cleanupDuplicatesInStore(context: modelContext)

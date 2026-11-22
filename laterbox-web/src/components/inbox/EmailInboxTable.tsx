@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { useRouter, usePathname } from 'next/navigation';
 import { LaterBoxItem } from '@/lib/supabase/types';
 import { useItems } from '@/lib/store/ItemContext';
+import { useWebsitePreviewsEnabled } from '@/lib/utils/websitePreviewPreference';
 import { useIntelligentSearch } from '@/lib/search/useIntelligentSearch';
 import { resolveReturnPreset, ReturnPreset, scheduleItems, formatInboxAge, inboxArrivalTimestamp } from '@/lib/utils/schedule';
 import {
@@ -67,6 +68,7 @@ import { isTaskComplete } from '@/lib/utils/itemDetailPresentation';
 import { readTaskChecklist, taskChecklistProgress } from '@/lib/utils/taskChecklist';
 
 function InboxImageBackground({ item }: { item: LaterBoxItem }) {
+  const showPreviews = useWebsitePreviewsEnabled();
   const asset = item.attachments?.find(a => a.mime_type?.startsWith('image/') ||
     /^(jpg|jpeg|png|gif|webp|avif|heic|heif)$/i.test(a.file_extension?.replace(/^\./, '') || ''));
   const [preview, setPreview] = useState<{ id: string; url: string } | null>(null);
@@ -79,7 +81,7 @@ function InboxImageBackground({ item }: { item: LaterBoxItem }) {
     return () => { active = false; };
   }, [asset?.id, asset?.r2_object_key, asset?.user_id, item.user_id]);
   const url = asset ? (preview?.id === asset.id ? preview.url : null) : resolveItemPreviewImageUrl(item);
-  if (!url) return null;
+  if (!showPreviews || !url) return null;
   return (
     <div className="absolute right-0 inset-y-0 w-[55%] max-w-96 pointer-events-none overflow-hidden select-none z-0" aria-hidden="true">
       {/* eslint-disable-next-line @next/next/no-img-element */}

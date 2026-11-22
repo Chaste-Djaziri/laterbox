@@ -630,6 +630,7 @@ final class MacCloudSyncStore: ObservableObject {
                     if let image {
                         self.recoveredPreviewURLs[source] = image
                         self.applyRecoveredImage(image, source: source)
+                        await self.persistRecoveredPreview(image, source: source)
                     }
                     if let next = remaining.next() {
                         group.addTask {
@@ -653,6 +654,46 @@ final class MacCloudSyncStore: ObservableObject {
         update(&allItems)
         update(&activeItems)
         update(&items)
+    }
+
+    /// Share a recovered OG URL with other devices. Patch existing metadata
+    /// without overwriting its title, description, tags, or classification.
+    private func persistRecoveredPreview(_ image: URL, source: String) async {
+        guard ["http", "https"].contains(image.scheme?.lowercased() ?? ""),
+              let credentials = try? readAuth() else { return }
+        let matches = allItems.filter {
+            $0.url?.absoluteString == source && $0.lifecycleStatus != "deleted"
+        }
+        for item in matches {
+            let stamp = ISO8601DateFormatter().string(from: Date())
+            do {
+                let bytes = try await request(
+                    "item_metadata?item_id=eq.\(item.id)&user_id=eq.\(credentials.userID)",
+                    method: "PATCH",
+                    body: ["preview_image_url": image.absoluteString,
+                           "status": "enriched", "updated_at": stamp],
+                    preferRepresentation: true
+                )
+                let found = (try? JSONSerialization.jsonObject(with: bytes) as? [[String: Any]])?.isEmpty == false
+                if !found {
+                    _ = try await request(
+                        "item_metadata?on_conflict=item_id",
+                        method: "POST",
+                        body: [["item_id": item.id, "user_id": credentials.userID,
+                                "preview_image_url": image.absoluteString,
+                                "status": "enriched", "updated_at": stamp]]
+                    )
+                }
+                // iOS uses the parent item timestamp for conflict-aware pulls.
+                _ = try await request(
+                    "items?id=eq.\(item.id)&user_id=eq.\(credentials.userID)",
+                    method: "PATCH",
+                    body: ["updated_at": stamp]
+                )
+            } catch {
+                // Preserve the in-memory image; don't fail the user's Inbox.
+            }
+        }
     }
 
     func collectionItems(_ collectionID: String) -> [MacInboxEntry] {

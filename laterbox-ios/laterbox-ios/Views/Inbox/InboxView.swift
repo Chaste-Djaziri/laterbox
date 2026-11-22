@@ -11,6 +11,7 @@ import SwiftData
 public struct InboxView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
+    @AppStorage("laterbox.showLinkPreviews") private var showLinkPreviews = true
     @Query(sort: \LBItem.createdAt, order: .reverse) private var allItems: [LBItem]
     @Query(sort: \LBCollection.name) private var availableCollections: [LBCollection]
     @ObservedObject var coordinator = SyncCoordinator.shared
@@ -992,6 +993,11 @@ public struct InboxView: View {
             }
             .task(id: searchQuery + "|" + allItems.map { $0.id + String($0.updatedAt.timeIntervalSince1970) + $0.status }.joined(separator: ",")) {
                 intelligentSearch.update(searchQuery, items: allItems.deduplicatedForDisplay())
+            }
+            .task(id: "\(showLinkPreviews):" + allItems.filter { $0.previewImageUrl?.isEmpty != false && $0.url != nil }.map(\.id).joined(separator: ",")) {
+                if showLinkPreviews {
+                    await coordinator.recoverMissingPreviewImages(items: allItems, context: modelContext)
+                }
             }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { id in

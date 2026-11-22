@@ -40,6 +40,7 @@ public struct LibraryView: View {
     @Query(sort: \LBItem.createdAt, order: .reverse) private var allItems: [LBItem]
     @Query(sort: \LBCollection.name, order: .forward) private var collections: [LBCollection]
     @ObservedObject var coordinator = SyncCoordinator.shared
+    @AppStorage("laterbox.showLinkPreviews") private var showLinkPreviews = true
     @State private var showingAddCollection: Bool = false
 
     @State private var collectionToRename: String? = nil
@@ -289,6 +290,11 @@ public struct LibraryView: View {
                     await coordinator.syncPendingItems(context: modelContext, announceFailure: false)
                 }
                 .scrollBounceBehavior(.always)
+            }
+            .task(id: "\(showLinkPreviews):" + allItems.filter { $0.previewImageUrl?.isEmpty != false && $0.url != nil }.map(\.id).joined(separator: ",")) {
+                if showLinkPreviews {
+                    await coordinator.recoverMissingPreviewImages(items: allItems, context: modelContext)
+                }
             }
             .navigationBarHidden(true)
             .sheet(isPresented: $showingAddCollection) {
