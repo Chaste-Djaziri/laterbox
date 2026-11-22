@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 import { APP_ORIGIN } from '@/lib/auth/config';
 import { useAuth } from '@/lib/store/AuthContext';
-import { AppStoreTopBanner } from '@/components/marketing/AppStoreTopBanner';
 
 interface HeaderNavLink {
   href: string;
@@ -82,9 +81,6 @@ export function Header() {
 
   return (
     <>
-      {/* Apple App Store Smart Banner Embed at the very top of the web */}
-      <AppStoreTopBanner />
-
       {/* Secondary Top Promo Bar */}
       <div className="bg-[#181b14] text-white">
         <div className="mx-auto flex min-h-9 max-w-[1240px] items-center justify-center gap-2 px-4 py-2 text-center text-[11px] font-medium tracking-[0.01em] sm:text-xs">

@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Web / App Store banner cleanup]** Remove the custom App Store promotion banner above the marketing header while retaining the existing native Apple Smart App Banner integration via Next.js `metadata.itunes`.
+
 - **[iOS / Create Item Liquid Glass navigation]** Apply native interactive Liquid Glass and haptic feedback to the Create Item header back button and multi-step previous button, preserving compatibility styling on older iOS versions.
 - **[iOS + Web + macOS / Synced account accent color]** Save signed-in users' chosen accent in shared Supabase Auth user metadata; restore it across devices, offer color controls on Web and Mac, and replace fixed app-facing accent treatments with the shared theme while keeping guest mode local.
 
