@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Today Liquid Glass controls]** Style Today, Upcoming and Someday switcher chips and the search action with native interactive Liquid Glass, selected accent tint and compatible material fallback, preserving existing haptics and accessibility.
+
 - **[iOS / Today header layout]** Replace the Returns title and subtitle with the compact, horizontally scrollable Today / Upcoming / Someday segment switcher in the top header beside Search; remove the duplicate floating switcher and reduce unused space above the list.
 
 - **[iOS / Sign-in Liquid Glass close control]** Use an interactive circular Liquid Glass close/back button on the native authentication page, with material fallback on older iOS versions and haptic feedback while retaining dismissal/navigation behavior.

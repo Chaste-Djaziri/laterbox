@@ -347,11 +347,21 @@ public struct ReturnsView: View {
                     Image(systemName: "magnifyingglass")
                         .font(.system(size: 18, weight: .medium))
                         .foregroundStyle(primaryInk)
-                        .frame(width: 42, height: 42)
-                        .background(surface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 13, style: .continuous)
-                                .strokeBorder(border, lineWidth: 1)
+                        .frame(width: 44, height: 44)
+                        .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background {
+                            if #available(iOS 26.0, *) {
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .fill(.clear)
+                                    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 14))
+                            } else {
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .fill(.ultraThinMaterial)
+                                    .overlay {
+                                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                            .strokeBorder(border, lineWidth: 1)
+                                    }
+                            }
                         }
                 }
                 .buttonStyle(.plain)
@@ -401,16 +411,29 @@ public struct ReturnsView: View {
                                         in: Capsule()
                                     )
                             }
-                            .foregroundStyle(selected ? Color(hex: "171711") : primaryInk)
+                            .foregroundStyle(selected && colorScheme == .light
+                                ? Color(hex: "171711") : primaryInk)
                             .padding(.horizontal, 12)
                             .frame(height: 38)
-                            .background(
-                                selected ? AppTheme.accent : surface,
-                                in: Capsule()
-                            )
-                            .overlay {
-                                Capsule()
-                                    .strokeBorder(selected ? Color.clear : border, lineWidth: 1)
+                            .contentShape(Capsule())
+                            .background {
+                                if #available(iOS 26.0, *) {
+                                    Capsule()
+                                        .fill(.clear)
+                                        .glassEffect(
+                                            selected
+                                                ? .regular.tint(AppTheme.accent).interactive()
+                                                : .regular.interactive(),
+                                            in: .capsule
+                                        )
+                                } else {
+                                    Capsule()
+                                        .fill(selected ? AppTheme.accent : surface)
+                                        .overlay {
+                                            Capsule()
+                                                .strokeBorder(selected ? Color.clear : border, lineWidth: 1)
+                                        }
+                                }
                             }
                         }
                         .buttonStyle(.plain)
