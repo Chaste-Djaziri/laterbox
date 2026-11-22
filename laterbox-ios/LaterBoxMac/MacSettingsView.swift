@@ -21,6 +21,9 @@ struct MacSettingsView: View {
     @State private var exportError: String?
     @State private var exportSuccess: String?
     @State private var accentError: String?
+    @State private var passkeyBusy = false
+    @State private var passkeyCount: Int?
+    @State private var passkeyMessage: String?
     @State private var customAccent = Color(red: 230 / 255, green: 237 / 255, blue: 176 / 255)
 
     private let accentPresets: [(String, String)] = [
@@ -222,6 +225,46 @@ struct MacSettingsView: View {
                 valueRow("Signed-in email", value: accountEmail)
                 itemDivider
                 valueRow("Account status", value: cloud.isConnected ? "Cloud connected" : "Connection unavailable")
+            }
+            groupHeading("PASSKEYS")
+            settingsCard {
+                HStack(spacing: 12) {
+                    Image(systemName: "person.badge.key.fill")
+                        .font(.system(size: 20))
+                        .foregroundStyle(lime)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Sign in with a passkey").font(.system(size: 14, weight: .semibold))
+                        Text("\(passkeyCount.map(String.init) ?? "—") registered · Touch ID or your passkey manager")
+                            .font(.system(size: 12)).foregroundStyle(secondary)
+                    }
+                    Spacer()
+                }
+                Button {
+                    Task {
+                        passkeyBusy = true
+                        passkeyMessage = nil
+                        defer { passkeyBusy = false }
+                        do {
+                            try await cloud.addPasskey()
+                            passkeyCount = try await cloud.countPasskeys()
+                            passkeyMessage = "Passkey added to your account."
+                        } catch { passkeyMessage = error.localizedDescription }
+                    }
+                } label: {
+                    Label(passkeyBusy ? "Adding passkey…" : "Add passkey", systemImage: "plus.circle.fill")
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 9)
+                }
+                .disabled(passkeyBusy || !cloud.isConnected)
+                .buttonStyle(.borderedProminent)
+                .tint(lime)
+                .foregroundStyle(.black)
+                if let passkeyMessage {
+                    Text(passkeyMessage).font(.caption).foregroundStyle(secondary)
+                }
+            }
+            .task {
+                passkeyCount = try? await cloud.countPasskeys()
             }
             groupHeading("MANAGE YOUR ACCOUNT")
             settingsCard {

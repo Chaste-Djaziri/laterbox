@@ -210,6 +210,20 @@ final class MacCloudSyncStore: ObservableObject {
         throw MacCloudError.unauthorized
     }
 
+    func countPasskeys() async throws -> Int {
+        let session = try readAuth()
+        return try await MacPasskeyService.passkeys(token: session.access).count
+    }
+
+    func addPasskey() async throws {
+        let session = try readAuth()
+        guard let window = NSApp.keyWindow ?? NSApp.windows.first else {
+            throw NSError(domain: "LaterBoxPasskey", code: 4,
+                          userInfo: [NSLocalizedDescriptionKey: "No window available for passkey registration."])
+        }
+        try await MacPasskeyService.register(token: session.access, anchor: window)
+    }
+
     // MARK: - Account appearance shared with iOS and Web
     private func accentAccountRequest(method: String, hex: String? = nil) async throws -> [String: Any] {
         let url = URL(string: "https://ltjisrgldssqskcylcbj.supabase.co/auth/v1/user")!
