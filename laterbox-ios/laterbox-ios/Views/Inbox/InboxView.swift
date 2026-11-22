@@ -212,6 +212,22 @@ public struct InboxView: View {
         return intelligentSearch.results.filter { availableIDs.contains($0.id) }.deduplicatedForDisplay()
     }
 
+    /// Shared translucent control for the resting and expanded Inbox search.
+    @ViewBuilder
+    private var inboxSearchGlassBackground: some View {
+        if #available(iOS 26.0, *) {
+            Capsule()
+                .fill(.clear)
+                .glassEffect(.regular.interactive(), in: .capsule)
+        } else {
+            Capsule()
+                .fill(.ultraThinMaterial)
+                .overlay {
+                    Capsule().strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1)
+                }
+        }
+    }
+
     /// Full-width search; secondary pages are available from the shared header's More menu.
     private var tabbedSearchHeader: some View {
         HStack(spacing: 10) {
@@ -236,8 +252,7 @@ public struct InboxView: View {
                 }
                 .padding(.horizontal, 15)
                 .frame(height: 46)
-                .background(InboxAppearance.surface(for: colorScheme), in: Capsule())
-                .overlay(Capsule().strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1))
+                .background { inboxSearchGlassBackground }
             }
             .buttonStyle(.plain)
             .frame(maxWidth: .infinity)
@@ -322,11 +337,7 @@ public struct InboxView: View {
                                 }
                                 .padding(.horizontal, 14)
                                 .frame(height: 48)
-                                .background(InboxAppearance.surface(for: colorScheme), in: Capsule())
-                                .overlay(
-                                    Capsule().strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1)
-                                )
-                                .shadow(color: Color.black.opacity(0.04), radius: 6, y: 2)
+                                .background { inboxSearchGlassBackground }
                             }
                             .padding(.horizontal, 14)
                             .padding(.top, 10)
@@ -495,11 +506,7 @@ public struct InboxView: View {
                                     }
                                     .padding(.horizontal, 16)
                                     .frame(height: 48)
-                                    .background(InboxAppearance.surface(for: colorScheme), in: Capsule())
-                                    .overlay(
-                                        Capsule().strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1)
-                                    )
-                                    .shadow(color: Color.black.opacity(0.04), radius: 6, y: 2)
+                                .background { inboxSearchGlassBackground }
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel("Search inbox")

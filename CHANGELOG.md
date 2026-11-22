@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Inbox Liquid Glass search]** Make the Home Inbox search control and expanded search field native Liquid Glass pills, including the standalone Inbox variant, with compatible material fallback while preserving focus, cursor, and search behavior.
+
 - **[iOS / Centered Home Inbox empty states]** Remove the boxed surface and border from Inbox Zero and other empty mailbox views, centering the icon, heading and subtitle within the remaining screen height while retaining the Inbox header and search controls.
 
 - **[iOS / Centered Returns empty states]** Remove large background cards from empty Today, Upcoming, and Someday sections, centering the empty-state illustration and message within the available content height while retaining refresh and search behavior.
