@@ -25,6 +25,10 @@ public struct AccountSettingsView: View {
     @State private var loadingIdentities = false
     @State private var identityError: String?
     @State private var whopConnected: Bool?
+    @State private var passkeyBusy = false
+    @State private var passkeyMessage: String?
+    @State private var passkeyCount: Int?
+    @State private var passkeyRegistration: LaterboxPasskeyRegistration?
 
     private enum LinkStatus {
         case connected, notConnected, unverified, unknown
@@ -82,7 +86,10 @@ public struct AccountSettingsView: View {
         }
         .navigationTitle("Account & Profile")
         .navigationBarTitleDisplayMode(.inline)
-        .task(id: coordinator.currentUserId) { await refreshIdentities() }
+        .task(id: coordinator.currentUserId) {
+            await refreshIdentities()
+            await refreshPasskeys()
+        }
         .sheet(isPresented: $showingAuthSheet) {
             NavigationStack { AuthView() }
         }
@@ -243,6 +250,9 @@ public struct AccountSettingsView: View {
                 }
 
                 Divider().overlay(SettingsAppearance.border(for: colorScheme))
+                passkeyRow
+
+                Divider().overlay(SettingsAppearance.border(for: colorScheme))
                 identityRow(name: "Whop", detail: "Referral earnings and payouts", symbol: "wallet.pass.fill", status: whopConnected.map { $0 ? .connected : .notConnected } ?? .unknown)
                 if whopConnected == false {
                     Button("Connect Whop") {
@@ -310,6 +320,104 @@ public struct AccountSettingsView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
         .settingsCard(for: colorScheme, cornerRadius: 20)
+    }
+
+    private var passkeyRow: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 11) {
+                Image(systemName: "person.badge.key.fill")
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(SettingsAppearance.textPrimary(for: colorScheme))
+                    .frame(width: 42, height: 42)
+                    .background(SettingsAppearance.inset(for: colorScheme),
+                                in: RoundedRectangle(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Passkeys").font(.subheadline.weight(.semibold))
+                        .foregroundStyle(SettingsAppearance.textPrimary(for: colorScheme))
+                    Text("Use Face ID or your device passkey manager")
+                        .font(.caption)
+                        .foregroundStyle(SettingsAppearance.textSecondary(for: colorScheme))
+                }
+                Spacer(minLength: 4)
+                if let count = passkeyCount {
+                    Text("\(count) added").font(.caption.weight(.semibold))
+                        .foregroundStyle(SettingsAppearance.textSecondary(for: colorScheme))
+                }
+            }
+
+            Button {
+                Task { await addPasskey() }
+            } label: {
+                HStack(spacing: 8) {
+                    if passkeyBusy { ProgressView().tint(SettingsAppearance.onAccent) }
+                    else { Image(systemName: "plus.circle.fill") }
+                    Text(passkeyBusy ? "Adding passkey…" : "Add passkey")
+                }
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(SettingsAppearance.onAccent)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 13)
+                .background(AppTheme.accent, in: RoundedRectangle(cornerRadius: 13))
+            }
+            .buttonStyle(.plain)
+            .disabled(passkeyBusy)
+
+            if let passkeyMessage {
+                Text(passkeyMessage)
+                    .font(.caption)
+                    .foregroundStyle(SettingsAppearance.textSecondary(for: colorScheme))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
+        }
+    }
+
+    @MainActor
+    private func refreshPasskeys() async {
+        guard coordinator.isAuthenticated, let token = coordinator.authToken else {
+            passkeyCount = nil
+            return
+        }
+        passkeyCount = try? await LaterboxPasskeyAPI.listCount(token: token)
+    }
+
+    @MainActor
+    private func addPasskey() async {
+        guard coordinator.isAuthenticated, let userID = coordinator.currentUserId,
+              let token = coordinator.authToken else {
+            passkeyMessage = "Sign in to your LaterBox account before adding a passkey."
+            return
+        }
+        guard let window = UIApplication.shared.connectedScenes
+            .compactMap({ $0 as? UIWindowScene })
+            .flatMap({ $0.windows })
+            .first(where: { $0.isKeyWindow }) else {
+            passkeyMessage = "The passkey prompt could not be displayed. Try again."
+            return
+        }
+        passkeyBusy = true
+        passkeyMessage = nil
+        defer { passkeyBusy = false }
+        do {
+            let options = try await LaterboxPasskeyAPI.registrationOptions(token: token)
+            guard coordinator.currentUserId == userID else { return }
+            let ceremony = LaterboxPasskeyRegistration(anchor: window)
+            passkeyRegistration = ceremony // Hold delegate throughout the OS prompt.
+            let credential = try await ceremony.register(options: options.options)
+            guard coordinator.currentUserId == userID else { return }
+            try await LaterboxPasskeyAPI.verify(
+                token: token, challengeID: options.challengeID, credential: credential)
+            passkeyMessage = "Passkey added to your LaterBox account."
+            LBHaptic.success()
+            await refreshPasskeys()
+        } catch {
+            if let auth = error as? ASAuthorizationError, auth.code == .canceled {
+                passkeyMessage = "Passkey setup cancelled."
+            } else {
+                passkeyMessage = error.localizedDescription
+            }
+        }
+        passkeyRegistration = nil
     }
 
     private func identityRow(name: String, detail: String, symbol: String, status: LinkStatus) -> some View {
@@ -453,5 +561,176 @@ public struct AccountSettingsView: View {
                 }
             }
         }
+    }
+}
+
+
+// MARK: - Native Supabase WebAuthn enrollment
+// Supabase Auth passkeys are experimental; keep the wire protocol isolated here.
+private enum LaterboxPasskeyAPI {
+    static let relyingPartyID = "app.laterbox.dev"
+
+    struct RegistrationOptions {
+        let challengeID: String
+        let options: [String: Any]
+    }
+
+    static func base64URL(_ data: Data) -> String {
+        data.base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+    }
+
+    static func decodeBase64URL(_ string: String) throws -> Data {
+        let base64 = string.replacingOccurrences(of: "-", with: "+")
+            .replacingOccurrences(of: "_", with: "/")
+        let padded = base64 + String(repeating: "=", count: (4 - base64.count % 4) % 4)
+        guard let data = Data(base64Encoded: padded) else {
+            throw NSError(domain: "LaterBoxPasskeys", code: 1,
+                          userInfo: [NSLocalizedDescriptionKey: "Invalid passkey challenge from server."])
+        }
+        return data
+    }
+
+    static func request(_ path: String, token: String, method: String = "POST",
+                        body: [String: Any]? = nil) async throws -> Any {
+        let api = LaterBoxAPIService.shared
+        guard let url = URL(string: "\(api.supabaseUrl)/auth/v1/passkeys/\(path)") else {
+            throw URLError(.badURL)
+        }
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        request.setValue(api.anonKey, forHTTPHeaderField: "apikey")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("no-store", forHTTPHeaderField: "Cache-Control")
+        if method == "POST" {
+            request.httpBody = try JSONSerialization.data(withJSONObject: body ?? [:])
+        }
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+        guard (200..<300).contains(http.statusCode) else {
+            let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+            let message = json?["msg"] as? String ?? json?["message"] as? String
+                ?? json?["error_description"] as? String ?? "Passkey request failed (HTTP \(http.statusCode))."
+            throw NSError(domain: "LaterBoxPasskeys", code: http.statusCode,
+                          userInfo: [NSLocalizedDescriptionKey: message])
+        }
+        return try JSONSerialization.jsonObject(with: data)
+    }
+
+    static func registrationOptions(token: String) async throws -> RegistrationOptions {
+        guard let payload = try await request("registration/options", token: token) as? [String: Any],
+              let challengeID = payload["challenge_id"] as? String,
+              let options = payload["options"] as? [String: Any],
+              let rp = options["rp"] as? [String: Any],
+              let rpID = rp["id"] as? String, rpID == relyingPartyID else {
+            throw NSError(domain: "LaterBoxPasskeys", code: 2,
+                          userInfo: [NSLocalizedDescriptionKey:
+                            "Passkey domain does not match app.laterbox.dev. Check Supabase relying-party settings."])
+        }
+        return RegistrationOptions(challengeID: challengeID, options: options)
+    }
+
+    static func verify(token: String, challengeID: String,
+                       credential: [String: Any]) async throws {
+        _ = try await request("registration/verify", token: token, body: [
+            "challenge_id": challengeID, "credential": credential
+        ])
+    }
+
+    static func listCount(token: String) async throws -> Int {
+        let data = try await request("", token: token, method: "GET")
+        if let entries = data as? [[String: Any]] { return entries.count }
+        if let envelope = data as? [String: Any],
+           let entries = envelope["passkeys"] as? [[String: Any]] { return entries.count }
+        throw NSError(domain: "LaterBoxPasskeys", code: 3,
+                      userInfo: [NSLocalizedDescriptionKey: "Invalid passkey list response."])
+    }
+}
+
+@MainActor
+private final class LaterboxPasskeyRegistration: NSObject,
+    ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
+
+    private let anchor: UIWindow
+    private var controller: ASAuthorizationController?
+    private var continuation: CheckedContinuation<[String: Any], Error>?
+
+    init(anchor: UIWindow) {
+        self.anchor = anchor
+    }
+
+    func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+        anchor
+    }
+
+    func register(options: [String: Any]) async throws -> [String: Any] {
+        guard continuation == nil else { throw URLError(.cannotLoadFromNetwork) }
+        guard let challenge = options["challenge"] as? String,
+              let user = options["user"] as? [String: Any],
+              let userID = user["id"] as? String,
+              let username = user["name"] as? String else {
+            throw NSError(domain: "LaterBoxPasskeys", code: 4,
+                          userInfo: [NSLocalizedDescriptionKey: "Passkey options are incomplete."])
+        }
+        let provider = ASAuthorizationPlatformPublicKeyCredentialProvider(
+            relyingPartyIdentifier: LaterboxPasskeyAPI.relyingPartyID)
+        let request = provider.createCredentialRegistrationRequest(
+            challenge: try LaterboxPasskeyAPI.decodeBase64URL(challenge),
+            name: username,
+            userID: try LaterboxPasskeyAPI.decodeBase64URL(userID))
+        if let exclusion = options["excludeCredentials"] as? [[String: Any]] {
+            request.excludedCredentials = exclusion.compactMap { item in
+                guard let id = item["id"] as? String,
+                      let data = try? LaterboxPasskeyAPI.decodeBase64URL(id) else { return nil }
+                return ASAuthorizationPlatformPublicKeyCredentialDescriptor(credentialID: data)
+            }
+        }
+        let controller = ASAuthorizationController(authorizationRequests: [request])
+        controller.delegate = self
+        controller.presentationContextProvider = self
+        self.controller = controller
+        return try await withCheckedThrowingContinuation { continuation in
+            self.continuation = continuation
+            controller.performRequests()
+        }
+    }
+
+    func authorizationController(controller: ASAuthorizationController,
+                                 didCompleteWithAuthorization authorization: ASAuthorization) {
+        guard let registration = authorization.credential
+                as? ASAuthorizationPlatformPublicKeyCredentialRegistration,
+              let attestation = registration.rawAttestationObject else {
+            finish(.failure(NSError(domain: "LaterBoxPasskeys", code: 5,
+                                    userInfo: [NSLocalizedDescriptionKey:
+                                        "The device did not produce a passkey attestation."])))
+            return
+        }
+        let rawID = LaterboxPasskeyAPI.base64URL(registration.credentialID)
+        let credential: [String: Any] = [
+            "id": rawID,
+            "rawId": rawID,
+            "type": "public-key",
+            "response": [
+                "attestationObject": LaterboxPasskeyAPI.base64URL(attestation),
+                "clientDataJSON": LaterboxPasskeyAPI.base64URL(registration.rawClientDataJSON)
+            ],
+            "clientExtensionResults": [:] as [String: String]
+        ]
+        finish(.success(credential))
+    }
+
+    func authorizationController(controller: ASAuthorizationController,
+                                 didCompleteWithError error: Error) {
+        finish(.failure(error))
+    }
+
+    private func finish(_ result: Result<[String: Any], Error>) {
+        let pending = continuation
+        continuation = nil
+        controller = nil
+        pending?.resume(with: result)
     }
 }
