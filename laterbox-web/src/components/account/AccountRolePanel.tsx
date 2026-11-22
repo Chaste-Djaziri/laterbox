@@ -20,10 +20,10 @@ export function AccountRolePanel({userId}:{userId:string}){
   })();
   return ()=>{current=false};
  },[userId]);
- return <section className="rounded-2xl border border-[#e2e5d7] bg-[#f8faf2] p-4">
+ return <section className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 text-[var(--foreground)]">
   <div className="flex items-center gap-2"><ShieldCheck size={18}/><h3 className="text-sm font-bold">LaterBox account role</h3></div>
-  {error?<p role="status" className="mt-2 text-xs text-amber-700">{error}</p>:<p className="mt-2 text-sm font-semibold capitalize">{details?.role??'Checking access…'}</p>}
-  {details&&<p className="mt-1 text-xs text-[#727c68]">Whop: {details.whopConnected?'Connected':'Not connected'}{details.whopTeamRole?' · Whop team: '+details.whopTeamRole:''}. Whop business roles never grant LaterBox administration.</p>}
-  {(details?.staffRole==='owner'||details?.staffRole==='admin')&&<a href="https://admin.laterbox.dev" className="mt-3 inline-flex items-center gap-2 text-sm font-bold text-[#475e36] underline">Open control center <ExternalLink size={14}/></a>}
+  {error?<p role="status" className="mt-2 text-xs text-[var(--foreground)]">{error}</p>:<p className="mt-2 text-sm font-semibold capitalize">{details?.role??'Checking access…'}</p>}
+  {details&&<p className="mt-1 text-xs text-[var(--muted)]">Whop: {details.whopConnected?'Connected':'Not connected'}{details.whopTeamRole?' · Whop team: '+details.whopTeamRole:''}. Whop business roles never grant LaterBox administration.</p>}
+  {(details?.staffRole==='owner'||details?.staffRole==='admin')&&<a href="https://admin.laterbox.dev" className="mt-3 inline-flex items-center gap-2 text-sm font-bold text-[var(--foreground)] underline underline-offset-2 hover:opacity-75">Open control center <ExternalLink size={14}/></a>}
  </section>;
 }
