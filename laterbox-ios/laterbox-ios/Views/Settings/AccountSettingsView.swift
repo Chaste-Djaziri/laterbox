@@ -567,7 +567,7 @@ public struct AccountSettingsView: View {
 
 // MARK: - Native Supabase WebAuthn enrollment
 // Supabase Auth passkeys are experimental; keep the wire protocol isolated here.
-private enum LaterboxPasskeyAPI {
+enum LaterboxPasskeyAPI {
     static let relyingPartyID = "app.laterbox.dev"
 
     struct RegistrationOptions {
@@ -620,6 +620,31 @@ private enum LaterboxPasskeyAPI {
         return try JSONSerialization.jsonObject(with: data)
     }
 
+    static func authenticate(presentationAnchor: UIWindow) async throws
+        -> (token: String, refresh: String?, userID: String, email: String) {
+        guard let payload = try await request("authentication/options",
+                                              token: LaterBoxAPIService.shared.anonKey) as? [String: Any],
+              let challengeID = payload["challenge_id"] as? String,
+              let options = payload["options"] as? [String: Any],
+              let rpID = options["rpId"] as? String, rpID == relyingPartyID else {
+            throw NSError(domain: "LaterBoxPasskeys", code: 6,
+                          userInfo: [NSLocalizedDescriptionKey: "Invalid passkey sign-in challenge."])
+        }
+        let ceremony = LaterboxPasskeyRegistration(anchor: presentationAnchor)
+        let credential = try await ceremony.authenticate(options: options)
+        guard let result = try await request("authentication/verify",
+                                            token: LaterBoxAPIService.shared.anonKey,
+                                            body: ["challenge_id": challengeID, "credential": credential]) as? [String: Any],
+              let token = result["access_token"] as? String,
+              let user = result["user"] as? [String: Any],
+              let userID = user["id"] as? String,
+              let email = user["email"] as? String else {
+            throw NSError(domain: "LaterBoxPasskeys", code: 7,
+                          userInfo: [NSLocalizedDescriptionKey: "Passkey verification did not return a session."])
+        }
+        return (token, result["refresh_token"] as? String, userID, email)
+    }
+
     static func registrationOptions(token: String) async throws -> RegistrationOptions {
         guard let payload = try await request("registration/options", token: token) as? [String: Any],
               let challengeID = payload["challenge_id"] as? String,
@@ -651,7 +676,7 @@ private enum LaterboxPasskeyAPI {
 }
 
 @MainActor
-private final class LaterboxPasskeyRegistration: NSObject,
+final class LaterboxPasskeyRegistration: NSObject,
     ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
 
     private let anchor: UIWindow
@@ -681,7 +706,8 @@ private final class LaterboxPasskeyRegistration: NSObject,
             challenge: try LaterboxPasskeyAPI.decodeBase64URL(challenge),
             name: username,
             userID: try LaterboxPasskeyAPI.decodeBase64URL(userID))
-        if let exclusion = options["excludeCredentials"] as? [[String: Any]] {
+        if #available(iOS 17.4, *),
+           let exclusion = options["excludeCredentials"] as? [[String: Any]] {
             request.excludedCredentials = exclusion.compactMap { item in
                 guard let id = item["id"] as? String,
                       let data = try? LaterboxPasskeyAPI.decodeBase64URL(id) else { return nil }
@@ -698,8 +724,43 @@ private final class LaterboxPasskeyRegistration: NSObject,
         }
     }
 
+    func authenticate(options: [String: Any]) async throws -> [String: Any] {
+        guard continuation == nil, let challenge = options["challenge"] as? String else {
+            throw NSError(domain: "LaterBoxPasskeys", code: 8,
+                          userInfo: [NSLocalizedDescriptionKey: "Passkey challenge is missing."])
+        }
+        let provider = ASAuthorizationPlatformPublicKeyCredentialProvider(
+            relyingPartyIdentifier: LaterboxPasskeyAPI.relyingPartyID)
+        let request = provider.createCredentialAssertionRequest(
+            challenge: try LaterboxPasskeyAPI.decodeBase64URL(challenge))
+        let controller = ASAuthorizationController(authorizationRequests: [request])
+        controller.delegate = self
+        controller.presentationContextProvider = self
+        self.controller = controller
+        return try await withCheckedThrowingContinuation { continuation in
+            self.continuation = continuation
+            controller.performRequests()
+        }
+    }
+
     func authorizationController(controller: ASAuthorizationController,
                                  didCompleteWithAuthorization authorization: ASAuthorization) {
+        if let assertion = authorization.credential as? ASAuthorizationPlatformPublicKeyCredentialAssertion {
+            let rawID = LaterboxPasskeyAPI.base64URL(assertion.credentialID)
+            finish(.success([
+                "id": rawID,
+                "rawId": rawID,
+                "type": "public-key",
+                "response": [
+                    "authenticatorData": LaterboxPasskeyAPI.base64URL(assertion.rawAuthenticatorData),
+                    "clientDataJSON": LaterboxPasskeyAPI.base64URL(assertion.rawClientDataJSON),
+                    "signature": LaterboxPasskeyAPI.base64URL(assertion.signature),
+                    "userHandle": (assertion.userID.map { LaterboxPasskeyAPI.base64URL($0) } as Any?) ?? NSNull()
+                ],
+                "clientExtensionResults": [:] as [String: String]
+            ]))
+            return
+        }
         guard let registration = authorization.credential
                 as? ASAuthorizationPlatformPublicKeyCredentialRegistration,
               let attestation = registration.rawAttestationObject else {

@@ -454,6 +454,20 @@ struct AuthView: View {
                             .disabled(isLoading)
 
                             Button {
+                                Task { await signInWithPasskey() }
+                            } label: {
+                                Label("Sign in with passkey", systemImage: "person.badge.key.fill")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(SettingsAppearance.onAccent)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 54)
+                                    .background(AppTheme.accent, in: RoundedRectangle(cornerRadius: 15))
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(isLoading)
+                            .accessibilityIdentifier("auth.passkeyButton")
+
+                            Button {
                                 LBHaptic.light()
                                 coordinator.continueAsGuest()
                                 dismiss()
@@ -820,6 +834,32 @@ struct AuthView: View {
                     LBHaptic.error()
                 }
             }
+        }
+    }
+
+    @MainActor
+    private func signInWithPasskey() async {
+        guard !isLoading else { return }
+        guard let window = UIApplication.shared.connectedScenes
+            .compactMap({ $0 as? UIWindowScene })
+            .flatMap({ $0.windows })
+            .first(where: { $0.isKeyWindow }) else {
+            errorMessage = "Passkey prompt unavailable. Try again."
+            return
+        }
+        isLoading = true
+        errorMessage = nil
+        defer { isLoading = false }
+        do {
+            let result = try await LaterboxPasskeyAPI.authenticate(presentationAnchor: window)
+            email = result.email
+            finishAuth(token: result.token, refreshToken: result.refresh, userId: result.userID)
+        } catch {
+            if let authError = error as? ASAuthorizationError, authError.code == .canceled {
+                return
+            }
+            errorMessage = error.localizedDescription
+            LBHaptic.error()
         }
     }
 
