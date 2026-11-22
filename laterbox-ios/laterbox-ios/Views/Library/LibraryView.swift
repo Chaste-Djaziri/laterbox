@@ -41,7 +41,6 @@ public struct LibraryView: View {
     @Query(sort: \LBCollection.name, order: .forward) private var collections: [LBCollection]
     @ObservedObject var coordinator = SyncCoordinator.shared
     @State private var showingAddCollection: Bool = false
-    @State private var newCollectionName: String = ""
 
     @State private var collectionToRename: String? = nil
     @State private var renamedCollectionName: String = ""
@@ -227,7 +226,7 @@ public struct LibraryView: View {
                                                         RoundedRectangle(cornerRadius: 10, style: .continuous)
                                                             .fill(AppTheme.accent)
                                                             .frame(width: 36, height: 36)
-                                                        Image(systemName: "folder.fill")
+                                                        Image(systemName: collections.first(where: { $0.name == name })?.iconName ?? "folder.fill")
                                                             .font(.system(size: 16))
                                                             .foregroundColor(Color(hex: "171711"))
                                                     }
@@ -286,19 +285,26 @@ public struct LibraryView: View {
                 .scrollBounceBehavior(.always)
             }
             .navigationBarHidden(true)
-            .alert("New Collection", isPresented: $showingAddCollection) {
-                TextField("Collection name...", text: $newCollectionName)
-                Button("Create") {
-                    let trimmed = newCollectionName.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if !trimmed.isEmpty {
-                        let coll = LBCollection(name: trimmed)
-                        modelContext.insert(coll)
-                        try? modelContext.save()
-                        newCollectionName = ""
+            .sheet(isPresented: $showingAddCollection) {
+                CreateLibraryCollectionSheet(existingNames: allCollectionNames) { name, iconName in
+                    let collection = LBCollection(
+                        name: name,
+                        colorHex: "#E6EDB0",
+                        iconName: iconName
+                    )
+                    modelContext.insert(collection)
+                    do {
+                        try modelContext.save()
                         LBHaptic.success()
+                        showingAddCollection = false
+                    } catch {
+                        modelContext.delete(collection)
+                        LBHaptic.error()
                     }
                 }
-                Button("Cancel", role: .cancel) { newCollectionName = "" }
+                .presentationDetents([.height(545), .large])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(28)
             }
             .alert("Rename Collection", isPresented: $showingRenameCollection) {
                 TextField("New collection name...", text: $renamedCollectionName)
@@ -373,6 +379,209 @@ public struct LibraryView: View {
 
         try? modelContext.save()
         LBHaptic.medium()
+    }
+}
+
+// MARK: - Collection creation sheet
+
+private struct CreateLibraryCollectionSheet: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dismiss) private var dismiss
+    @FocusState private var nameIsFocused: Bool
+
+    let existingNames: [String]
+    let onCreate: (String, String) -> Void
+
+    @State private var name = ""
+    @State private var selectedIcon = "folder.fill"
+
+    private let icons = [
+        "folder.fill", "bookmark.fill", "star.fill", "heart.fill",
+        "book.closed.fill", "graduationcap.fill", "briefcase.fill", "lightbulb.fill",
+        "music.note", "film.fill", "photo.fill", "link",
+        "cart.fill", "gamecontroller.fill", "globe", "sparkles"
+    ]
+
+    private var trimmedName: String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var isDuplicate: Bool {
+        existingNames.contains {
+            $0.trimmingCharacters(in: .whitespacesAndNewlines)
+                .localizedCaseInsensitiveCompare(trimmedName) == .orderedSame
+        }
+    }
+
+    private var canCreate: Bool {
+        !trimmedName.isEmpty && !isDuplicate
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 19) {
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("New Collection")
+                        .font(.system(size: 23, weight: .bold, design: .rounded))
+                        .foregroundStyle(InboxAppearance.textPrimary(for: colorScheme))
+                    Text("Organize what matters in one place.")
+                        .font(.system(size: 13))
+                        .foregroundStyle(InboxAppearance.textSecondary(for: colorScheme))
+                }
+                Spacer()
+                Button {
+                    LBHaptic.light()
+                    dismiss()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(InboxAppearance.textPrimary(for: colorScheme))
+                        .frame(width: 38, height: 38)
+                        .background {
+                            if #available(iOS 26.0, *) {
+                                Circle().fill(.clear)
+                                    .glassEffect(.regular.interactive(), in: .circle)
+                            } else {
+                                Circle().fill(.ultraThinMaterial)
+                            }
+                        }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close collection creation")
+            }
+
+            HStack(spacing: 14) {
+                Image(systemName: selectedIcon)
+                    .font(.system(size: 28, weight: .semibold))
+                    .foregroundStyle(Color(hex: "171711"))
+                    .frame(width: 66, height: 66)
+                    .background(AppTheme.accent, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(trimmedName.isEmpty ? "My Collection" : trimmedName)
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(InboxAppearance.textPrimary(for: colorScheme))
+                        .lineLimit(1)
+                    Text("Preview · Laterbox theme color")
+                        .font(.system(size: 12))
+                        .foregroundStyle(InboxAppearance.textSecondary(for: colorScheme))
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                InboxAppearance.surface(for: colorScheme).opacity(0.65),
+                in: RoundedRectangle(cornerRadius: 19, style: .continuous)
+            )
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("COLLECTION NAME")
+                    .font(.system(size: 11, weight: .bold))
+                    .tracking(0.7)
+                    .foregroundStyle(InboxAppearance.textSecondary(for: colorScheme))
+
+                TextField("e.g. Inspiration, Work, Reading", text: $name)
+                    .font(.system(size: 16))
+                    .foregroundStyle(InboxAppearance.textPrimary(for: colorScheme))
+                    .tint(colorScheme == .dark ? AppTheme.accent : Color(hex: "171711"))
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
+                    .submitLabel(.done)
+                    .focused($nameIsFocused)
+                    .onSubmit { if canCreate { create() } }
+                    .padding(.horizontal, 16)
+                    .frame(height: 48)
+                    .background {
+                        if #available(iOS 26.0, *) {
+                            Capsule().fill(.clear).glassEffect(.regular, in: .capsule)
+                        } else {
+                            Capsule().fill(.ultraThinMaterial)
+                        }
+                    }
+                    .accessibilityIdentifier("Collection Name Field")
+
+                if isDuplicate && !trimmedName.isEmpty {
+                    Text("A collection with this name already exists.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.red)
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("CHOOSE AN ICON")
+                        .font(.system(size: 11, weight: .bold))
+                        .tracking(0.7)
+                        .foregroundStyle(InboxAppearance.textSecondary(for: colorScheme))
+                    Spacer()
+                    Text("Color follows your theme")
+                        .font(.system(size: 11))
+                        .foregroundStyle(InboxAppearance.textSecondary(for: colorScheme))
+                }
+
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 9), count: 8), spacing: 9) {
+                    ForEach(icons, id: \.self) { iconName in
+                        let selected = selectedIcon == iconName
+                        Button {
+                            selectedIcon = iconName
+                            LBHaptic.light()
+                        } label: {
+                            Image(systemName: iconName)
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundStyle(selected ? Color(hex: "171711") : InboxAppearance.textPrimary(for: colorScheme))
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 38)
+                                .background(
+                                    selected ? AppTheme.accent : InboxAppearance.surface(for: colorScheme),
+                                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                )
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .strokeBorder(
+                                            selected ? AppTheme.accent : InboxAppearance.border(for: colorScheme),
+                                            lineWidth: 1
+                                        )
+                                }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(iconName.replacingOccurrences(of: ".fill", with: ""))
+                        .accessibilityAddTraits(selected ? [.isSelected] : [])
+                    }
+                }
+            }
+
+            Spacer(minLength: 0)
+
+            Button(action: create) {
+                HStack(spacing: 8) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 14, weight: .bold))
+                    Text("Create Collection")
+                        .font(.system(size: 15, weight: .bold))
+                }
+                .foregroundStyle(Color(hex: "171711"))
+                .frame(maxWidth: .infinity)
+                .frame(height: 50)
+                .background(
+                    canCreate ? AppTheme.accent : AppTheme.accent.opacity(0.4),
+                    in: Capsule()
+                )
+            }
+            .buttonStyle(.plain)
+            .disabled(!canCreate)
+            .accessibilityIdentifier("Confirm Create Collection")
+        }
+        .padding(.horizontal, 22)
+        .padding(.top, 30)
+        .padding(.bottom, 18)
+        .background(InboxGrainBackground().ignoresSafeArea())
+    }
+
+    private func create() {
+        guard canCreate else { return }
+        nameIsFocused = false
+        onCreate(trimmedName, selectedIcon)
     }
 }
 
@@ -871,7 +1080,7 @@ public struct CollectionDetailView: View {
                             RoundedRectangle(cornerRadius: 10, style: .continuous)
                                 .fill(AppTheme.accent)
                                 .frame(width: 32, height: 32)
-                            Image(systemName: "folder.fill")
+                            Image(systemName: collections.first(where: { $0.name == collectionName })?.iconName ?? "folder.fill")
                                 .font(.system(size: 15))
                                 .foregroundColor(Color(hex: "171711"))
                         }
