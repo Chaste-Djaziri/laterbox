@@ -89,7 +89,7 @@ function InboxImageBackground({ item }: { item: LaterBoxItem }) {
         className="w-full h-full object-cover object-right opacity-65 group-hover:opacity-85 transition-opacity duration-300"
         style={{ maskImage: 'linear-gradient(to left, black, rgba(0,0,0,.85) 35%, rgba(0,0,0,.4) 65%, transparent)', WebkitMaskImage: 'linear-gradient(to left, black, rgba(0,0,0,.85) 35%, rgba(0,0,0,.4) 65%, transparent)' }}
         onError={event => { event.currentTarget.style.visibility = 'hidden'; }} />
-      <div className="absolute inset-0 bg-gradient-to-r from-white/95 via-transparent to-transparent group-hover:from-[#faf8f5]/95" />
+      <div className="laterbox-email-preview-fade absolute inset-0 bg-gradient-to-r from-white/95 via-transparent to-transparent group-hover:from-[#faf8f5]/95" />
     </div>
   );
 }
@@ -664,7 +664,7 @@ export function EmailInboxTable({
   };
 
   return (
-    <div className="bg-white border border-[#e4e0d5] rounded-2xl shadow-2xs flex flex-col flex-1 min-h-0 h-full overflow-hidden relative">
+    <div className="laterbox-email-table bg-white border border-[#e4e0d5] rounded-2xl shadow-2xs flex flex-col flex-1 min-h-0 h-full overflow-hidden relative">
       {/* ===================================================================== */}
       {/* TOP TOOLBAR: Controls, Batch Actions, Pagination */}
       {/* ===================================================================== */}
@@ -1348,7 +1348,7 @@ export function EmailInboxTable({
         </div>
       ) : (
         /* Regular Category Tabs */
-        <div className="shrink-0 flex items-center border-b border-[#e4e0d5] bg-white overflow-x-auto scrollbar-none">
+        <div className="laterbox-email-tabs shrink-0 flex items-center border-b border-[#e4e0d5] bg-white overflow-x-auto scrollbar-none">
           {tabMetadata.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
@@ -1459,7 +1459,7 @@ export function EmailInboxTable({
         </div>
       ) : (
         /* FULL WIDTH ROWS (Standard View) */
-        <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#f0ede4] rounded-b-2xl">
+        <div className="laterbox-email-rows flex-1 min-h-0 overflow-y-auto divide-y divide-[#f0ede4] rounded-b-2xl">
           {pagedItems.map((item) => {
             const isSelected = selectedIds.has(item.id);
             const isStarred = Boolean(item.favorite);
@@ -1494,7 +1494,7 @@ export function EmailInboxTable({
                     openItemDetails(item.id);
                   }
                 }}
-                className={`group relative flex items-center gap-2.5 sm:gap-3 px-3 sm:px-4 py-2.5 transition-colors cursor-pointer select-none overflow-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#7a9055] last:rounded-b-2xl ${
+                className={`laterbox-email-row group relative flex items-center gap-2.5 sm:gap-3 px-3 sm:px-4 py-2.5 transition-colors cursor-pointer select-none overflow-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#7a9055] last:rounded-b-2xl ${
                   isSelected
                     ? 'bg-[#f5f8df] hover:bg-[#eef3d0]'
                     : 'bg-white hover:bg-[#faf8f5]'
@@ -1611,7 +1611,7 @@ export function EmailInboxTable({
                 {/* 5. Right Actions & Timestamp */}
                 <div className="shrink-0 flex items-center justify-end min-w-[90px] sm:min-w-[130px] text-right relative z-10">
                   {/* Quick Action Icons visible on Hover */}
-                  <div className="hidden group-hover:flex items-center gap-1 text-[#6c6b63] bg-white/90 backdrop-blur-xs px-1.5 py-0.5 rounded-lg border border-[#e4e0d5]/60 shadow-2xs">
+                  <div className="laterbox-email-actions hidden group-hover:flex items-center gap-1 text-[#6c6b63] bg-white/90 backdrop-blur-xs px-1.5 py-0.5 rounded-lg border border-[#e4e0d5]/60 shadow-2xs">
                     {item.deleted_at ? (
                       <>
                         {/* Restore to Inbox */}
@@ -1781,7 +1781,7 @@ export function EmailInboxTable({
                     title={sortByInboxArrival
                       ? 'Arrived ' + formatEmailDate(new Date(inboxArrivalTimestamp(item) ?? new Date(item.created_at).getTime()).toISOString())
                       : 'Saved ' + formatEmailDate(item.created_at)}
-                    className="group-hover:hidden text-[11px] sm:text-xs font-semibold text-[#171711] sm:text-[#6c6b63] tabular-nums bg-white/75 backdrop-blur-xs px-2 py-0.5 rounded-md border border-[#e4e0d5]/40 shadow-2xs"
+                    className="laterbox-email-date group-hover:hidden text-[11px] sm:text-xs font-semibold text-[#171711] sm:text-[#6c6b63] tabular-nums bg-white/75 backdrop-blur-xs px-2 py-0.5 rounded-md border border-[#e4e0d5]/40 shadow-2xs"
                   >
                     {sortByInboxArrival
                       ? formatEmailDate(new Date(inboxArrivalTimestamp(item) ?? new Date(item.created_at).getTime()).toISOString())

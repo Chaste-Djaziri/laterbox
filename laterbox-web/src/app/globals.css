@@ -274,3 +274,65 @@ html[data-laterbox-theme="dark"] .laterbox-settings select {
   color: var(--foreground);
   border-color: var(--border);
 }
+
+/* Native macOS-inspired dark inbox table: quiet graphite rows, clear type,
+   restrained separators and previews that blend into the row surface. */
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-table {
+  background: #222426 !important;
+  border-color: rgba(255,255,255,.10) !important;
+  color: #f4f4f1;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-tabs {
+  background: #252729 !important;
+  border-color: rgba(255,255,255,.10) !important;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-tabs > button {
+  background: transparent !important;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-tabs > button:hover {
+  background: rgba(255,255,255,.045) !important;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-tabs > button [class~="text-[#171711]"] {
+  color: #f4f4f1 !important;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-tabs > button [class~="bg-[#171711]"] {
+  background: var(--accent) !important;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-rows {
+  background: #222426;
+  border-color: rgba(255,255,255,.075) !important;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-row {
+  background: #222426 !important;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-row:hover {
+  background: #2d3032 !important;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-row[class~="bg-[#f5f8df]"] {
+  background: #354034 !important;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-row[class~="bg-[#f5f8df]"]:hover {
+  background: #3e4b3b !important;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-row [class~="group-hover:text-black"] {
+  color: #f4f4f1 !important;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-row [class~="text-[#c2beb3]"] {
+  color: #858985 !important;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-row .laterbox-email-preview-fade {
+  background: linear-gradient(to right, #222426 2%, rgba(34,36,38,.9) 24%, rgba(34,36,38,.3) 75%, transparent 100%) !important;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-row:hover .laterbox-email-preview-fade {
+  background: linear-gradient(to right, #2d3032 2%, rgba(45,48,50,.9) 24%, rgba(45,48,50,.3) 75%, transparent 100%) !important;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-row .laterbox-email-actions {
+  background: rgba(38,41,43,.92) !important;
+  color: #d6d9d5 !important;
+  border-color: rgba(255,255,255,.13) !important;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-row .laterbox-email-date {
+  background: rgba(37,40,42,.82) !important;
+  border-color: rgba(255,255,255,.09) !important;
+  color: #bac0ba !important;
+}
