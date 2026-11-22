@@ -15,6 +15,8 @@ struct ChatCaptureComposer: View {
     var saved = false
     var isSaving = false
     var isWorking = false
+    var suggestedCollectionName: String? = nil
+    var onCreateSuggestedCollection: (() -> Void)? = nil
     var savedEditorIsExternal = false
     var errorMessage: String?
     var onClose: () -> Void
@@ -23,6 +25,7 @@ struct ChatCaptureComposer: View {
     var onUndo: () -> Void
     var onEditSaved: () -> Void
 
+    @State private var dismissedCollectionSuggestion: String? = nil
     @State private var input = ""
     @State private var importError: String?
     @State private var reviewing = false
@@ -282,13 +285,48 @@ struct ChatCaptureComposer: View {
             }
 
             HStack(spacing: 10) {
-                Label(capture.category.isEmpty ? "Inbox" : capture.category, systemImage: "folder")
+                Label(capture.category.isEmpty ? "No collection" : capture.category, systemImage: "folder")
                 if !capture.tags.isEmpty {
                     Text(capture.tags.prefix(2).map { "#\($0)" }.joined(separator: " "))
                 }
             }
             .font(.caption)
             .foregroundStyle(textSecondary)
+
+            if capture.category.isEmpty, let suggestion = suggestedCollectionName,
+               !suggestion.isEmpty, dismissedCollectionSuggestion != suggestion, !saved {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("SUGGESTED COLLECTION")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(textSecondary)
+                    Text(suggestion)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(textPrimary)
+                    Text("This collection doesn't exist yet. Create it only if you want to organize this item there.")
+                        .font(.caption)
+                        .foregroundStyle(textSecondary)
+                    HStack(spacing: 12) {
+                        Button {
+                            onCreateSuggestedCollection?()
+                        } label: {
+                            Label("Create & use", systemImage: "folder.badge.plus")
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(accent)
+                        .foregroundStyle(.black)
+                        Button("Keep uncollected") {
+                            // The default is already uncollected; dismiss the hint locally.
+                            dismissedCollectionSuggestion = suggestion
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(textSecondary)
+                    }
+                    .font(.caption.weight(.semibold))
+                }
+                .padding(12)
+                .background(surface, in: RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(border, lineWidth: 1))
+            }
 
             if let date = capture.returnAt {
                 Label(date.formatted(date: .abbreviated, time: .shortened),

@@ -52,10 +52,38 @@ struct ShareChatMessage: Identifiable, Equatable {
     @Published var aiEngineShortName = "Later AI"
     @Published var aiSourceDescription = "Auto-filled by Later AI"
     @Published var recommendedReturnDate: Date? = nil
+    @Published var suggestedNewCollection: String? = nil
 
     let context: NSExtensionContext?
 
     init(context: NSExtensionContext?) { self.context = context }
+
+    private func localSettings() -> SharedAISettings {
+        var settings = SharedCaptureStore.loadAISettings()
+        // Sharing never sends content to a third-party model.
+        settings.selectedProvider = "onDevice"
+        return settings
+    }
+
+    private func resolveCollectionSuggestion(_ name: String?, available: [String]) {
+        guard capture.category.isEmpty, let valid = SharedCaptureCollections.normalizedName(name) else {
+            suggestedNewCollection = nil
+            return
+        }
+        if let existing = SharedCaptureCollections.existingName(valid, in: available) {
+            capture.category = existing
+            suggestedNewCollection = nil
+        } else {
+            suggestedNewCollection = valid
+        }
+    }
+
+    func acceptNewCollectionSuggestion() {
+        guard let name = suggestedNewCollection else { return }
+        capture.category = name // Create only after user approval when imported.
+        suggestedNewCollection = nil
+    }
+
 
     nonisolated static func webLink(in text: String) -> String? {
         guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue),
@@ -206,9 +234,9 @@ struct ShareChatMessage: Identifiable, Equatable {
         }
 
         // 1. Read active AI settings configured by user in Settings
-        let aiSettings = SharedCaptureStore.loadAISettings()
-        aiEngineDisplayName = aiSettings.providerDisplayName
-        aiEngineShortName = aiSettings.providerShortName
+        let aiSettings = localSettings()
+        aiEngineDisplayName = "Apple Intelligence / On-device rules"
+        aiEngineShortName = "On-device"
 
         let isBlank = capture.title.isEmpty && capture.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && capture.attachments.isEmpty
         isBlankMode = isBlank
@@ -254,7 +282,7 @@ struct ShareChatMessage: Identifiable, Equatable {
         }
 
         if capture.category.isEmpty {
-            capture.category = SharedCaptureCollections.existingName(analysis.collectionName, in: availableCollections) ?? ""
+            resolveCollectionSuggestion(analysis.collectionName, available: availableCollections)
         }
 
         if !analysis.tags.isEmpty {
@@ -519,16 +547,16 @@ struct ShareChatMessage: Identifiable, Equatable {
             content: snapshot,
             attachments: capture.attachments,
             availableCollections: SharedCaptureStore.loadAvailableCollections(),
-            settings: SharedCaptureStore.loadAISettings()
+            settings: localSettings()
         )
         guard capture.id == id, capture.content == snapshot else { return }
         if capture.title.isEmpty {
             capture.title = analysis.title ?? capture.attachments.first?.name ?? ""
         }
         if capture.category.isEmpty {
-            capture.category = SharedCaptureCollections.existingName(
-                analysis.collectionName, in: SharedCaptureStore.loadAvailableCollections()
-            ) ?? ""
+            resolveCollectionSuggestion(
+                analysis.collectionName, available: SharedCaptureStore.loadAvailableCollections()
+            )
         }
         if capture.tags.isEmpty {
             capture.tags = analysis.tags
@@ -557,6 +585,7 @@ struct ShareChatMessage: Identifiable, Equatable {
         do {
             // A mailbox is not a collection, even for older queued drafts.
             capture.category = SharedCaptureCollections.normalizedName(capture.category) ?? ""
+            // Never infer a collection just because the save belongs to the Inbox mailbox.
             try SharedCaptureStore.save(capture)
             saved = true
             _ = try? await ReturnNotification.update(id: capture.id, title: capture.title, description: capture.metadataDescription ?? capture.content, date: capture.returnAt)
@@ -594,7 +623,7 @@ struct ShareChatMessage: Identifiable, Equatable {
         messages.append(ShareChatMessage(
             text: clean.isEmpty ? capture.attachments.map(\.name).joined(separator: ", ") : clean,
             isUser: true))
-        let settings = SharedCaptureStore.loadAISettings()
+        let settings = localSettings()
         let analysis = await LaterAISharedAnalyzer.analyze(
             content: capture.content,
             attachments: capture.attachments,
@@ -606,9 +635,9 @@ struct ShareChatMessage: Identifiable, Equatable {
         }
         if let summary = analysis.summary { capture.metadataDescription = summary }
         if capture.category.isEmpty {
-            capture.category = SharedCaptureCollections.existingName(
-                analysis.collectionName, in: SharedCaptureStore.loadAvailableCollections()
-            ) ?? ""
+            resolveCollectionSuggestion(
+                analysis.collectionName, available: SharedCaptureStore.loadAvailableCollections()
+            )
         }
         if capture.tags.isEmpty { capture.tags = analysis.tags }
         if let site = analysis.siteName { capture.siteName = site }
@@ -625,7 +654,7 @@ struct ShareChatMessage: Identifiable, Equatable {
         let cleanContent = content.trimmingCharacters(in: .whitespacesAndNewlines)
         var cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
 
-        let aiSettings = SharedCaptureStore.loadAISettings()
+        let aiSettings = localSettings()
         let availableCollections = SharedCaptureStore.loadAvailableCollections()
         let analysis = await LaterAISharedAnalyzer.analyze(
             content: cleanContent.isEmpty ? cleanTitle : cleanContent,
@@ -650,9 +679,7 @@ struct ShareChatMessage: Identifiable, Equatable {
         if let explicit = SharedCaptureCollections.normalizedName(category) {
             capture.category = explicit
         } else {
-            capture.category = SharedCaptureCollections.existingName(
-                analysis.collectionName, in: availableCollections
-            ) ?? ""
+            resolveCollectionSuggestion(analysis.collectionName, available: availableCollections)
         }
 
         var allTags = Set(tags)
@@ -1469,6 +1496,8 @@ private struct ShareChatCaptureScreen: View {
                     saved: model.saved,
                     isSaving: model.saving,
                     isWorking: model.loading,
+                    suggestedCollectionName: model.suggestedNewCollection,
+                    onCreateSuggestedCollection: { model.acceptNewCollectionSuggestion() },
                     errorMessage: model.error,
                     onClose: {
                         model.context?.completeRequest(returningItems: nil)
