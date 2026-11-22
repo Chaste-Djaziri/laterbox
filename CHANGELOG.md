@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Library collection action]** Move Create Collection into the Library header as an interactive Liquid Glass pill, remove the Library sync-status indicator and duplicate lower action, and preserve collection creation and haptic feedback.
+
 - **[iOS / Expanded Today search Liquid Glass]** Give the expanded Returns search field a native Liquid Glass surface and replace the text Cancel action with a haptic circular glass close button, retaining the older-iOS material fallback.
 
 - **[iOS / Today Liquid Glass controls]** Style Today, Upcoming and Someday switcher chips and the search action with native interactive Liquid Glass, selected accent tint and compatible material fallback, preserving existing haptics and accessibility.

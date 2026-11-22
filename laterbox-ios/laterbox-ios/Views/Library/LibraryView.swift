@@ -105,23 +105,39 @@ public struct LibraryView: View {
 
                             Spacer()
 
-                            // Sync Status Indicator (No Container)
-                            Button(action: {
-                                if !coordinator.isProUser {
-                                    LBHaptic.light()
-                                    coordinator.showingPlansSheet = true
-                                }
-                            }) {
-                                HStack(spacing: 5) {
-                                    Circle()
-                                        .fill(coordinator.syncHeaderColor)
-                                        .frame(width: 7, height: 7)
-                                    Text(coordinator.syncHeaderTitle)
-                                        .font(.caption2.weight(.medium))
-                                        .foregroundColor(InboxAppearance.textSecondary(for: colorScheme))
-                                }
+                            // Create collections from the top header instead of
+                            // displaying sync status or duplicating the action below.
+                            Button {
+                                LBHaptic.light()
+                                showingAddCollection = true
+                            } label: {
+                                Label("Create Collection", systemImage: "plus")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(InboxAppearance.textPrimary(for: colorScheme))
+                                    .lineLimit(1)
+                                    .padding(.horizontal, 12)
+                                    .frame(height: 42)
+                                    .contentShape(Capsule())
+                                    .background {
+                                        if #available(iOS 26.0, *) {
+                                            Capsule()
+                                                .fill(.clear)
+                                                .glassEffect(.regular.interactive(), in: .capsule)
+                                        } else {
+                                            Capsule()
+                                                .fill(.ultraThinMaterial)
+                                                .overlay {
+                                                    Capsule().strokeBorder(
+                                                        InboxAppearance.border(for: colorScheme),
+                                                        lineWidth: 1
+                                                    )
+                                                }
+                                        }
+                                    }
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel("Create Collection")
+                            .accessibilityIdentifier("Library Create Collection")
                         }
                         .padding(.top, 4)
 
@@ -178,31 +194,7 @@ public struct LibraryView: View {
                                     .foregroundColor(InboxAppearance.textSecondary(for: colorScheme))
                                     .tracking(0.6)
 
-                                Spacer()
 
-                                Button(action: {
-                                    LBHaptic.light()
-                                    showingAddCollection = true
-                                }) {
-                                    HStack(spacing: 5) {
-                                        Image(systemName: "plus")
-                                            .font(.system(size: 11, weight: .bold))
-                                        Text("Create Collection")
-                                            .font(.caption.weight(.bold))
-                                    }
-                                    .foregroundColor(Color(hex: "171711"))
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 6)
-                                    .background(
-                                        Capsule()
-                                            .fill(AppTheme.accent)
-                                    )
-                                    .overlay(
-                                        Capsule()
-                                            .strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1)
-                                    )
-                                }
-                                .buttonStyle(.plain)
                             }
                             .padding(.top, 6)
 
@@ -215,7 +207,7 @@ public struct LibraryView: View {
                                     Text("No collections yet")
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundColor(InboxAppearance.textPrimary(for: colorScheme))
-                                    Text("Tap '+ Create Collection' to organize your items into custom folders.")
+                                    Text("Use Create Collection above to organize your items into custom folders.")
                                         .font(.caption)
                                         .foregroundColor(InboxAppearance.textSecondary(for: colorScheme))
                                         .multilineTextAlignment(.center)
