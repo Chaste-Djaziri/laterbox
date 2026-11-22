@@ -49,3 +49,131 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+
+/* Native Laterbox appearance palette (iOS warm paper / macOS graphite).
+   Apply only inside the signed-in web app, not the marketing website. */
+.laterbox-app {
+  --background: #f7f5ee;
+  --foreground: #171711;
+  --card: #ffffff;
+  --card-foreground: #171711;
+  --primary: #171711;
+  --primary-foreground: #ffffff;
+  --muted: #6c6b63;
+  --border: #e4e0d5;
+  --field: #ffffff;
+  --subtle: #f3f1e9;
+  color-scheme: light;
+}
+html[data-laterbox-theme="dark"] .laterbox-app {
+  --background: #202224;
+  --foreground: #f6f6f2;
+  --card: #292c2e;
+  --card-foreground: #f6f6f2;
+  --primary: #f6f6f2;
+  --primary-foreground: #202224;
+  --muted: #a3a6a3;
+  --border: rgba(255,255,255,.12);
+  --field: #292c2e;
+  --subtle: #26292b;
+  color-scheme: dark;
+}
+html[data-laterbox-theme="dark"] body:has(.laterbox-app) {
+  background: #202224;
+  color: #f6f6f2;
+}
+html[data-laterbox-theme="dark"] .laterbox-app {
+  background: var(--background);
+  color: var(--foreground);
+}
+/* Adapt legacy light-only Tailwind utility colors while components migrate
+   to semantic tokens. This is deliberately scoped to the app and neutrals. */
+html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-white"] { background-color: var(--card) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[#f7f5ee]"] { background-color: var(--background) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[#faf8f2]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[#f9faf6]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[#fafbf8]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[#fbfbf7]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[#f8f8f4]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[#f6f6f3]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[#f3f1e9]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[#ffffff]"] { background-color: var(--card) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#171711]"] { color: var(--foreground) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#242c20]"] { color: var(--foreground) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#20281d]"] { color: var(--foreground) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#263320]"] { color: var(--foreground) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#28331e]"] { color: var(--foreground) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#35402e]"] { color: var(--foreground) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#6c6b63]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#72786c]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#787d72]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#82867c]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#8c9187]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#969b8d]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#e4e0d5]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#e5e2d7]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#e5e4da]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#e5e2d6]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#e9e7dc]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#e7e4d9]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#edede6]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#eeeee8]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#f0ede5]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#e4e0d5]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#e2e4d7]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#e5e5dc]"] { border-color: var(--border) !important; }
+
+/* Inputs and popovers inherit platform surfaces rather than retaining white boxes. */
+html[data-laterbox-theme="dark"] .laterbox-app input:not([type="color"]),
+html[data-laterbox-theme="dark"] .laterbox-app textarea,
+html[data-laterbox-theme="dark"] .laterbox-app select {
+  color: var(--foreground);
+  background-color: var(--field);
+  border-color: var(--border);
+}
+html[data-laterbox-theme="dark"] .laterbox-app input::placeholder,
+html[data-laterbox-theme="dark"] .laterbox-app textarea::placeholder {
+  color: var(--muted);
+}
+
+/* Dashboard tables and settings still use a few older warm-neutral values. */
+html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[#faf8f5]"] { background-color: var(--card) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[#ebe7dc]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[#fafaf6]"] { background-color: var(--card) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[#fafbf7]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[#f0ede4]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[#e9ebdf]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[#f2f3ed]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[#f7f8f3]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[#e5e2d6]"] { background-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[#e4e0d5]"] { background-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[#e0dbc9]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#9e9b92]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#8e8d87]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#77786f]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#5f655b]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#434a40]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#303a2b]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#92988d]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#65705d]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#85877c]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#929087]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#797c73]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#818b7b]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#7a8075]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#232d20]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#27321c]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#26311f]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#5e6859]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#8f9487]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#7d8575]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#c2beb3]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#deded6]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#e7e7de]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#dfe4d7]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#e5e8dc]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#e5e8db]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#f7f5ee]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#171711]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[var(--accent)]"] { color: var(--accent-foreground); }

@@ -37,6 +37,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
+        <script dangerouslySetInnerHTML={{ __html: `try{var m=localStorage.getItem('laterbox.appearance.mode');var dark=m==='dark'||(m!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.laterboxTheme=dark?'dark':'light';}catch(e){}` }} />
         <script dangerouslySetInnerHTML={{ __html: WHOP_PIXEL }} />
       </head>
       <body className="min-h-screen bg-[#f7f5ee] text-[#171711] antialiased selection:bg-[#e6edb0] selection:text-[#171711]">

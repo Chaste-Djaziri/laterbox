@@ -8,6 +8,7 @@ import { AppSidebar } from './AppSidebar';
 import { AppTopHeader } from './AppTopHeader';
 import { QuickCaptureModal } from '../inbox/QuickCaptureModal';
 import { useItems } from '@/lib/store/ItemContext';
+import { readAppearanceMode, applyAppearance, APPEARANCE_EVENT } from '@/lib/utils/appearancePreference';
 import { Inbox, Star, Settings, Plus } from 'lucide-react';
 
 import { InboxNotificationController } from '../notifications/InboxNotifications';
@@ -18,6 +19,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const pathname = usePathname();
   const { inboxItems } = useItems();
+
+  // Apply the same system / light / dark mode semantics as the native apps.
+  // The media listener keeps System mode current while this tab is open.
+  useEffect(() => {
+    const refresh = () => applyAppearance(readAppearanceMode());
+    refresh();
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    media.addEventListener('change', refresh);
+    window.addEventListener(APPEARANCE_EVENT, refresh);
+    window.addEventListener('storage', refresh);
+    return () => {
+      media.removeEventListener('change', refresh);
+      window.removeEventListener(APPEARANCE_EVENT, refresh);
+      window.removeEventListener('storage', refresh);
+    };
+  }, []);
 
   // Listen to custom open-search-modal event (e.g. from omnibar buttons)
   useEffect(() => {
@@ -101,7 +118,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   ];
 
   return (
-    <div className="flex h-screen w-full bg-[#f7f5ee] overflow-hidden text-[#171711]">
+    <div className="laterbox-app flex h-screen w-full bg-[var(--background)] overflow-hidden text-[var(--foreground)]">
       <InboxNotificationController />
       {/* Desktop Sidebar */}
       <div className="hidden md:flex shrink-0">
@@ -109,7 +126,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden bg-[#f7f5ee]">
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden bg-[var(--background)]">
         {/* Top Header: Title, Centered Search, AI Organize, Save Item, Settings & Profile */}
         <AppTopHeader />
 
@@ -125,7 +142,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
 
         {/* Mobile Bottom Navigation Bar */}
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 h-[calc(4rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] bg-[#f7f5ee]/95 backdrop-blur-lg border-t border-[#e4e0d5] flex items-center justify-around px-2 z-30">
+        <nav className="md:hidden fixed bottom-0 left-0 right-0 h-[calc(4rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] bg-[var(--background)]/95 backdrop-blur-lg border-t border-[var(--border)] flex items-center justify-around px-2 z-30">
           {mobileNavItems.map(({ href, label, icon, badge }) => {
             const isActive = pathname === href || pathname.startsWith(`${href}/`);
             return (
@@ -134,14 +151,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 href={href}
                 className={`relative flex flex-col items-center justify-center py-1 px-3.5 rounded-xl transition-colors ${
                   isActive
-                    ? 'text-[#171711] font-bold bg-[var(--accent)]'
-                    : 'text-[#6c6b63] font-medium hover:text-[#171711]'
+                    ? 'text-[var(--accent-foreground)] font-bold bg-[var(--accent)]'
+                    : 'text-[var(--muted)] font-medium hover:text-[var(--foreground)]'
                 }`}
               >
                 <div className="relative">
                   {icon}
                   {badge !== undefined && (
-                    <span className="absolute -top-1 -right-2 px-1 min-w-4 h-4 rounded-full bg-[#171711] text-white text-[9px] font-mono font-bold flex items-center justify-center">
+                    <span className="absolute -top-1 -right-2 px-1 min-w-4 h-4 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-[9px] font-mono font-bold flex items-center justify-center">
                       {badge}
                     </span>
                   )}
