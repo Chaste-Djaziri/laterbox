@@ -89,10 +89,10 @@ struct AboutSettingsView: View {
                 Text("Developer")
                     .font(.caption.weight(.medium))
                     .foregroundStyle(SettingsAppearance.textSecondary(for: colorScheme))
-                Text("Chaste Djaziri")
+                Text("MiCorp")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(SettingsAppearance.textPrimary(for: colorScheme))
-                Text("Independent Developer")
+                Text("Software Development")
                     .font(.subheadline)
                     .foregroundStyle(SettingsAppearance.textSecondary(for: colorScheme))
             }
