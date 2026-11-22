@@ -223,6 +223,7 @@ struct CaptureComposerScreen: View {
     private var pageHeader: some View {
         HStack(spacing: 12) {
             Button {
+                LBHaptic.light()
                 if savedItem != nil || !hasDraft { dismiss() }
                 else if step != .capture { withAnimation(.easeInOut(duration: 0.2)) { step = .capture } }
                 else { showingDiscard = true }
@@ -230,9 +231,22 @@ struct CaptureComposerScreen: View {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(foreground)
-                    .frame(width: 40, height: 40)
-                    .background(surface, in: RoundedRectangle(cornerRadius: 13))
-                    .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(border, lineWidth: 1))
+                    .frame(width: 44, height: 44)
+                    .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background {
+                        if #available(iOS 26.0, *) {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .fill(.clear)
+                                .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 14))
+                        } else {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .fill(.ultraThinMaterial)
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                        .strokeBorder(border, lineWidth: 1)
+                                }
+                        }
+                    }
             }
             .accessibilityLabel(step == .capture ? "Close create item" : "Previous step")
             .accessibilityIdentifier("capture.close")
@@ -745,6 +759,7 @@ struct CaptureComposerScreen: View {
                     assetMenu
                 } else {
                     Button {
+                        LBHaptic.light()
                         withAnimation(.easeInOut(duration: 0.2)) {
                             step = CaptureStep(rawValue: step.rawValue - 1) ?? .capture
                         }
@@ -753,7 +768,21 @@ struct CaptureComposerScreen: View {
                             .font(.system(size: 17, weight: .semibold))
                             .foregroundStyle(foreground)
                             .frame(width: 44, height: 46)
-                            .background(surface, in: RoundedRectangle(cornerRadius: 13))
+                            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .background {
+                                if #available(iOS 26.0, *) {
+                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                        .fill(.clear)
+                                        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 14))
+                                } else {
+                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                        .fill(.ultraThinMaterial)
+                                        .overlay {
+                                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                                .strokeBorder(border, lineWidth: 1)
+                                        }
+                                }
+                            }
                     }
                     .accessibilityLabel("Previous step")
                 }
