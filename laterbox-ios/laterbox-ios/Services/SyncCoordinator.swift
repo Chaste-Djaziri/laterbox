@@ -349,35 +349,55 @@ public final class SyncCoordinator: ObservableObject {
         LBHaptic.success()
     }
 
-    /// A signed-in account owns its appearance choice across devices.
+    /// Account metadata is the cross-platform source of truth. A failed upload
+    /// stays queued per account so a later Push or Full Sync can retry it.
+    private func pendingAccentKey(_ userID: String) -> String {
+        "laterbox.pendingAccent.\(userID)"
+    }
+
+    private func pushPendingAccountAccent() async {
+        guard !isGuestMode, let uid = currentUserId, let token = authToken,
+              let pending = defaults.string(forKey: pendingAccentKey(uid)),
+              let hex = LaterboxAccentPreference.normalizedHex(pending) else { return }
+        do {
+            try await api.updateAccountAccent(token: token, hex: hex)
+            guard currentUserId == uid else { return }
+            if defaults.string(forKey: pendingAccentKey(uid)) == pending {
+                defaults.removeObject(forKey: pendingAccentKey(uid))
+            }
+        } catch {
+            // Retry on the next explicit push, full sync or account refresh.
+        }
+    }
+
+    /// Pulling never overwrites a local accent that is still waiting to upload.
     public func restoreAccountAccent() async {
         guard !isGuestMode, let uid = currentUserId, let token = authToken else { return }
+        if defaults.string(forKey: pendingAccentKey(uid)) != nil {
+            await pushPendingAccountAccent()
+            if let pending = defaults.string(forKey: pendingAccentKey(uid)),
+               let normalized = LaterboxAccentPreference.normalizedHex(pending) {
+                LaterboxAccentPreference.shared.applyCloudValue(normalized)
+                return
+            }
+        }
         do {
             let value = try await api.fetchAccountAccent(token: token, expectedUserID: uid)
             guard currentUserId == uid, authToken == token else { return }
-            if let value, let normalized = LaterboxAccentPreference.normalizedHex(value) {
-                LaterboxAccentPreference.shared.applyCloudValue(normalized)
-            } else {
-                // A newly signed-in account without a saved color starts with
-                // the original theme rather than another account's selection.
-                LaterboxAccentPreference.shared.applyCloudValue(
-                    LaterboxAccentPreference.defaultHex
-                )
-            }
+            LaterboxAccentPreference.shared.applyCloudValue(
+                value.flatMap { LaterboxAccentPreference.normalizedHex($0) }
+                ?? LaterboxAccentPreference.defaultHex
+            )
         } catch {
-            // Offline: retain the existing locally cached appearance.
+            // Offline: retain the locally cached appearance.
         }
     }
 
     public func saveAccountAccent(_ hex: String) async {
-        guard !isGuestMode, let uid = currentUserId, let token = authToken else { return }
+        guard !isGuestMode, let uid = currentUserId else { return }
         guard let normalized = LaterboxAccentPreference.normalizedHex(hex) else { return }
-        do {
-            try await api.updateAccountAccent(token: token, hex: normalized)
-        } catch {
-            guard currentUserId == uid else { return }
-            // Keep the local choice; a later sign-in or selection can retry.
-        }
+        defaults.set(normalized, forKey: pendingAccentKey(uid))
+        await pushPendingAccountAccent()
     }
 
     public func continueAsGuest() {
@@ -1085,6 +1105,7 @@ public final class SyncCoordinator: ObservableObject {
 
         do {
             _ = try await performCloudPull(context: context, transport: transport)
+            await restoreAccountAccent()
             self.syncState = .synced
             self.lastSyncedAt = Date()
             self.lastSyncErrorMessage = nil
@@ -1109,6 +1130,7 @@ public final class SyncCoordinator: ObservableObject {
 
         do {
             _ = try await performCloudPush(context: context, transport: transport)
+            await restoreAccountAccent()
             self.syncState = .synced
             self.lastSyncedAt = Date()
             self.lastSyncErrorMessage = nil
@@ -1151,6 +1173,7 @@ public final class SyncCoordinator: ObservableObject {
         do {
             await StoreKitManager.shared.registerAccountPurchases()
             try await performCloudSync(context: context, transport: transport)
+            await restoreAccountAccent()
 
             self.syncState = .synced
             self.lastSyncedAt = Date()
