@@ -243,21 +243,46 @@ final class MacCloudSyncStore: ObservableObject {
         throw MacCloudError.unauthorized
     }
 
+    private func pendingAccentKey(_ userID: String) -> String {
+        "laterbox.mac.pendingAccent.\(userID)"
+    }
+
+    private func pushPendingAccent() async throws {
+        let credentials = try readAuth()
+        let key = pendingAccentKey(credentials.userID)
+        guard let hex = UserDefaults.standard.string(forKey: key) else { return }
+        _ = try await accentAccountRequest(method: "PUT", hex: hex)
+        // A newer selection must not be cleared by an older upload.
+        if UserDefaults.standard.string(forKey: key) == hex {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+    }
+
     func loadAccountAccent() async {
         do {
+            let credentials = try readAuth()
+            let key = pendingAccentKey(credentials.userID)
+            if let pending = UserDefaults.standard.string(forKey: key) {
+                MacAppearanceSettings.shared.setAccent(pending)
+                try? await pushPendingAccent()
+                // Keep the local selection if the upload is still pending.
+                if UserDefaults.standard.string(forKey: key) != nil { return }
+            }
             let user = try await accentAccountRequest(method: "GET")
             let metadata = user["user_metadata"] as? [String: Any] ?? [:]
-            if let hex = metadata["laterbox_accent_hex"] as? String {
-                MacAppearanceSettings.shared.setAccent(hex)
-            }
+            MacAppearanceSettings.shared.setAccent(
+                metadata["laterbox_accent_hex"] as? String ?? "#E6EDB0"
+            )
         } catch {
-            // Offline: preserve this Mac's locally cached color.
+            // Offline: preserve the locally selected accent.
         }
     }
 
     func saveAccountAccent(_ hex: String) async throws {
-        _ = try await accentAccountRequest(method: "PUT", hex: hex)
+        let credentials = try readAuth()
+        UserDefaults.standard.set(hex, forKey: pendingAccentKey(credentials.userID))
         MacAppearanceSettings.shared.setAccent(hex)
+        try await pushPendingAccent()
     }
 
     /// Earn must use the same authenticated server endpoints as Web. All
