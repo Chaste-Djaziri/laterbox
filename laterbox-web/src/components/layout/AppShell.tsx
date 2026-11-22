@@ -118,7 +118,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   ];
 
   return (
-    <div className="laterbox-app flex h-screen w-full bg-[var(--background)] overflow-hidden text-[var(--foreground)]">
+    <div className="laterbox-app laterbox-grain-canvas flex h-screen w-full bg-[var(--background)] overflow-hidden text-[var(--foreground)]">
       <InboxNotificationController />
       {/* Desktop Sidebar */}
       <div className="hidden md:flex shrink-0">
@@ -126,7 +126,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden bg-[var(--background)]">
+      <div className="laterbox-grain-content flex-1 flex flex-col min-w-0 h-full overflow-hidden bg-[var(--background)]">
         {/* Top Header: Title, Centered Search, AI Organize, Save Item, Settings & Profile */}
         <AppTopHeader />
 

@@ -177,3 +177,20 @@ html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#e5e8db]"] { bor
 html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#f7f5ee]"] { border-color: var(--border) !important; }
 html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#171711]"] { border-color: var(--border) !important; }
 html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[var(--accent)]"] { color: var(--accent-foreground); }
+
+/* Match the graphite gradient and fine, stationary grain of MacAuthCanvas.
+   The SVG turbulence tile is procedural, ships in CSS, and needs no JS or
+   raster download. The texture exists only in dark mode and only behind app
+   content; cards retain their opaque theme surfaces. */
+html[data-laterbox-theme="dark"] .laterbox-app.laterbox-grain-canvas {
+  background-color: #1b1d20;
+  background-image:
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22180%22%20viewBox%3D%220%200%20180%20180%22%3E%3Cfilter%20id%3D%22noise%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.83%22%20numOctaves%3D%223%22%20seed%3D%2211%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22saturate%22%20values%3D%220%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22180%22%20height%3D%22180%22%20filter%3D%22url(%23noise)%22%20opacity%3D%22.13%22%2F%3E%3C%2Fsvg%3E"),
+    linear-gradient(135deg, #222427 0%, #1b1d20 54%, #17191b 100%);
+  background-size: 180px 180px, cover;
+  background-repeat: repeat, no-repeat;
+  background-attachment: local, local;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-grain-content {
+  background-color: transparent;
+}
