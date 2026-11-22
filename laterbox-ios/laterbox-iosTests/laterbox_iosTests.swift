@@ -975,6 +975,11 @@ extension LaterAITests {
 
     @Test func aiModelManagerUsesLocalMode() async throws {
         let modelManager = LaterAIModelManager.shared
+        // Tests share the model manager singleton. Explicitly choose local mode
+        // so this test is independent of other tests and simulator hardware.
+        let previousSelection = modelManager.selectedProvider
+        defer { modelManager.selectedProvider = previousSelection }
+        modelManager.selectedProvider = .local
         #expect(modelManager.selectedProvider == .local)
         #expect(modelManager.activeModelName == "Local assistant")
         #expect(modelManager.activeProvider() is DeterministicLaterAIProvider)

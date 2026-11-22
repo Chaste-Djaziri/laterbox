@@ -378,7 +378,7 @@ final class LaterAIModelManager: ObservableObject {
     }
 
     func activeProvider() -> any LaterAIProvider {
-        if isOnDeviceModelSupported && isOnDeviceModelEnabled {
+        if selectedProvider == .onDevice && isOnDeviceModelSupported && isOnDeviceModelEnabled {
             return OnDeviceLaterAIProvider()
         }
         return DeterministicLaterAIProvider()
