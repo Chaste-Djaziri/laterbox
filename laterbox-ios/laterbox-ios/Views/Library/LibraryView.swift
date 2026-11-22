@@ -85,11 +85,17 @@ public struct LibraryView: View {
                         // Top Level Header (Scrolls normally, uncontainerized on canvas)
                         HStack(alignment: .center) {
                             HStack(spacing: 11) {
-                                Image("LaterboxIconGreen")
-                                    .resizable()
-                                    .scaledToFit()
-                                    .frame(width: 36, height: 36)
-                                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                LaterBoxVectorMark(
+                                    size: 25,
+                                    appearance: .light,
+                                    animates: false
+                                )
+                                .frame(width: 36, height: 36)
+                                .background(
+                                    AppTheme.accent,
+                                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                )
+                                .accessibilityLabel("Laterbox")
 
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Library")
