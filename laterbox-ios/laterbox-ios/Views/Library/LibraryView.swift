@@ -464,17 +464,24 @@ public struct LibrarySectionDetailView: View {
                             isGridView.toggle()
                         }) {
                             Image(systemName: isGridView ? "list.bullet" : "square.grid.2x2")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundColor(InboxAppearance.textPrimary(for: colorScheme))
-                                .padding(8)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .fill(InboxAppearance.surface(for: colorScheme))
-                                )
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1)
-                                )
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(InboxAppearance.textPrimary(for: colorScheme))
+                                .frame(width: 44, height: 44)
+                                .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .background {
+                                    if #available(iOS 26.0, *) {
+                                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                            .fill(.clear)
+                                            .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 14))
+                                    } else {
+                                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                            .fill(.ultraThinMaterial)
+                                            .overlay {
+                                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                                    .strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1)
+                                            }
+                                    }
+                                }
                         }
                         .buttonStyle(.plain)
 
@@ -530,6 +537,7 @@ public struct LibrarySectionDetailView: View {
                             .task(id: searchText + allItems.map { $0.updatedAt.ISO8601Format() }.joined()) { search.update(searchText, items: allItems, includeDeleted: category == .deleted) }
                             .font(.subheadline)
                             .foregroundColor(InboxAppearance.textPrimary(for: colorScheme))
+                            .tint(colorScheme == .dark ? .white : .black)
 
                         if !searchText.isEmpty {
                             Button(action: { searchText = "" }) {
@@ -539,16 +547,22 @@ public struct LibrarySectionDetailView: View {
                             .buttonStyle(.plain)
                         }
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 9)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(InboxAppearance.surface(for: colorScheme))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1)
-                    )
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 46)
+                    .background {
+                        if #available(iOS 26.0, *) {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .fill(.clear)
+                                .glassEffect(.regular, in: .rect(cornerRadius: 14))
+                        } else {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .fill(.ultraThinMaterial)
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                        .strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1)
+                                }
+                        }
+                    }
 
                     // Content
                     if sectionItems.isEmpty {
@@ -797,17 +811,24 @@ public struct CollectionDetailView: View {
                             isGridView.toggle()
                         }) {
                             Image(systemName: isGridView ? "list.bullet" : "square.grid.2x2")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundColor(InboxAppearance.textPrimary(for: colorScheme))
-                                .padding(8)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .fill(InboxAppearance.surface(for: colorScheme))
-                                )
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1)
-                                )
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(InboxAppearance.textPrimary(for: colorScheme))
+                                .frame(width: 44, height: 44)
+                                .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .background {
+                                    if #available(iOS 26.0, *) {
+                                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                            .fill(.clear)
+                                            .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 14))
+                                    } else {
+                                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                            .fill(.ultraThinMaterial)
+                                            .overlay {
+                                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                                    .strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1)
+                                            }
+                                    }
+                                }
                         }
                         .buttonStyle(.plain)
 
@@ -875,6 +896,7 @@ public struct CollectionDetailView: View {
                             .task(id: searchText + allItems.map { $0.updatedAt.ISO8601Format() }.joined()) { search.update(searchText, items: allItems) }
                             .font(.subheadline)
                             .foregroundColor(InboxAppearance.textPrimary(for: colorScheme))
+                            .tint(colorScheme == .dark ? .white : .black)
 
                         if !searchText.isEmpty {
                             Button(action: { searchText = "" }) {
@@ -884,16 +906,22 @@ public struct CollectionDetailView: View {
                             .buttonStyle(.plain)
                         }
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 9)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(InboxAppearance.surface(for: colorScheme))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1)
-                    )
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 46)
+                    .background {
+                        if #available(iOS 26.0, *) {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .fill(.clear)
+                                .glassEffect(.regular, in: .rect(cornerRadius: 14))
+                        } else {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .fill(.ultraThinMaterial)
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                        .strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1)
+                                }
+                        }
+                    }
 
                     // Content
                     if collectionItems.isEmpty {

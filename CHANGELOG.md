@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Library detail Liquid Glass]** Make the grid/list layout toggle and search input use native Liquid Glass across Library category and collection detail pages, with visible input cursor, accessible button sizing, and older-iOS material fallback.
+
 - **[iOS / Library subpage navigation]** Apply native interactive Liquid Glass styling to Library category and collection detail back buttons, preserving navigation and haptic feedback with an ultra-thin material fallback.
 
 - **[iOS / Inbox Liquid Glass search]** Make the Home Inbox search control and expanded search field native Liquid Glass pills, including the standalone Inbox variant, with compatible material fallback while preserving focus, cursor, and search behavior.
