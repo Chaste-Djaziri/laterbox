@@ -236,9 +236,9 @@ export function AppSidebar({ onOpenCapture }: AppSidebarProps) {
   }, []);
 
   const railItemClass = (active: boolean) =>
-    `relative group flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl border transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#758a50] ${
+    `relative group flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl border transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
       active
-        ? 'border-[#d3df9e] bg-[var(--accent)] text-[#21291c] shadow-[0_2px_8px_rgba(30,42,20,0.06)]'
+        ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)] shadow-[0_0_0_1px_var(--accent),0_2px_12px_color-mix(in_srgb,var(--accent)_32%,transparent)]'
         : 'border-transparent text-[#85877c] hover:bg-white hover:text-[#171711]'
     }`;
 
