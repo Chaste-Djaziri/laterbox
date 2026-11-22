@@ -1,6 +1,7 @@
 // laterbox-web/src/components/settings/SettingsContent.tsx
 'use client';
 
+import { readAppearanceMode, setAppearanceMode, APPEARANCE_EVENT, type AppearanceMode } from '@/lib/utils/appearancePreference';
 import { saveAccountAccent as persistAccountAccent, pendingAccountAccent } from '@/lib/utils/accountAccentSync';
 import { InboxNotificationSettings } from '@/components/notifications/InboxNotifications';
 import React, { useState, useEffect } from 'react';
@@ -73,10 +74,22 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
   } = useItems();
   const { entitlement, isPro, loading: billingLoading, manage } = useBilling();
   const [billingMessage, setBillingMessage] = useState<string | null>(null);
+  const [appearanceMode, setAppearanceModeState] = useState<AppearanceMode>('system');
   const [accentHex, setAccentHex] = useState('#E6EDB0');
   const [accentStatus, setAccentStatus] = useState<string | null>(null);
   const [savingAccent, setSavingAccent] = useState(false);
   const showPreviews = useWebsitePreviewsEnabled();
+  useEffect(() => {
+    const refresh = () => setAppearanceModeState(readAppearanceMode());
+    refresh();
+    window.addEventListener(APPEARANCE_EVENT, refresh);
+    window.addEventListener('storage', refresh);
+    return () => {
+      window.removeEventListener(APPEARANCE_EVENT, refresh);
+      window.removeEventListener('storage', refresh);
+    };
+  }, []);
+
   const accentPresets = [
     ['Original Green', '#E6EDB0'], ['Mint', '#B4F0D1'],
     ['Sky', '#BEDFFF'], ['Lavender', '#DDD0FF'],
@@ -391,6 +404,20 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
         {section === 'preferences' && (
           <>
         <div className="space-y-5">
+          <section className="rounded-[24px] border border-[var(--border)] bg-[var(--card)] p-5 sm:p-6">
+            <h2 className="text-sm font-black text-[var(--foreground)]">Appearance</h2>
+            <p className="mt-1 text-xs text-[var(--muted)]">Use the same light, dark, or system appearance as Laterbox on iPhone and Mac.</p>
+            <div className="mt-4 grid grid-cols-3 gap-2" role="group" aria-label="Appearance mode">
+              {(['system', 'light', 'dark'] as const).map(mode => (
+                <button type="button" key={mode}
+                  onClick={() => { setAppearanceMode(mode); setAppearanceModeState(mode); }}
+                  aria-pressed={appearanceMode === mode}
+                  className={`rounded-xl border px-3 py-3 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${appearanceMode === mode ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]' : 'border-[var(--border)] bg-[var(--subtle)] text-[var(--foreground)] hover:border-[var(--accent)]'}`}>
+                  {mode === 'system' ? 'Use system' : mode === 'light' ? 'Light' : 'Dark'}
+                </button>
+              ))}
+            </div>
+          </section>
           <section className="rounded-[24px] border border-[#e5e4da] bg-white p-5 shadow-[0_3px_20px_rgba(36,42,29,0.035)] sm:p-6">
             <div className="mb-5 flex items-center gap-3">
               <span
