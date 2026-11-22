@@ -194,3 +194,9 @@ html[data-laterbox-theme="dark"] .laterbox-app.laterbox-grain-canvas {
 html[data-laterbox-theme="dark"] .laterbox-app .laterbox-grain-content {
   background-color: transparent;
 }
+
+/* The sidebar is part of the same continuous textured canvas, not a solid rail.
+   Avoid re-tiling a second texture so the grain has no visible seam. */
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-grain-sidebar {
+  background: transparent;
+}

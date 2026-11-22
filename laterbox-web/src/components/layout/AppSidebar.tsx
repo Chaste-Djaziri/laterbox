@@ -352,7 +352,7 @@ export function AppSidebar({ onOpenCapture }: AppSidebarProps) {
     <aside
       ref={sidebarRef}
       aria-label="Dashboard sidebar"
-      className="relative z-30 flex h-screen w-[84px] shrink-0 flex-col items-center bg-[#f7f5ee] px-3 pb-3 pt-4"
+      className="laterbox-grain-sidebar relative z-30 flex h-screen w-[84px] shrink-0 flex-col items-center bg-[var(--background)] px-3 pb-3 pt-4"
     >
       <Link
         href="/inbox"
