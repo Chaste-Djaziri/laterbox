@@ -200,3 +200,77 @@ html[data-laterbox-theme="dark"] .laterbox-app .laterbox-grain-content {
 html[data-laterbox-theme="dark"] .laterbox-app .laterbox-grain-sidebar {
   background: transparent;
 }
+
+/* Settings inherits the dashboard's paper/graphite canvas.
+   Restrict the remaining legacy neutral corrections to Settings so
+   intentional branded illustrations and marketing pages are unchanged. */
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-settings {
+  color: var(--foreground);
+  background: transparent;
+}
+html[data-laterbox-theme="dark"] .laterbox-settings #settings-content {
+  color: var(--foreground);
+  background: transparent;
+}
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="bg-[#f9f8f3]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="bg-[#faf9f5]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="bg-[#faf8f5]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="bg-[#fafbf7]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="bg-[#f6f6f3]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="bg-[#f7f5ee]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="bg-[#fafbf8]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="bg-[#fbfbf7]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="bg-[#f5f9ed]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="bg-[#f3f7d9]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="bg-[#f2f5e9]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="bg-[#f5f8df]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="bg-[#f7f8f3]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="bg-[#f2f3ed]"] { background-color: var(--subtle) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="border-[#e4e0d5]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="border-[#e5e4da]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="border-[#e7e7de]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="border-[#dfe4d7]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="border-[#edede6]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="border-[#e7e4d9]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="border-[#eeeee8]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="border-[#e5e8dc]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="border-[#e5e8db]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="border-[#deded6]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="border-[#e5e2d7]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="border-[#d0db84]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="border-[#dfe9ce]"] { border-color: var(--border) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="text-[#262e21]"]:not([class~="bg-[var(--accent)]"]) { color: var(--foreground) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="text-[#242c20]"]:not([class~="bg-[var(--accent)]"]) { color: var(--foreground) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="text-[#26311f]"]:not([class~="bg-[var(--accent)]"]) { color: var(--foreground) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="text-[#303a2b]"]:not([class~="bg-[var(--accent)]"]) { color: var(--foreground) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="text-[#232d20]"]:not([class~="bg-[var(--accent)]"]) { color: var(--foreground) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="text-[#434a40]"]:not([class~="bg-[var(--accent)]"]) { color: var(--foreground) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="text-[#35402e]"]:not([class~="bg-[var(--accent)]"]) { color: var(--foreground) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="text-[#27321c]"]:not([class~="bg-[var(--accent)]"]) { color: var(--foreground) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="text-[#29331d]"]:not([class~="bg-[var(--accent)]"]) { color: var(--foreground) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="text-[#9e9b92]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="text-[#8e8d87]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="text-[#77756d]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="text-[#858c80]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="text-[#8c9486]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="text-[#8c9187]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="text-[#969b8d]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="text-[#92988d]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="text-[#818b7b]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="text-[#8a9582]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="text-[#a2a59a]"] { color: var(--muted) !important; }
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="text-[#a3a89c]"] { color: var(--muted) !important; }
+
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="text-[#171711]"]:not([class~="bg-[var(--accent)]"]):not([class~="bg-[#e6edb0]"]):not([class~="bg-[#d8e09e]"]):not([class~="bg-[#dae7a0]"]):not([class~="bg-[#d9e6a0]"]):not([class~="bg-[#171711]"]) {
+  color: var(--foreground) !important;
+}
+html[data-laterbox-theme="dark"] .laterbox-settings [class~="bg-white"] {
+  background-color: var(--card) !important;
+}
+html[data-laterbox-theme="dark"] .laterbox-settings input:not([type="color"]),
+html[data-laterbox-theme="dark"] .laterbox-settings textarea,
+html[data-laterbox-theme="dark"] .laterbox-settings select {
+  background-color: var(--field);
+  color: var(--foreground);
+  border-color: var(--border);
+}
