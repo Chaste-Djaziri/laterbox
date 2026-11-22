@@ -1,6 +1,7 @@
 // laterbox-web/src/components/settings/SettingsContent.tsx
 'use client';
 
+import { saveAccountAccent as persistAccountAccent, pendingAccountAccent } from '@/lib/utils/accountAccentSync';
 import { InboxNotificationSettings } from '@/components/notifications/InboxNotifications';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
@@ -84,7 +85,7 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
   ] as const;
 
   useEffect(() => {
-    const saved = user?.user_metadata?.laterbox_accent_hex;
+    const saved = user?.id ? pendingAccountAccent(user.id) ?? user?.user_metadata?.laterbox_accent_hex : null;
     if (typeof saved === 'string' && /^#[a-fA-F0-9]{6}$/.test(saved)) {
       setAccentHex(saved.toUpperCase());
     } else {
@@ -104,13 +105,10 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
     }
     setSavingAccent(true);
     try {
-      const { error } = await getLegacySupabaseClient().auth.updateUser({
-        data: { laterbox_accent_hex: hex },
-      });
-      if (error) throw error;
+      await persistAccountAccent(user.id, hex);
       setAccentStatus('Saved to your Laterbox account.');
     } catch {
-      setAccentStatus('Could not save this color to your account. Try again.');
+      setAccentStatus('Saved locally. Cloud upload is pending and will retry on Push Changes.');
     } finally {
       setSavingAccent(false);
     }

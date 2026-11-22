@@ -6,6 +6,7 @@ import { disableCloudNotifications, suspendCloudNotifications, resumeCloudNotifi
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { AuthError } from '@supabase/supabase-js';
 import { getLegacySupabaseClient as getSupabaseClient } from '../supabase/client';
+import { pendingAccountAccent, applyAccountAccent } from '@/lib/utils/accountAccentSync';
 import { clearExtensionStatusCache } from '../extension/dashboard';
 import { withAuthTimeout } from '../auth/flow';
 
@@ -54,11 +55,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // The accent is stored on the account's editable Supabase Auth profile.
   // Only visual appearance is read from user_metadata; never use it for access control.
   useEffect(() => {
-    const candidate = user?.user_metadata?.laterbox_accent_hex;
+    const candidate = user?.id ? pendingAccountAccent(user.id) ?? user.user_metadata?.laterbox_accent_hex : null;
     const hex = typeof candidate === 'string' && /^#[0-9a-fA-F]{6}$/.test(candidate)
       ? candidate.toUpperCase()
       : '#E6EDB0';
-    document.documentElement.style.setProperty('--accent', hex);
+    applyAccountAccent(hex);
   }, [user]);
 
   useEffect(() => {
@@ -72,9 +73,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }).catch(() => {});
     };
+    window.addEventListener('laterbox-sync-appearance', refreshAppearance);
     window.addEventListener('focus', refreshAppearance);
     document.addEventListener('visibilitychange', refreshAppearance);
     return () => {
+      window.removeEventListener('laterbox-sync-appearance', refreshAppearance);
       window.removeEventListener('focus', refreshAppearance);
       document.removeEventListener('visibilitychange', refreshAppearance);
     };

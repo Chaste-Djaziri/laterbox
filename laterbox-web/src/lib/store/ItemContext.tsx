@@ -7,6 +7,7 @@ import { getSupabaseClient } from '../supabase/client';
 import { LaterBoxItem, ItemStatus, InboxFilterType, Collection, Attachment, ItemMetadata, ItemContent } from '../supabase/types';
 import { useAuth } from './AuthContext';
 import { useBilling } from './BillingContext';
+import { pushPendingAccountAccent } from '@/lib/utils/accountAccentSync';
 import { useWebsitePreviewsEnabled } from '@/lib/utils/websitePreviewPreference';
 import { resolveItemPreviewImageUrl } from '@/lib/utils/emailFormatters';
 import { requireStorageCapacity } from '@/lib/billing/storage-write-guard';
@@ -279,6 +280,7 @@ export function ItemProvider({ children }: { children: ReactNode }) {
     setSyncStatus('syncing');
     try {
       const result = await pullCloudChanges(user.id);
+      window.dispatchEvent(new Event('laterbox-sync-appearance'));
       if (result) {
         setItems(result.items);
         setDeletedItems(result.deletedItems);
@@ -302,6 +304,8 @@ export function ItemProvider({ children }: { children: ReactNode }) {
     setSyncStatus('syncing');
     try {
       await pushCloudChanges(user.id);
+      await pushPendingAccountAccent(user.id);
+      window.dispatchEvent(new Event('laterbox-sync-appearance'));
       setSyncStatus('synced');
     } catch (err) {
       console.warn('[ItemContext] pushChanges error:', err);
@@ -319,6 +323,8 @@ export function ItemProvider({ children }: { children: ReactNode }) {
     setSyncStatus('syncing');
     try {
       const result = await syncCloudQueue(user.id);
+      await pushPendingAccountAccent(user.id);
+      window.dispatchEvent(new Event('laterbox-sync-appearance'));
       if (result) {
         setItems(result.items);
         setDeletedItems(result.deletedItems);
@@ -380,6 +386,8 @@ export function ItemProvider({ children }: { children: ReactNode }) {
 
       // Execute queued pull-before-push cloud sync with timestamp conflict resolution
       const syncResult = await syncCloudQueue(user.id);
+      await pushPendingAccountAccent(user.id);
+      window.dispatchEvent(new Event('laterbox-sync-appearance'));
       if (syncResult) {
         setItems(syncResult.items);
         setDeletedItems(syncResult.deletedItems);
