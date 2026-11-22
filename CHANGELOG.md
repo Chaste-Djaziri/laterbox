@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Selected Returns tab contrast]** Keep selected Today, Upcoming and Someday tab icons, labels and counts dark against Laterbox's green Liquid Glass tint in both light and dark appearance.
+
 - **[iOS / Single-surface Create Collection modal]** Remove the inset custom glass card and transparent duplicate sheet layer; present all form controls directly on one system-rounded, translucent sheet background with correct bottom-safe-area integration.
 
 - **[iOS / Unified Liquid Glass Create Collection sheet]** Remove the grain panel and nested preview card backgrounds so the name, preview and icon picker sit directly on one rounded Liquid Glass modal, with subtle unselected icon tiles and older-iOS material fallback.

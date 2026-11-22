@@ -445,8 +445,7 @@ public struct ReturnsView: View {
                                         in: Capsule()
                                     )
                             }
-                            .foregroundStyle(selected && colorScheme == .light
-                                ? Color(hex: "171711") : primaryInk)
+                            .foregroundStyle(selected ? Color(hex: "171711") : primaryInk)
                             .padding(.horizontal, 12)
                             .frame(height: 38)
                             .contentShape(Capsule())
