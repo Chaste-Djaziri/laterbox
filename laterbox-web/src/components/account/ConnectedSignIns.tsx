@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Apple, CheckCircle2, Loader2 } from 'lucide-react';
+import { Apple, CheckCircle2, Loader2, KeyRound, Trash2 } from 'lucide-react';
 import { getSupabaseClient } from '@/lib/supabase/client';
 
 type Provider = 'google' | 'apple';
+type PasskeyRecord = { id: string; friendly_name?: string; created_at: string; last_used_at?: string };
 type ConnectedIdentity = { provider: Provider; email?: string };
 type PendingLink = { provider: Provider; userId: string };
 
@@ -29,6 +30,8 @@ export function ConnectedSignIns({ userId }: { userId: string }) {
   const [identities, setIdentities] = useState<ConnectedIdentity[]>([]);
   const [loading, setLoading] = useState(true);
   const [connecting, setConnecting] = useState<Provider | null>(null);
+  const [passkeys, setPasskeys] = useState<PasskeyRecord[]>([]);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -63,6 +66,8 @@ export function ConnectedSignIns({ userId }: { userId: string }) {
         cleanUrl.searchParams.delete('error_description');
         window.history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
       }
+      const { data: passkeyList, error: passkeyError } = await getSupabaseClient().auth.passkey.list();
+      if (active && !passkeyError) setPasskeys(passkeyList ?? []);
       setLoading(false);
     };
     void load();
@@ -94,6 +99,45 @@ export function ConnectedSignIns({ userId }: { userId: string }) {
     }
   };
 
+  const addPasskey = async () => {
+    setPasskeyBusy(true);
+    setMessage(null);
+    try {
+      const client = getSupabaseClient();
+      const { data: account, error: accountError } = await client.auth.getUser();
+      if (accountError || account.user?.id !== userId) throw new Error('Sign in to the correct account before adding a passkey.');
+      const { error } = await client.auth.registerPasskey();
+      if (error) throw error;
+      const { data, error: listError } = await client.auth.passkey.list();
+      if (listError) throw listError;
+      setPasskeys(data ?? []);
+      setMessage('Passkey added. You can now use it when signing in on supported devices.');
+    } catch (cause) {
+      setMessage(cause instanceof Error ? cause.message : 'Passkey registration failed.');
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
+
+  const deletePasskey = async (passkeyId: string) => {
+    if (!window.confirm('Remove this passkey from your Laterbox account?')) return;
+    setPasskeyBusy(true);
+    setMessage(null);
+    try {
+      const client = getSupabaseClient();
+      const { data: account, error: accountError } = await client.auth.getUser();
+      if (accountError || account.user?.id !== userId) throw new Error('The account changed. Please sign in again.');
+      const { error } = await client.auth.passkey.delete({ passkeyId });
+      if (error) throw error;
+      setPasskeys(previous => previous.filter(passkey => passkey.id !== passkeyId));
+      setMessage('Passkey removed.');
+    } catch (cause) {
+      setMessage(cause instanceof Error ? cause.message : 'Could not remove passkey.');
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
+
   return <div className="border-t border-[#e4e0d5] pt-5 space-y-3">
     <div>
       <h3 className="text-sm font-extrabold text-[#171711]">Connected sign-in methods</h3>
@@ -117,6 +161,27 @@ export function ConnectedSignIns({ userId }: { userId: string }) {
           </button>}
       </div>;
     })}
+    <div className="space-y-3 rounded-2xl border border-[#e4e0d5] bg-[#faf8f2] px-4 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <KeyRound className="size-5" aria-hidden="true" />
+          <div><p className="text-sm font-bold">Passkeys</p>
+            <p className="text-xs text-[#6c6b63]">{passkeys.length} registered · Use Face ID, Touch ID or a passkey manager</p></div>
+        </div>
+        <button type="button" disabled={loading || passkeyBusy} onClick={() => void addPasskey()}
+          className="rounded-xl bg-[var(--accent)] px-3.5 py-2 text-xs font-bold text-[var(--accent-foreground)] disabled:opacity-50">
+          {passkeyBusy ? 'Working…' : 'Add passkey'}
+        </button>
+      </div>
+      {passkeys.map(passkey => (
+        <div key={passkey.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#e4e0d5] bg-white p-3">
+          <div className="min-w-0"><p className="truncate text-xs font-bold">{passkey.friendly_name || 'Passkey'}</p>
+            <p className="text-[11px] text-[#6c6b63]">Added {new Date(passkey.created_at).toLocaleDateString()}</p></div>
+          <button type="button" disabled={passkeyBusy} aria-label="Remove passkey" onClick={() => void deletePasskey(passkey.id)}
+            className="rounded-lg p-2 text-red-600 hover:bg-red-50 disabled:opacity-50"><Trash2 className="size-4" /></button>
+        </div>
+      ))}
+    </div>
     {message && <p role="status" className="text-xs font-semibold text-[#6c6b63]">{message}</p>}
   </div>;
 }
