@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Unified Liquid Glass Create Collection sheet]** Remove the grain panel and nested preview card backgrounds so the name, preview and icon picker sit directly on one rounded Liquid Glass modal, with subtle unselected icon tiles and older-iOS material fallback.
+
 - **[iOS / Collection sheet curved bottom]** Give Create Collection a floating, fully rounded sheet surface with bottom corners inset to follow the iPhone silhouette and a transparent presentation backdrop, keeping its icon picker and actions intact.
 
 - **[iOS / Library collection creation sheet]** Replace the New Collection alert with a themed slide-up sheet featuring collection name, icon selection, live preview and duplicate validation; persist the selected SF Symbol on the collection and display it on Library cards and collection details with Laterbox theme accent.

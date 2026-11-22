@@ -472,12 +472,9 @@ private struct CreateLibraryCollectionSheet: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(14)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                InboxAppearance.surface(for: colorScheme).opacity(0.65),
-                in: RoundedRectangle(cornerRadius: 19, style: .continuous)
-            )
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("COLLECTION NAME")
@@ -537,13 +534,16 @@ private struct CreateLibraryCollectionSheet: View {
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 38)
                                 .background(
-                                    selected ? AppTheme.accent : InboxAppearance.surface(for: colorScheme),
+                                    selected
+                                        ? AppTheme.accent
+                                        : Color.white.opacity(colorScheme == .dark ? 0.06 : 0.22),
                                     in: RoundedRectangle(cornerRadius: 12, style: .continuous)
                                 )
                                 .overlay {
                                     RoundedRectangle(cornerRadius: 12, style: .continuous)
                                         .strokeBorder(
-                                            selected ? AppTheme.accent : InboxAppearance.border(for: colorScheme),
+                                            selected ? AppTheme.accent
+                                                : Color.white.opacity(colorScheme == .dark ? 0.08 : 0.18),
                                             lineWidth: 1
                                         )
                                 }
@@ -579,7 +579,23 @@ private struct CreateLibraryCollectionSheet: View {
         .padding(.horizontal, 22)
         .padding(.top, 30)
         .padding(.bottom, 18)
-        .background(InboxGrainBackground())
+        .background {
+            if #available(iOS 26.0, *) {
+                RoundedRectangle(cornerRadius: 34, style: .continuous)
+                    .fill(.clear)
+                    .glassEffect(.regular, in: .rect(cornerRadius: 34))
+            } else {
+                RoundedRectangle(cornerRadius: 34, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 34, style: .continuous)
+                            .strokeBorder(
+                                InboxAppearance.border(for: colorScheme),
+                                lineWidth: 1
+                            )
+                    }
+            }
+        }
         .clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
     }
 
