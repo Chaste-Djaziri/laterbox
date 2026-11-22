@@ -68,6 +68,17 @@ if profile_app_id != team + "." + bundle:
 platforms = profile.get("Platform") or []
 if not any(platform in ("OSX", "macOS") for platform in platforms):
     raise SystemExit("::error::Expected a Mac App Store provisioning profile for " + bundle + "; an iOS profile cannot sign the native macOS app (profile platform: " + ", ".join(platforms) + ")")
+# Passkey authentication requires the same Associated Domains entitlement
+# in the app signature and the macOS App Store provisioning profile.
+associated_domains = entitlements.get("com.apple.developer.associated-domains", [])
+if "webcredentials:app.laterbox.dev" not in associated_domains:
+    raise SystemExit(
+        "::error::Mac App Store provisioning profile lacks Associated Domains for "
+        "webcredentials:app.laterbox.dev. Enable Associated Domains on the "
+        "pro.micorp.laterbox App ID, regenerate the Mac App Store provisioning "
+        "profile, and replace APPLE_MAC_PROVISIONING_PROFILE_BASE64 with its "
+        "new base64-encoded contents. Do not remove the app entitlement."
+    )
 if entitlements.get("com.apple.security.get-task-allow", entitlements.get("get-task-allow")):
     raise SystemExit("::error::Development provisioning profile cannot be used for App Store Connect")
 if profile.get("ProvisionedDevices") or profile.get("ProvisionsAllDevices"):
