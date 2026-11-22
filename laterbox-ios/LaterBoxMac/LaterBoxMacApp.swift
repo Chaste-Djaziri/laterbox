@@ -520,6 +520,21 @@ private final class MacAuthModel: ObservableObject {
         else { step = .email }
     }
 
+    func signInWithPasskey() {
+        Task {
+            await perform {
+                guard let window = NSApp.keyWindow ?? NSApp.windows.first else {
+                    throw NSError(domain: "LaterBoxPasskey", code: 4,
+                                  userInfo: [NSLocalizedDescriptionKey: "No active window for passkey sign-in."])
+                }
+                let session = try await MacPasskeyService.authenticate(anchor: window)
+                try storeSession(session)
+                password = ""
+                step = .authenticated
+            }
+        }
+    }
+
     func sendSignInCode() {
         Task {
             await perform {
@@ -955,6 +970,19 @@ struct MacLoginView: View {
 
                             providerButton("Continue with Google", symbol: "g.circle.fill", provider: "google")
                             providerButton("Continue with Apple", symbol: "apple.logo", provider: "apple")
+                            if auth.step == .email {
+                                Button(action: auth.signInWithPasskey) {
+                                    Label("Sign in with passkey", systemImage: "person.badge.key.fill")
+                                        .font(.system(size: 13, weight: .semibold))
+                                        .frame(maxWidth: .infinity)
+                                        .frame(height: 42)
+                                        .foregroundStyle(.black)
+                                        .background(MacColors.accent, in: RoundedRectangle(cornerRadius: 11))
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(auth.busy)
+                                .accessibilityIdentifier("mac.auth.passkey")
+                            }
                         }
 
                         if auth.step == .email {
