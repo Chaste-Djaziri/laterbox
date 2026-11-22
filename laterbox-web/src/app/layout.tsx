@@ -35,7 +35,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: `try{var m=localStorage.getItem('laterbox.appearance.mode');var dark=m==='dark'||(m!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.laterboxTheme=dark?'dark':'light';}catch(e){}` }} />
         <script dangerouslySetInnerHTML={{ __html: WHOP_PIXEL }} />
