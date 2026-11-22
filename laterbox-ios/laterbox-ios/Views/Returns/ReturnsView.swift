@@ -314,18 +314,17 @@ public struct ReturnsView: View {
                 }
                 .padding(.horizontal, 13)
                 .frame(maxWidth: .infinity)
-                .frame(height: 43)
+                .frame(height: 46)
                 .background {
                     if #available(iOS 26.0, *) {
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        Capsule()
                             .fill(.clear)
-                            .glassEffect(.regular, in: .rect(cornerRadius: 14))
+                            .glassEffect(.regular, in: .capsule)
                     } else {
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        Capsule()
                             .fill(.ultraThinMaterial)
                             .overlay {
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .strokeBorder(border, lineWidth: 1)
+                                Capsule().strokeBorder(border, lineWidth: 1)
                             }
                     }
                 }

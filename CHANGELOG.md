@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Pill-shaped search fields]** Match Home Inbox's fully rounded Liquid Glass search input on Today, Library category and collection detail pages, including capsule material fallback on older iOS.
+
 - **[iOS / Library detail Liquid Glass]** Make the grid/list layout toggle and search input use native Liquid Glass across Library category and collection detail pages, with visible input cursor, accessible button sizing, and older-iOS material fallback.
 
 - **[iOS / Library subpage navigation]** Apply native interactive Liquid Glass styling to Library category and collection detail back buttons, preserving navigation and haptic feedback with an ultra-thin material fallback.

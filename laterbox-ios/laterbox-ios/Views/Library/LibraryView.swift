@@ -551,15 +551,17 @@ public struct LibrarySectionDetailView: View {
                     .frame(minHeight: 46)
                     .background {
                         if #available(iOS 26.0, *) {
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            Capsule()
                                 .fill(.clear)
-                                .glassEffect(.regular, in: .rect(cornerRadius: 14))
+                                .glassEffect(.regular, in: .capsule)
                         } else {
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            Capsule()
                                 .fill(.ultraThinMaterial)
                                 .overlay {
-                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1)
+                                    Capsule().strokeBorder(
+                                        InboxAppearance.border(for: colorScheme),
+                                        lineWidth: 1
+                                    )
                                 }
                         }
                     }
@@ -910,15 +912,17 @@ public struct CollectionDetailView: View {
                     .frame(minHeight: 46)
                     .background {
                         if #available(iOS 26.0, *) {
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            Capsule()
                                 .fill(.clear)
-                                .glassEffect(.regular, in: .rect(cornerRadius: 14))
+                                .glassEffect(.regular, in: .capsule)
                         } else {
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            Capsule()
                                 .fill(.ultraThinMaterial)
                                 .overlay {
-                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1)
+                                    Capsule().strokeBorder(
+                                        InboxAppearance.border(for: colorScheme),
+                                        lineWidth: 1
+                                    )
                                 }
                         }
                     }
