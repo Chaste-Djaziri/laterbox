@@ -2,6 +2,9 @@ import Foundation
 import AppIntents
 import UserNotifications
 import NaturalLanguage
+#if canImport(FoundationModels)
+import FoundationModels
+#endif
 #if canImport(Darwin)
 import Darwin
 #endif
@@ -837,7 +840,7 @@ enum LaterAISharedAnalyzer {
         let isArticle = !url.isEmpty && !isVideo
         let names = isVideo ? ["Watch Later", "Videos"] :
             isTask ? ["Tasks", "To-Do"] :
-            isArticle ? ["Reading", "Articles", "Read Later"] : ["Inbox"]
+            isArticle ? ["Reading", "Articles", "Read Later"] : []
         let category = names.compactMap { preferred in
             collections.first { $0.caseInsensitiveCompare(preferred) == .orderedSame }
         }.first ?? ""
@@ -902,6 +905,50 @@ enum LaterAISharedAnalyzer {
                 return finalAnalysis
             }
         }
+
+        // Apple Intelligence processes shared text on-device when available.
+        // Share extensions fall back to local semantic rules on older hardware.
+        #if canImport(FoundationModels)
+        if aiSettings.selectedProvider == "onDevice", #available(iOS 26.0, *),
+           case .available = SystemLanguageModel.default.availability {
+            do {
+                let prompt = """
+                Organize this save-for-later item. Respond ONLY with compact JSON and no markdown.
+                Title: \(enrichedTitle ?? "Unknown")
+                Content: \(String(trimmedContent.prefix(1600)))
+                Summary: \(String((enrichedSummary ?? "").prefix(450)))
+                Files: \(attachments.map(\.name).joined(separator: ", "))
+                Existing collections: \(availableCollections.isEmpty ? "none" : availableCollections.joined(separator: ", "))
+                Keys: title, summary, contentType, tags, collectionName.
+                Use an existing collection only if clearly relevant.
+                If no existing collection fits, suggest a useful concise new collection name,
+                or use an empty string for collectionName if there is no meaningful suggestion.
+                Never suggest Inbox, Archive, General, or Uncategorized.
+                Keep tags concise (up to five). Do not invent details.
+                """
+                let reply = try await LanguageModelSession().respond(to: prompt)
+                var raw = reply.content.trimmingCharacters(in: .whitespacesAndNewlines)
+                if raw.hasPrefix("```") {
+                    raw = raw.replacingOccurrences(of: "```json", with: "")
+                        .replacingOccurrences(of: "```", with: "")
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                }
+                if let data = raw.data(using: .utf8),
+                   let parsed = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                    var result = parseRemoteJSONToAnalysis(
+                        parsed: parsed, detectedUrl: resolvedUrl,
+                        source: "Analyzed by Apple Intelligence on device")
+                    result.previewImageUrl = enrichedImage
+                    result.siteName = enrichedSite
+                    result.isLinkEnriched = isLinkEnriched
+                    result.tags = Array(Set(result.tags + enrichedTags)).sorted()
+                    return result
+                }
+            } catch {
+                // Foundation Models may be unavailable or exceed extension memory limits.
+            }
+        }
+        #endif
 
         // 2. High-Accuracy Generalized On-Device Semantic Intent Engine
         let deduction = deduceCaptureIntent(
@@ -998,7 +1045,7 @@ enum LaterAISharedAnalyzer {
             }
         }
 
-        let sourceDesc = isLinkEnriched ? "Auto-filled from link" : (aiSettings.selectedProvider == "onDevice" ? "Auto-filled by On-Device AI" : "Auto-filled by Local AI")
+        let sourceDesc = isLinkEnriched ? "Enriched from link and analyzed locally" : "Analyzed with on-device rules"
 
         return OnDeviceCaptureAnalysis(
             title: deduction.suggestedTitle,
