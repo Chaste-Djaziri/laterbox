@@ -838,8 +838,6 @@ public struct InboxView: View {
                                             )
                                         }
                                         .buttonStyle(.plain)
-                                        // Muted but fully legible and interactive after viewing.
-                                        .opacity(selectedCollection == nil && selectedMailbox == .inbox && item.seen ? 0.68 : 1)
                                         .accessibilityIdentifier("Inbox Item Row \(item.id)")
                                         // Reset UIKit swipe state when an item moves between mailboxes.
                                         .id("\(selectedMailbox.rawValue)-\(selectedCollection ?? "")-\(item.id)")

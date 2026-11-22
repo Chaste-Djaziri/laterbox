@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Seen Inbox row visibility]** Remove the 68% opacity applied to seen Inbox items so row contents and swipe controls remain fully visible and interactive; keep the seen checkmark status indicator.
+
 - **[Web / App Store banner cleanup]** Remove the custom App Store promotion banner above the marketing header while retaining the existing native Apple Smart App Banner integration via Next.js `metadata.itunes`.
 
 - **[iOS / Create Item Liquid Glass navigation]** Apply native interactive Liquid Glass and haptic feedback to the Create Item header back button and multi-step previous button, preserving compatibility styling on older iOS versions.
