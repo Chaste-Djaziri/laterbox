@@ -490,10 +490,12 @@ public struct ReturnsView: View {
         VStack(spacing: 12) {
             Image(systemName: selectedSegment.emptySymbol)
                 .font(.system(size: 27, weight: .medium))
-                .foregroundStyle(colorScheme == .dark ? AppTheme.accent : Color(hex: "718255"))
+                .foregroundStyle(
+                    colorScheme == .dark ? AppTheme.accent : Color(hex: "171711")
+                )
                 .frame(width: 58, height: 58)
                 .background(
-                    colorScheme == .dark ? Color(hex: "333A2A") : Color(hex: "EDF2DD"),
+                    AppTheme.accent.opacity(colorScheme == .dark ? 0.18 : 0.38),
                     in: RoundedRectangle(cornerRadius: 18, style: .continuous)
                 )
             Text(selectedSegment.emptyTitle)

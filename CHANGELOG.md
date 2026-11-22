@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Today accent consistency]** Make Today, Upcoming, and Someday empty-state icon backgrounds and symbols use the saved accent in both light and dark appearance instead of fixed green shades; retain semantic contrast and immediately reflect color changes.
+
 - **[iOS / Customizable accent color]** Add an Appearance → Accent Color page with saved pastel presets and a custom color picker; make the shared accent resolve from persistent preferences and replace remaining hard-coded original green in interactive iOS surfaces so changes propagate through the app.
 
 - **[iOS / Selected Returns tab contrast]** Keep selected Today, Upcoming and Someday tab icons, labels and counts dark against Laterbox's green Liquid Glass tint in both light and dark appearance.
