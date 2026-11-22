@@ -433,16 +433,26 @@ public struct LibrarySectionDetailView: View {
                                     .font(.subheadline.weight(.semibold))
                             }
                             .foregroundColor(InboxAppearance.textPrimary(for: colorScheme))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(
-                                Capsule()
-                                    .fill(InboxAppearance.surface(for: colorScheme))
-                            )
-                            .overlay(
-                                Capsule()
-                                    .strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1)
-                            )
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 44)
+                            .contentShape(Capsule())
+                            .background {
+                                if #available(iOS 26.0, *) {
+                                    Capsule()
+                                        .fill(.clear)
+                                        .glassEffect(.regular.interactive(), in: .capsule)
+                                } else {
+                                    Capsule()
+                                        .fill(.ultraThinMaterial)
+                                        .overlay {
+                                            Capsule()
+                                                .strokeBorder(
+                                                    InboxAppearance.border(for: colorScheme),
+                                                    lineWidth: 1
+                                                )
+                                        }
+                                }
+                            }
                         }
                         .buttonStyle(.plain)
 
@@ -756,16 +766,26 @@ public struct CollectionDetailView: View {
                                     .font(.subheadline.weight(.semibold))
                             }
                             .foregroundColor(InboxAppearance.textPrimary(for: colorScheme))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(
-                                Capsule()
-                                    .fill(InboxAppearance.surface(for: colorScheme))
-                            )
-                            .overlay(
-                                Capsule()
-                                    .strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1)
-                            )
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 44)
+                            .contentShape(Capsule())
+                            .background {
+                                if #available(iOS 26.0, *) {
+                                    Capsule()
+                                        .fill(.clear)
+                                        .glassEffect(.regular.interactive(), in: .capsule)
+                                } else {
+                                    Capsule()
+                                        .fill(.ultraThinMaterial)
+                                        .overlay {
+                                            Capsule()
+                                                .strokeBorder(
+                                                    InboxAppearance.border(for: colorScheme),
+                                                    lineWidth: 1
+                                                )
+                                        }
+                                }
+                            }
                         }
                         .buttonStyle(.plain)
 

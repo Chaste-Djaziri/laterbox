@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Library subpage navigation]** Apply native interactive Liquid Glass styling to Library category and collection detail back buttons, preserving navigation and haptic feedback with an ultra-thin material fallback.
+
 - **[iOS / Inbox Liquid Glass search]** Make the Home Inbox search control and expanded search field native Liquid Glass pills, including the standalone Inbox variant, with compatible material fallback while preserving focus, cursor, and search behavior.
 
 - **[iOS / Centered Home Inbox empty states]** Remove the boxed surface and border from Inbox Zero and other empty mailbox views, centering the icon, heading and subtitle within the remaining screen height while retaining the Inbox header and search controls.
