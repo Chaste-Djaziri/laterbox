@@ -160,13 +160,28 @@ struct AuthView: View {
                                 .foregroundStyle(primaryText)
                                 .accessibilityLabel("LaterBox")
                             Spacer()
-                            Button(action: handleNavigationBack) {
+                            Button {
+                                LBHaptic.light()
+                                handleNavigationBack()
+                            } label: {
                                 Image(systemName: step == .enterEmail ? "xmark" : "chevron.left")
                                     .font(.system(size: 16, weight: .semibold))
                                     .foregroundStyle(primaryText)
                                     .frame(width: 44, height: 44)
-                                    .background(fieldSurface, in: Circle())
-                                    .overlay(Circle().strokeBorder(subtleBorder, lineWidth: 1))
+                                    .contentShape(Circle())
+                                    .background {
+                                        if #available(iOS 26.0, *) {
+                                            Circle()
+                                                .fill(.clear)
+                                                .glassEffect(.regular.interactive(), in: .circle)
+                                        } else {
+                                            Circle()
+                                                .fill(.ultraThinMaterial)
+                                                .overlay {
+                                                    Circle().strokeBorder(subtleBorder, lineWidth: 1)
+                                                }
+                                        }
+                                    }
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(step == .enterEmail ? "Close sign in" : "Back")

@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Sign-in Liquid Glass close control]** Use an interactive circular Liquid Glass close/back button on the native authentication page, with material fallback on older iOS versions and haptic feedback while retaining dismissal/navigation behavior.
+
 - **[Web / Intelligent search]** Connect Inbox search, live previews and global search to the cross-platform Supabase full-text/fuzzy index, preserve instant local matches, and add optional Pro semantic AI ranking, query corrections and suggested searches with authenticated, debounced requests and offline fallback.
 
 - **[Notifications / One-hour unread email]** Add Resend-powered, server-scheduled one-hour Inbox reminder emails with per-user grouped batches, one-per-arrival delivery ledger, retry and idempotency protection, Supabase Vault credential storage, and authenticated opt-out preferences. Existing Inbox backlog is excluded from initial rollout.
