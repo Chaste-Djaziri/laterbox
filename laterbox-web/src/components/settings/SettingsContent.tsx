@@ -352,10 +352,10 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
   return (
     <>
       <div className="mx-auto w-full max-w-[1020px] space-y-6 px-4 pb-12 pt-6 sm:px-7 sm:pt-8">
-        <header className="space-y-2 border-b border-[#e9e7dc] pb-5">
+        <header className="space-y-2 border-b border-[var(--border)] pb-5">
           <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#969b8d]">Settings / {selectedSection.label}</p>
-          <h1 className="text-2xl font-black tracking-tight text-[#171711] sm:text-[28px]">{selectedSection.title}</h1>
-          <p className="max-w-2xl text-[13px] leading-6 text-[#82867c]">{selectedSection.description}</p>
+          <h1 className="text-2xl font-black tracking-tight text-[var(--foreground)] sm:text-[28px]">{selectedSection.title}</h1>
+          <p className="max-w-2xl text-[13px] leading-6 text-[var(--muted)]">{selectedSection.description}</p>
         </header>
 
         {section === 'notifications' && (
