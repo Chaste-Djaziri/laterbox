@@ -1151,7 +1151,7 @@ internal fun InboxRichItemCard(item: ItemEntity, metadata: ItemMetadataEntity?, 
                         DropdownMenuItem(text = { Text(if (item.favorite) "Unstar" else "Star") }, onClick = { menu = false; onFavorite() })
                         DropdownMenuItem(text = { Text("Return tomorrow") }, onClick = { menu = false; onSchedule(1) })
                         DropdownMenuItem(text = { Text("Return next week") }, onClick = { menu = false; onSchedule(7) })
-                        item.url?.let { url -> DropdownMenuItem(text = { Text("Open in browser") }, onClick = { menu = false; runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) } }) }
+                        item.url?.takeIf { u -> android.net.Uri.parse(u).scheme?.lowercase() in listOf("http", "https") }?.let { url -> DropdownMenuItem(text = { Text("Open in browser") }, onClick = { menu = false; runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) } }) }
                         item.url?.let { url -> DropdownMenuItem(text = { Text("Copy link") }, onClick = {
                             menu = false
                             val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager

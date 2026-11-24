@@ -308,7 +308,9 @@ fun ItemCardView(
 
 private fun openBrowser(context: Context, url: String) {
     try {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+        val uri = Uri.parse(url)
+        if (uri.scheme?.lowercase() !in listOf("http", "https")) return
+        val intent = Intent(Intent.ACTION_VIEW, uri).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(intent)

@@ -157,6 +157,13 @@ internal fun HostedItemPreview(url: String) {
         YouTubeItemPreview(videoId)
         return
     }
+    val isSafeHttpUrl = remember(url) {
+        runCatching { URI(url).scheme?.lowercase() in listOf("http", "https") }.getOrDefault(false)
+    }
+    if (!isSafeHttpUrl) {
+        Text("Embedded preview unavailable. Unsupported link scheme.", color = MaterialTheme.colorScheme.error)
+        return
+    }
     var error by remember(url) { mutableStateOf(false) }
     var loading by remember(url) { mutableStateOf(true) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -244,9 +251,11 @@ internal fun RemoteItemPdfPreview(url: String) {
         if (!requested) return@produceState
         try {
             value = withContext(Dispatchers.IO) {
+                val parsed = URL(url)
+                require(parsed.protocol.lowercase() in listOf("http", "https")) { "Unsupported PDF preview scheme." }
                 val target = File(context.cacheDir, "exports/item-preview-${java.util.UUID.randomUUID()}.pdf")
                 target.parentFile?.mkdirs()
-                val connection = URL(url).openConnection() as HttpURLConnection
+                val connection = parsed.openConnection() as HttpURLConnection
                 try {
                     connection.connectTimeout = 15000; connection.readTimeout = 15000
                     check(connection.responseCode in 200..299)
