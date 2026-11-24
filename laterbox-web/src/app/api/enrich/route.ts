@@ -174,7 +174,7 @@ function detectEmbed(rawUrl: string): EmbedInfo | null {
     const path = url.pathname;
 
     // YouTube
-    const ytMatch = rawUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))([\\w-]{11})/);
+    const ytMatch = rawUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))([\w-]{11})/);
     if (ytMatch?.[1] && (matchesDomain(host, 'youtube.com') || host === 'youtu.be')) {
       return {
         embedProvider: 'YouTube',
@@ -390,7 +390,7 @@ export async function POST(req: NextRequest) {
       extractMeta(html, 'application-name') ||
       (matchesDomain(host, 'youtube.com') ? 'YouTube' : domain);
 
-    const faviconUrl = extractFavicon(html, finalUrl) || `https://www.google.com/s2/favicons?domain=${domain}&sz=128`;
+    const faviconUrl = extractFavicon(html, finalUrl) || `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
     const ogType = extractMeta(html, 'og:type');
     const contentType = classifyUrl(finalUri, ogType);
     const embed = detectEmbed(rawUrl);
@@ -470,11 +470,11 @@ export async function POST(req: NextRequest) {
       },
     };
 
-    return NextResponse.json(result, { status: 200 });
+    return NextResponse.json(result, { status: 200, headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
-    if (error instanceof RequestBodyError) return NextResponse.json({ error: error.message }, { status: error.status });
-    if (error instanceof UnsafeUrlError) return NextResponse.json({ error: 'URL destination is not allowed.' }, { status: 422 });
+    if (error instanceof RequestBodyError) return NextResponse.json({ error: error.message }, { status: error.status, headers: { 'Cache-Control': 'no-store' } });
+    if (error instanceof UnsafeUrlError) return NextResponse.json({ error: 'URL destination is not allowed.' }, { status: 422, headers: { 'Cache-Control': 'no-store' } });
     console.error('[API/Enrich] error:', error);
-    return NextResponse.json({ error: 'Internal enrich error' }, { status: 500 });
+    return NextResponse.json({ error: 'Internal enrich error' }, { status: 500, headers: { 'Cache-Control': 'no-store' } });
   }
 }

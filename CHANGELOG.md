@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Security / Web enrichment]** Fix YouTube embed identifier matching, encode favicon domain parameters, enforce no-store caching on enrichment responses, and add SSRF and redirect regression tests.
+
 - **[Security / Edge enrichment]** Enforce domain suffix boundaries in URL classification, reject private or non-public extracted image and favicon destinations, share one timeout deadline with YouTube oEmbed, and add per-IP throttling.
 
 - **[Security / Edge functions]** Bound capture request bodies, validate capture preview and favicon URL schemes, verify notification dispatch credentials in constant time, and enforce account-deletion upstream timeouts.
