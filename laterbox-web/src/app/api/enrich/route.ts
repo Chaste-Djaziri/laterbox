@@ -15,6 +15,15 @@ const USER_AGENTS = [
   'Twitterbot/1.0',
 ];
 
+function safeCodePoint(value: number): string {
+  return Number.isInteger(value) && value > 0 && value <= 0x10ffff && !(value >= 0xd800 && value <= 0xdfff)
+    ? String.fromCodePoint(value) : '\uFFFD';
+}
+
+function matchesDomain(host: string, domain: string): boolean {
+  return host === domain || host.endsWith('.' + domain);
+}
+
 function decodeHtmlEntities(value: string): string {
   return value
     .replace(/&lt;/gi, '<')
@@ -24,8 +33,8 @@ function decodeHtmlEntities(value: string): string {
     .replace(/&#0*39;/gi, "'")
     .replace(/&nbsp;/gi, ' ')
     .replace(/&amp;/gi, '&')
-    .replace(/&#(\d+);/g, (_, digits: string) => String.fromCodePoint(Number(digits)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => String.fromCodePoint(parseInt(hex, 16)));
+    .replace(/&#(\d+);/g, (_, digits: string) => safeCodePoint(Number(digits)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => safeCodePoint(parseInt(hex, 16)));
 }
 
 function extractMeta(html: string, key: string): string | null {
@@ -106,7 +115,8 @@ function extractFavicon(html: string, baseUrl: string): string | null {
       const clean = decodeHtmlEntities(href).trim();
       if (clean) {
         try {
-          return new URL(clean, baseUrl).toString();
+          const resolved = resolveAbsoluteUrl(clean, baseUrl);
+          if (resolved) return resolved;
         } catch {
           // Ignore invalid URL
         }
@@ -114,7 +124,7 @@ function extractFavicon(html: string, baseUrl: string): string | null {
     }
   }
   try {
-    return new URL('/favicon.ico', baseUrl).toString();
+    return resolveAbsoluteUrl('/favicon.ico', baseUrl);
   } catch {
     return null;
   }
@@ -125,10 +135,7 @@ function resolveAbsoluteUrl(value: string | null, base: string): string | null {
   const trimmed = value.trim();
   if (trimmed.length === 0) return null;
   try {
-    const resolved = new URL(trimmed, base).toString();
-    if (resolved.startsWith('http://') || resolved.startsWith('https://')) {
-      return resolved;
-    }
+    return parsePublicUrl(new URL(trimmed, base).href).href;
   } catch {
     // Ignore invalid URL
   }
@@ -139,10 +146,10 @@ function classifyUrl(url: URL, ogType: string | null): string {
   const host = url.hostname.toLowerCase().replace(/^www\./, '');
   const path = url.pathname.toLowerCase();
 
-  if (host.includes('youtube.com') || host === 'youtu.be' || host.includes('vimeo.com') || (ogType && ogType.startsWith('video'))) {
+  if (matchesDomain(host, 'youtube.com') || host === 'youtu.be' || matchesDomain(host, 'vimeo.com') || (ogType && ogType.startsWith('video'))) {
     return 'video';
   }
-  if (host.includes('spotify.com') || host.includes('soundcloud.com') || host.includes('lyricarw.com') || (ogType && ogType.startsWith('music'))) {
+  if (matchesDomain(host, 'spotify.com') || matchesDomain(host, 'soundcloud.com') || matchesDomain(host, 'lyricarw.com') || (ogType && ogType.startsWith('music'))) {
     return 'music';
   }
   if (host === 'github.com' || host === 'gitlab.com') {
@@ -168,7 +175,7 @@ function detectEmbed(rawUrl: string): EmbedInfo | null {
 
     // YouTube
     const ytMatch = rawUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))([\\w-]{11})/);
-    if (ytMatch?.[1]) {
+    if (ytMatch?.[1] && (matchesDomain(host, 'youtube.com') || host === 'youtu.be')) {
       return {
         embedProvider: 'YouTube',
         embedUrl: `https://www.youtube-nocookie.com/embed/${ytMatch[1]}?autoplay=0&rel=0`,
@@ -178,7 +185,7 @@ function detectEmbed(rawUrl: string): EmbedInfo | null {
 
     // Vimeo
     const vimeoMatch = rawUrl.match(/vimeo\.com\/(?:video\/)?(\d+)/);
-    if (vimeoMatch?.[1]) {
+    if (vimeoMatch?.[1] && matchesDomain(host, 'vimeo.com')) {
       return {
         embedProvider: 'Vimeo',
         embedUrl: `https://player.vimeo.com/video/${vimeoMatch[1]}`,
@@ -188,7 +195,7 @@ function detectEmbed(rawUrl: string): EmbedInfo | null {
 
     // Spotify
     const spotifyMatch = rawUrl.match(/open\.spotify\.com\/(track|album|playlist|episode|show)\/([a-zA-Z0-9]+)/);
-    if (spotifyMatch) {
+    if (spotifyMatch && host === 'open.spotify.com') {
       const type = spotifyMatch[1];
       const id = spotifyMatch[2];
       return {
@@ -199,7 +206,7 @@ function detectEmbed(rawUrl: string): EmbedInfo | null {
     }
 
     // SoundCloud
-    if (host.includes('soundcloud.com') && path.length > 3 && path.includes('/')) {
+    if (matchesDomain(host, 'soundcloud.com') && path.length > 3 && path.includes('/')) {
       const encoded = encodeURIComponent(rawUrl);
       return {
         embedProvider: 'SoundCloud',
@@ -210,7 +217,7 @@ function detectEmbed(rawUrl: string): EmbedInfo | null {
 
     // Lyrica
     const lyricaMatch = rawUrl.match(/lyricarw\.com\/(?:embed\/song|songs)\/([a-zA-Z0-9_-]+)/);
-    if (lyricaMatch?.[1]) {
+    if (lyricaMatch?.[1] && matchesDomain(host, 'lyricarw.com')) {
       return {
         embedProvider: 'Lyrica',
         embedUrl: `https://lyricarw.com/embed/song/${lyricaMatch[1]}`,
@@ -234,18 +241,25 @@ interface OEmbedData {
 async function fetchOEmbed(rawUrl: string, host: string, deadline: AbortSignal): Promise<OEmbedData | null> {
   try {
     let oembedEndpoint = '';
-    if (host.includes('youtube.com') || host === 'youtu.be') {
+    if (matchesDomain(host, 'youtube.com') || host === 'youtu.be') {
       oembedEndpoint = `https://www.youtube.com/oembed?url=${encodeURIComponent(rawUrl)}&format=json`;
-    } else if (host.includes('vimeo.com')) {
+    } else if (matchesDomain(host, 'vimeo.com')) {
       oembedEndpoint = `https://vimeo.com/api/oembed.json?url=${encodeURIComponent(rawUrl)}`;
-    } else if (host.includes('spotify.com')) {
+    } else if (matchesDomain(host, 'spotify.com')) {
       oembedEndpoint = `https://open.spotify.com/oembed?url=${encodeURIComponent(rawUrl)}`;
-    } else if (host.includes('soundcloud.com')) {
+    } else if (matchesDomain(host, 'soundcloud.com')) {
       oembedEndpoint = `https://soundcloud.com/oembed?url=${encodeURIComponent(rawUrl)}&format=json`;
     }
     if (!oembedEndpoint) return null;
     const res = await fetchPublicText(oembedEndpoint, { signal: AbortSignal.any([deadline, AbortSignal.timeout(6000)]), maxBytes: 100000, contentType: /json/i });
-    return JSON.parse(res.text) as OEmbedData;
+    const data: unknown = JSON.parse(res.text);
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+    const fields = data as Record<string, unknown>;
+    const result: OEmbedData = {};
+    for (const field of ['title', 'author_name', 'thumbnail_url', 'provider_name', 'description'] as const) {
+      if (typeof fields[field] === 'string') result[field] = fields[field].slice(0, 4096);
+    }
+    return result;
   } catch {
     return null;
   }
@@ -352,8 +366,8 @@ export async function POST(req: NextRequest) {
 
     let previewImageUrl =
       resolveAbsoluteUrl(rawImage, finalUrl) ||
-      oembed?.thumbnail_url ||
-      article?.previewImageUrl ||
+      resolveAbsoluteUrl(oembed?.thumbnail_url || null, finalUrl) ||
+      resolveAbsoluteUrl(article?.previewImageUrl || null, finalUrl) ||
       null;
 
     // Fallback: check link[rel="image_src"] or apple-touch-icon if no image found yet
@@ -366,7 +380,7 @@ export async function POST(req: NextRequest) {
 
     // For YouTube, ensure high-quality thumbnail if present
     const ytMatch = rawUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))([\w-]{11})/);
-    if (ytMatch?.[1] && (!previewImageUrl || previewImageUrl.includes('hqdefault'))) {
+    if (ytMatch?.[1] && (matchesDomain(host, 'youtube.com') || host === 'youtu.be') && (!previewImageUrl || previewImageUrl.includes('hqdefault'))) {
       previewImageUrl = `https://i.ytimg.com/vi/${ytMatch[1]}/hqdefault.jpg`;
     }
 
@@ -374,7 +388,7 @@ export async function POST(req: NextRequest) {
       oembed?.provider_name ||
       extractMeta(html, 'og:site_name') ||
       extractMeta(html, 'application-name') ||
-      (host.includes('youtube') ? 'YouTube' : domain);
+      (matchesDomain(host, 'youtube.com') ? 'YouTube' : domain);
 
     const faviconUrl = extractFavicon(html, finalUrl) || `https://www.google.com/s2/favicons?domain=${domain}&sz=128`;
     const ogType = extractMeta(html, 'og:type');
@@ -411,7 +425,7 @@ export async function POST(req: NextRequest) {
     if (oembed?.author_name) {
       extractedKeywords.push(oembed.author_name.toLowerCase());
     }
-    if (host.includes('youtube') || host === 'youtu.be') {
+    if (matchesDomain(host, 'youtube.com') || host === 'youtu.be') {
       extractedKeywords.push('video', 'youtube');
     }
 

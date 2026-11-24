@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Security / Reader export]** Construct reader HTML from escaped content and allowlisted markup, restrict link and image destinations, validate oEmbed metadata, and match actual media-provider domains.
+
 - **[Security / Public enrichment]** Add Cloudflare per-IP and per-location rate limits, reject unbounded JSON requests, and share a single deadline across HTML retries and oEmbed fetching.
 
 - **[Security / Downloads]** Resolve public downloads from published GitHub release metadata, validate actual asset names and IDs, preserve paused Android distribution, and remove privileged GitHub credentials from public release/download requests.

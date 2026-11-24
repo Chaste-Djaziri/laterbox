@@ -1,3 +1,5 @@
+import { parsePublicUrl } from '@/lib/security/public-fetch';
+
 /**
  * Article reader and content extractor for LaterBox web captures.
  * Extracts article text, clean sanitized reader HTML, Markdown, and rich metadata.
@@ -15,6 +17,24 @@ export interface ExtractedArticle {
   readingTimeMinutes: number;
 }
 
+function safeCodePoint(value: number): string {
+  return Number.isInteger(value) && value > 0 && value <= 0x10ffff && !(value >= 0xd800 && value <= 0xdfff)
+    ? String.fromCodePoint(value) : '\uFFFD';
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function escapeMarkdown(value: string): string {
+  return value.replace(/[\\`*_{}\[\]<>#!|~]/g, match => '\\' + match);
+}
+
+function markdownUrl(value: string): string {
+  return value.replace(/\(/g, '%28').replace(/\)/g, '%29');
+}
+
 function decodeEntities(str: string): string {
   return str
     .replace(/&lt;/gi, '<')
@@ -24,15 +44,15 @@ function decodeEntities(str: string): string {
     .replace(/&#0*39;/gi, "'")
     .replace(/&nbsp;/gi, ' ')
     .replace(/&amp;/gi, '&')
-    .replace(/&#(\d+);/g, (_, digits: string) => String.fromCodePoint(Number(digits)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => String.fromCodePoint(parseInt(hex, 16)));
+    .replace(/&#(\d+);/g, (_, digits: string) => safeCodePoint(Number(digits)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => safeCodePoint(parseInt(hex, 16)));
 }
 
-function resolveUrl(href: string, baseUrl: string): string {
+function resolveUrl(href: string, baseUrl: string): string | null {
   try {
-    return new URL(href, baseUrl).toString();
+    return parsePublicUrl(new URL(decodeEntities(href), baseUrl).href).href;
   } catch {
-    return href;
+    return null;
   }
 }
 
@@ -151,36 +171,60 @@ export function extractArticleContent(rawHtml: string, baseUrl: string): Extract
 
   const seenImages = new Set<string>();
 
+  // Construct output from allowlisted tags and escaped text. Never retain
+  // attributes or decode entities after emitting the HTML markup.
   const convertInline = (inlineHtml: string): { md: string; cleanHtml: string; text: string } => {
-    let md = inlineHtml;
-    let ch = inlineHtml;
-
-    // Convert links
-    md = md.replace(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_, href: string, text: string) => {
-      const fullUrl = resolveUrl(href, baseUrl);
-      const cleanText = text.replace(/<[^>]+>/g, '').trim();
-      return cleanText ? `[${cleanText}](${fullUrl})` : '';
-    });
-    ch = ch.replace(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_, href: string, text: string) => {
-      const fullUrl = resolveUrl(href, baseUrl);
-      return `<a href="${fullUrl}" target="_blank" rel="noopener noreferrer">${text}</a>`;
-    });
-
-    // Convert strong / b
-    md = md.replace(/<(?:strong|b)\b[^>]*>([\s\S]*?)<\/(?:strong|b)>/gi, '**$1**');
-    // Convert em / i
-    md = md.replace(/<(?:em|i)\b[^>]*>([\s\S]*?)<\/(?:em|i)>/gi, '*$1*');
-    // Convert inline code
-    md = md.replace(/<code\b[^>]*>([\s\S]*?)<\/code>/gi, '`$1`');
-
-    // Strip remaining tags for MD
-    const cleanMd = decodeEntities(md.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
-    // Strip tags for clean text
-    const cleanText = decodeEntities(inlineHtml.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
-    // Sanitize ch
-    const sanitizedHtml = decodeEntities(ch.replace(/<(?!a\b|strong\b|em\b|code\b|\/a|\/strong|\/em|\/code)[^>]+>/gi, '')).trim();
-
-    return { md: cleanMd, cleanHtml: sanitizedHtml, text: cleanText };
+    const md: string[] = [], ch: string[] = [], plain: string[] = [];
+    const stack: { tag: string; htmlEnd: string; mdEnd: string }[] = [];
+    const close = (tag?: string) => {
+      let index = 0;
+      if (tag) { index = stack.length - 1; while (index >= 0 && stack[index].tag !== tag) index--; }
+      if (index < 0) return;
+      while (stack.length > index) {
+        const entry = stack.pop()!;
+        ch.push(entry.htmlEnd);
+        md.push(entry.mdEnd);
+      }
+    };
+    const addText = (value: string) => {
+      const decoded = decodeEntities(value);
+      plain.push(decoded);
+      ch.push(escapeHtml(decoded));
+      md.push(escapeMarkdown(decoded));
+    };
+    const pattern = /<[^>]*>|[^<]+|</g;
+    let token: RegExpExecArray | null;
+    while ((token = pattern.exec(inlineHtml)) !== null) {
+      const value = token[0];
+      const tagMatch = /^<(\/)?([a-z][a-z0-9]*)\b/i.exec(value);
+      if (!tagMatch) { addText(value); continue; }
+      const tag = tagMatch[2].toLowerCase();
+      const canonical = tag === 'b' ? 'strong' : tag === 'i' ? 'em' : tag;
+      if (!['a', 'strong', 'em', 'code'].includes(canonical)) continue;
+      if (tagMatch[1]) { close(canonical); continue; }
+      if (stack.length >= 32) continue;
+      if (canonical === 'a') {
+        const href = value.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+        const url = href ? resolveUrl(href[1] ?? href[2], baseUrl) : null;
+        // Nested anchors are never emitted.
+        if (stack.some(entry => entry.tag === 'a')) continue;
+        if (!url) { stack.push({tag: 'a', htmlEnd: '', mdEnd: ''}); continue; }
+        ch.push(`<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">`);
+        md.push('[');
+        stack.push({tag: 'a', htmlEnd: '</a>', mdEnd: '](' + markdownUrl(url) + ')'});
+      } else {
+        const marker = canonical === 'strong' ? '**' : canonical === 'em' ? '*' : '`';
+        ch.push('<' + canonical + '>');
+        md.push(marker);
+        stack.push({tag: canonical, htmlEnd: '</' + canonical + '>', mdEnd: marker});
+      }
+    }
+    close();
+    return {
+      md: md.join('').replace(/\s+/g, ' ').trim(),
+      cleanHtml: ch.join('').trim(),
+      text: plain.join('').replace(/\s+/g, ' ').trim(),
+    };
   };
 
   while ((blockMatch = blockRegex.exec(root)) !== null) {
@@ -195,10 +239,10 @@ export function extractArticleContent(rawHtml: string, baseUrl: string): Extract
       if (srcMatch?.[1]) {
         const src = resolveUrl(srcMatch[1], baseUrl);
         const alt = altMatch?.[1] ? decodeEntities(altMatch[1]).trim() : 'Image';
-        if (!seenImages.has(src) && !src.includes('data:image/svg') && !src.includes('1x1')) {
+        if (src && !seenImages.has(src) && !src.includes('1x1')) {
           seenImages.add(src);
-          markdownBlocks.push(`![${alt}](${src})`);
-          htmlBlocks.push(`<figure><img src="${src}" alt="${alt}" loading="lazy" /><figcaption>${alt}</figcaption></figure>`);
+          markdownBlocks.push(`![${escapeMarkdown(alt)}](${markdownUrl(src)})`);
+          htmlBlocks.push(`<figure><img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy" /><figcaption>${escapeHtml(alt)}</figcaption></figure>`);
         }
       }
       continue;
@@ -243,10 +287,10 @@ export function extractArticleContent(rawHtml: string, baseUrl: string): Extract
 
     if (tag === 'pre') {
       const codeMatch = inner.match(/<code\b[^>]*>([\s\S]*?)<\/code>/i);
-      const rawCode = decodeEntities(codeMatch ? codeMatch[1] : inner).replace(/<[^>]+>/g, '').trim();
+      const rawCode = decodeEntities((codeMatch ? codeMatch[1] : inner).replace(/<[^>]+>/g, '')).trim();
       if (rawCode.length > 0) {
         markdownBlocks.push(`\`\`\`\n${rawCode}\n\`\`\``);
-        htmlBlocks.push(`<pre><code>${rawCode.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></pre>`);
+        htmlBlocks.push(`<pre><code>${escapeHtml(rawCode)}</code></pre>`);
         textBlocks.push(rawCode);
       }
       continue;
@@ -285,8 +329,8 @@ export function extractArticleContent(rawHtml: string, baseUrl: string): Extract
     if (fallbackText.length > 20) {
       const paras = fallbackText.split(/(?:\r?\n){2,}|(?<=[.!?])\s{2,}/).map((p) => p.trim()).filter((p) => p.length > 20);
       for (const p of paras) {
-        markdownBlocks.push(p);
-        htmlBlocks.push(`<p>${p}</p>`);
+        markdownBlocks.push(escapeMarkdown(p));
+        htmlBlocks.push(`<p>${escapeHtml(p)}</p>`);
         textBlocks.push(p);
       }
     }

@@ -107,3 +107,25 @@ describe('extractArticleContent', () => {
     assert.ok(result.htmlContent.includes('src="https://myblog.org/assets/hero.png"'));
   });
 });
+
+it('constructs safe exported HTML from hostile source markup and escaped attributes', () => {
+  const result = extractArticleContent(
+    '<article><p><strong onclick="bad()">Formatted text</strong> &lt;img src=x onerror=bad()&gt; ' +
+      '<a href="javascript:bad()">Unsafe link</a> <a href="/valid?a=1&amp;b=2">Safe link</a></p>' +
+      '<img src="https://example.com/picture.png" alt="&quot; onerror=&quot;bad()">' +
+      '<img src="http://127.0.0.1/private.png" alt="Private image">' +
+      '<p>Invalid code point: &#9999999999999; &#x110000;</p></article>',
+    'https://example.com/article',
+  );
+  assert.ok(result.htmlContent.includes('<strong>Formatted text</strong>'));
+  assert.ok(result.htmlContent.includes('&lt;img src=x onerror=bad()&gt;'));
+  assert.ok(!result.htmlContent.includes('<img src=x'));
+  assert.ok(!result.htmlContent.includes('onclick="bad()"'));
+  assert.ok(!result.htmlContent.includes('href="javascript:'));
+  assert.ok(!result.htmlContent.includes('127.0.0.1'));
+  assert.ok(result.htmlContent.includes('href="https://example.com/valid?a=1&amp;b=2"'));
+  assert.ok(result.htmlContent.includes('alt="&quot; onerror=&quot;bad()"'));
+  assert.ok(result.markdown.includes('[Safe link](https://example.com/valid?a=1&b=2)'));
+  assert.ok(!result.markdown.includes('](javascript:'));
+  assert.ok(result.textContent.includes('Invalid code point:'));
+});
