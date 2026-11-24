@@ -71,6 +71,8 @@
 
 ### In progress / not verified
 
+- iOS session credentials moved to one device-only Keychain record, legacy preferences removed, account/endpoint binding enforced, and stale refresh completions rejected. Regression fixtures cover migration, restoration, sign-out and account switching. Committed as `f986e73a`; simulator build compiled, but unsigned test run exited 65 (existing billing Keychain test and multiple sync/session tests failed). Signed simulator rerun is required before marking this fixed.
+
 - AI Organizer is authenticated and quota-protected in local code. Web tests exit 0; confirm frontend entitlement behavior and error feedback on real clients.
 - Web enrichment helper and route are local and untested in live Cloudflare runtime. Verify production Cloudflare behavior, connection-level SSRF protection and local development behavior; do not assume DNS preflight alone prevents rebinding.
 - Quota RPC exists in the live database and `20261124220000`/`20261124220500` are live; application code changes remain unpushed and undeployed. Multi-session live concurrency checks remain outstanding.
@@ -296,6 +298,8 @@ Review status is not an access certification. Paths below are relative to `later
 | 2026-11-24 | Live Supabase migrations & DB isolation audit | Applied `20261124220000` and `20261124220500` remotely (`ltjisrgldssqskcylcbj`); verified `pg_proc`/`advisors` (0 new warnings) and all 45 RLS tables; drafted local-only `20261124224000` grant tightening + PGlite isolation/quota suite (236/236 web tests pass) | 96cfbee9, a3dcd997 |
 | 2026-11-24 | Native Android/iOS/macOS audits & fixes | Enforced `http`/`https` in Android links/previews (`1e92c5ba`); restored Bearer header in iOS `deleteAccount` + test (`c5262035`); disabled webpage JS & validated embeds in iOS WebViews (`8641d0a5`). `LaterBoxMac` builds cleanly; `laterbox-iosTests` 107/107 passed on `iPhone 18 Pro` | 1e92c5ba, c5262035, 8641d0a5 |
 
+| 2026-11-24 | iOS session Keychain migration | Local implementation and regression fixtures committed; simulator compilation succeeded, unsigned unit run exit 65, signed rerun pending | f986e73a |
+
 ## Blockers and open decisions
 
 - Local Deno CLI (`deno`) is not installed in this environment; Edge Function changes were verified using Node runtime checks, TypeScript transpile diagnostics, and wired into GitHub Actions (`.github/workflows/release.yml`).
@@ -303,4 +307,4 @@ Review status is not an access certification. Paths below are relative to `later
 - New local defense-in-depth migration `supabase/migrations/20261124224000_revoke_unused_client_grants_and_retired_rpc.sql` (`96cfbee9`) is verified in PGlite and awaits explicit user authorization before remote push. Authorized migrations `20261124220000` and `20261124220500` are already applied to the live database.
 - `laterbox-web` dev-inclusive `npm audit` retains 3 moderate build-time advisories (`glob`/`minimatch` in the `@opennextjs/cloudflare` chain where `--force` would install incompatible `0.3.0`); 0 critical and 0 high findings remain. `laterbox-extension` `npm audit` is 0 vulnerabilities.
 - `laterbox-web` ESLint (`npm run lint`) still fails on pre-existing lint errors in untouched UI/utility files (`94 errors, 94 warnings` baseline).
-- Tracked native follow-up: `laterbox-ios` `SyncCoordinator` stores `lb_auth_token`/`lb_refresh_token` in `UserDefaults.standard` rather than Keychain (unlike macOS `LaterBoxMac` and iOS `AppleBillingVault`). Also remaining: live Cloudflare production smoke tests, multi-session quota concurrency tests, Supabase leaked-password protection settings, and end-to-end launch verification (Steps 6–9).
+- Tracked native follow-up: iOS Keychain migration implemented locally (`f986e73a`), but not verified. Unsigned simulator test run exited 65; existing billing-vault and new session tests failed, so verify signed simulator tests before release. Approval pending for exact signed `xcodebuild -quiet ... test` command (request `jmBl033pVwY2mJyx0j4nWvJ8`). Keychain write failures intentionally do not fall back to plaintext; users may need to sign in again. Verify real-device behavior and overlapping refreshes. Also remaining: live Cloudflare production smoke tests, multi-session quota concurrency tests, Supabase leaked-password protection settings, and end-to-end launch verification (Steps 6–9).
