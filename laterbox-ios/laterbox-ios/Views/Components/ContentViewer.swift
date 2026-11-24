@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import UIKit
 import WebKit
 
 // MARK: - Content Format Mode
@@ -39,6 +40,7 @@ public struct HTMLContentView: UIViewRepresentable {
 
     public func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
+        config.defaultWebpagePreferences.allowsContentJavaScript = false
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.isOpaque = false
         webView.backgroundColor = .clear
@@ -61,6 +63,25 @@ public struct HTMLContentView: UIViewRepresentable {
 
         init(_ parent: HTMLContentView) {
             self.parent = parent
+        }
+
+        public func webView(
+            _ webView: WKWebView,
+            decidePolicyFor navigationAction: WKNavigationAction,
+            decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+        ) {
+            let url = navigationAction.request.url
+            if navigationAction.navigationType == .other,
+               url == nil || url?.scheme?.lowercased() == "about" {
+                decisionHandler(.allow)
+                return
+            }
+            if navigationAction.navigationType == .linkActivated,
+               let target = url,
+               ["http", "https"].contains(target.scheme?.lowercased() ?? "") {
+                UIApplication.shared.open(target)
+            }
+            decisionHandler(.cancel)
         }
 
         public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {

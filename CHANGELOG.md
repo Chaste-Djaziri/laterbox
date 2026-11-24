@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Security / iOS WebViews]** Disable webpage JavaScript execution and untrusted navigations in HTML previews and restrict embedded web preview URLs to HTTP/HTTPS.
+
 - **[Fix / iOS Account Deletion]** Restore the `Bearer` authorization header on `/api/account/delete` requests in `LaterBoxAPIService`.
 
 - **[Security / Android]** Restrict external browser intents, embedded web previews, and remote PDF preview downloads to explicit `http`/`https` URLs.

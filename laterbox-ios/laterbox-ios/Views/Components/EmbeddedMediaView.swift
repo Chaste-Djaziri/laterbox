@@ -290,6 +290,7 @@ public struct WebViewEmbed: UIViewRepresentable {
     }
 
     public func updateUIView(_ uiView: WKWebView, context: Context) {
+        guard ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return }
         if uiView.url != url {
             let request = URLRequest(url: url)
             uiView.load(request)
