@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Security / Earn settlement]** Add atomic payout finalization database RPC, enforce upstream transfer timeouts, and apply configurable per-run payout count and dollar guardrails.
+
 - **[Security / Billing webhooks]** Return explicit 401, 503, and 400 status codes on Paddle webhook signature failures, missing secrets, and malformed JSON payloads.
 
 - **[Security / Public APIs & Earn]** Cache public plan pricing and service status with upstream timeouts, remove false-healthy status fallbacks, bound Earn request bodies, and tighten Whop OAuth timeouts.

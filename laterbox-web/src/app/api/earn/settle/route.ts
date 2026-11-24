@@ -17,11 +17,19 @@ function authorized(request:Request):boolean {
   return a.length===b.length && timingSafeEqual(a,b);
 }
 
+const noStore = { 'Cache-Control': 'no-store' };
+
+function boundedIntEnv(name: string, fallback: number, min: number, max: number): number {
+  const parsed = Number(process.env[name]);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(max, Math.max(min, Math.floor(parsed)));
+}
+
 export async function POST(request:Request) {
-  if(!authorized(request))return NextResponse.json({error:'Unauthorized.'},{status:401});
+  if(!authorized(request))return NextResponse.json({error:'Unauthorized.'},{status:401,headers:noStore});
   try {
     const config=await earnSettings();
-    if(!config.enabled)return NextResponse.json({status:'disabled',released:0,payouts:0});
+    if(!config.enabled)return NextResponse.json({status:'disabled',released:0,payouts:0},{headers:noStore});
     const admin=getBillingAdminClient();
     // Converting pending -> available is idempotent. Refund events reverse a
     // commission while still pending or available.
@@ -31,8 +39,10 @@ export async function POST(request:Request) {
       .select('id');
     if(releaseError)throw releaseError;
     if(!config.automatic_payouts) {
-      return NextResponse.json({status:'pending_payout_configuration',released:released?.length??0,payouts:0});
+      return NextResponse.json({status:'pending_payout_configuration',released:released?.length??0,payouts:0},{headers:noStore});
     }
+    const maxPayoutsPerRun = boundedIntEnv('EARN_MAX_PAYOUTS_PER_RUN', 25, 1, 100);
+    const maxCentsPerRun = boundedIntEnv('EARN_MAX_PAYOUT_CENTS_PER_RUN', 500_000, 100, 5_000_000);
     const origin=process.env.WHOP_BUSINESS_ID || process.env.WHOP_COMPANY_ID;
     const apiKey=process.env.WHOP_COMPANY_API_KEY;
     if(!origin || !/^biz_[A-Za-z0-9_-]+$/.test(origin) || !apiKey) {
@@ -56,37 +66,46 @@ export async function POST(request:Request) {
       .select('id,affiliate_user_id,amount_cents,idempotence_key,whop_transfer_id')
       .eq('status','processing').order('created_at',{ascending:true}).limit(50);
     if(queueError)throw queueError;
-    let paid=0,failed=0;
+    let paid=0,failed=0,deferred=0,dispatchedCount=0,dispatchedCents=0;
     const base=whopEnvironment()==='production'
       ? 'https://api.whop.com/api/v1'
       : 'https://sandbox-api.whop.com/api/v1';
-    const markTransferred = async (payoutId:string,transferId:string) => {
-      const now=new Date().toISOString();
-      const {error:payoutError}=await admin.from('affiliate_payouts').update({
-        status:'paid',paid_at:now,whop_transfer_id:transferId,failure_message:null,
-      }).eq('id',payoutId).eq('status','processing');
-      if(payoutError)throw payoutError;
-      const {error:commError}=await admin.from('affiliate_commissions')
-        .update({status:'paid',paid_at:now})
-        .eq('payout_id',payoutId).eq('status','processing');
-      if(commError)throw commError;
-      paid++;
+    const finalizePayout = async (payoutId:string,targetStatus:'paid'|'failed',transferId:string|null,reason:string|null) => {
+      const {data:finalized,error:finalizeError}=await admin.rpc('affiliate_finalize_payout',{
+        target_payout_id:payoutId,
+        target_status:targetStatus,
+        provider_transfer_id:transferId,
+        failure_reason:reason,
+      });
+      if(finalizeError)throw finalizeError;
+      if(finalized!==true)throw new Error('Payout finalization state mismatch.');
     };
     for(const payout of queued??[]) {
       const {data:recipient,error:recipientError}=await admin.from('affiliate_profiles')
         .select('verified_whop_user_id,status').eq('user_id',payout.affiliate_user_id).maybeSingle();
       if(recipientError)throw recipientError;
       if(!recipient?.verified_whop_user_id || recipient.status!=='active')continue;
+      const existingTransfer=payout.whop_transfer_id as string|null;
+      if(!existingTransfer) {
+        if(dispatchedCount >= maxPayoutsPerRun || dispatchedCents + Number(payout.amount_cents) > maxCentsPerRun) {
+          deferred++;
+          continue;
+        }
+        dispatchedCount++;
+        dispatchedCents += Number(payout.amount_cents);
+      }
       try {
         // Once the provider returns a transfer ID, never issue a second
         // transfer. Poll its settlement status until Whop confirms success.
-        const existingTransfer=payout.whop_transfer_id as string|null;
         const response=existingTransfer
           ? await fetch(`${base}/transfers/${encodeURIComponent(existingTransfer)}`,{
-              cache:'no-store',headers:{Authorization:`Bearer ${apiKey}`},
+              cache:'no-store',
+              signal:AbortSignal.timeout(15_000),
+              headers:{Authorization:`Bearer ${apiKey}`},
             })
           : await fetch(`${base}/transfers`,{
               method:'POST',cache:'no-store',
+              signal:AbortSignal.timeout(15_000),
               headers:{
                 Authorization:`Bearer ${apiKey}`,'Content-Type':'application/json',
                 'Idempotency-Key':payout.idempotence_key,
@@ -111,20 +130,12 @@ export async function POST(request:Request) {
           if(trackError)throw trackError;
         }
         if(result.status==='succeeded') {
-          await markTransferred(payout.id,result.id);
+          await finalizePayout(payout.id,'paid',result.id,null);
+          paid++;
         } else if(result.status==='failed') {
           // Do not silently issue another transfer after a definitive failure.
-          const {error:failError}=await admin.from('affiliate_payouts')
-            .update({status:'failed',failure_message:'Whop declined the balance transfer.'})
-            .eq('id',payout.id).eq('status','processing');
-          if(failError)throw failError;
-          // Whop confirmed no money moved: return these commissions to
-          // available, but block future automatic claims until an admin reviews
-          // the failed payout (affiliate_claim_payout checks failed payouts).
-          const {error:releaseError}=await admin.from('affiliate_commissions')
-            .update({status:'available',payout_id:null}).eq('payout_id',payout.id)
-            .eq('status','processing');
-          if(releaseError)throw releaseError;
+          // Atomically mark payout failed and release commissions to available.
+          await finalizePayout(payout.id,'failed',result.id,'Whop declined the balance transfer.');
           failed++;
         }
       }catch(error) {
@@ -133,12 +144,12 @@ export async function POST(request:Request) {
         console.error('[earn] transfer not confirmed:',payout.id,reason);
         await admin.from('affiliate_payouts').update({
           failure_message:reason.slice(0,250)
-        }).eq('id',payout.id);
+        }).eq('id',payout.id).eq('status','processing');
       }
     }
-    return NextResponse.json({status:'reconciled',released:released?.length??0,paid,failed});
+    return NextResponse.json({status:'reconciled',released:released?.length??0,paid,failed,deferred},{headers:noStore});
   }catch(error){
     console.error('[earn] settlement error',error);
-    return NextResponse.json({error:'Earn settlement is unavailable.'},{status:503});
+    return NextResponse.json({error:'Earn settlement is unavailable.'},{status:503,headers:noStore});
   }
 }
