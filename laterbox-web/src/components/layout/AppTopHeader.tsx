@@ -45,7 +45,7 @@ export function AppTopHeader() {
     handleClearSearch,
   } = useDashboard();
 
-  const { user, userName, setUserName, signOut, isGuest } = useAuth();
+  const { user, userName, setUserName, signOut, isGuest, getToken } = useAuth();
   const [isSearchDropdownOpen, setIsSearchDropdownOpen] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -134,12 +134,14 @@ export function AppTopHeader() {
 
     try {
       setAiLoading(true);
+      const token = await getToken();
+      if (!token) return;
       const res = await fetch('/api/ai/organize', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
-          items,
-          existingCollections: collections.map((c) => c.name),
+          items: items.slice(0, 100),
+          existingCollections: collections.slice(0, 100).map((c) => c.name),
         }),
       });
 

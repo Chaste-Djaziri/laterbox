@@ -1,4 +1,5 @@
 import {requireFeature} from '@/lib/platform/operations';
+import { getBillingAdminClient, getRequestUser } from '@/lib/billing/server';
 import { NextRequest, NextResponse } from 'next/server';
 
 export interface OrganizeSuggestion {
@@ -28,16 +29,21 @@ export async function POST(req: NextRequest) {
   try {if(!(await requireFeature('ai')))return Response.json({error:'This service is temporarily unavailable.'},{status:503});}
   catch{return Response.json({error:'Service status temporarily unavailable.'},{status:503});}
   try {
+    const user = await getRequestUser(req);
+    if (!user) return NextResponse.json({ success: false, error: 'Authentication required.' }, { status: 401 });
+    const { data: pro, error: entitlementError } = await getBillingAdminClient().rpc('has_pro_entitlement', { target_user_id: user.id });
+    if (entitlementError || pro !== true) return NextResponse.json({ success: false, error: 'Verified Pro access required.' }, { status: 403 });
     const body = (await req.json()) as { items?: any[]; existingCollections?: string[] };
     const { items, existingCollections = [] } = body;
 
-    if (!Array.isArray(items) || items.length === 0) {
+    if (!Array.isArray(items) || items.length === 0 || items.length > 100 || !Array.isArray(existingCollections) || existingCollections.length > 100) {
       return NextResponse.json(
         { success: false, error: 'No items provided for organization.' },
         { status: 400 }
       );
     }
 
+    if (JSON.stringify(body).length > 200000) return NextResponse.json({ success: false, error: 'Request too large.' }, { status: 413 });
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
       return NextResponse.json(
@@ -130,12 +136,14 @@ Respond strictly in valid JSON format matching this schema:
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
           {
             method: 'POST',
+            signal: AbortSignal.timeout(15000),
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
               generationConfig: {
                 responseMimeType: 'application/json',
                 temperature: 0.2,
+                maxOutputTokens: 8192,
               },
             }),
           }
