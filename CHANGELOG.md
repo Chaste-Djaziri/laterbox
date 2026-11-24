@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Security / Web headers & CORS]** Require exact scheme matches for trusted CORS origins, send `Vary: Origin`, and apply baseline security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and `Strict-Transport-Security`).
+
 - **[Security / Account & Administration]** Prevent the sole platform owner from self-deleting, enforce attachment-cleanup credential checks and timeouts, audit affiliate status updates, and add a transactional role-audit database RPC.
 
 - **[Security / Earn settlement]** Add atomic payout finalization database RPC, enforce upstream transfer timeouts, and apply configurable per-run payout count and dollar guardrails.

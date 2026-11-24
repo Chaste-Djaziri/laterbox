@@ -6,16 +6,22 @@ function routeDomain(request: NextRequest) {
   const hostname = request.headers.get('host') || '';
   const origin = request.headers.get('origin');
   const allowed = authorizedOrigins();
-  const isTrustedOrigin = Boolean(
-    origin && (allowed.includes(origin) || allowed.some(a => a.replace(/^https?:\/\//, '') === origin.replace(/^https?:\/\//, '')))
-  );
+  const isTrustedOrigin = Boolean(origin && allowed.includes(origin));
 
   const applyCors = (response: NextResponse) => {
+    response.headers.set('X-Content-Type-Options', 'nosniff');
+    response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+    response.headers.set('X-Frame-Options', 'DENY');
+    response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    if (url.protocol === 'https:' || process.env.NODE_ENV === 'production') {
+      response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
     if (hostname.startsWith('app.') || hostname.startsWith('admin.') || url.pathname === '/login' || url.pathname.startsWith('/extension/')) {
       response.headers.set('X-Robots-Tag', 'noindex, follow');
     }
     if (isTrustedOrigin && origin) {
       response.headers.set('Access-Control-Allow-Origin', origin);
+      response.headers.set('Vary', 'Origin');
       response.headers.set('Access-Control-Allow-Credentials', 'true');
       response.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD');
       response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, rsc, next-router-state-tree, next-router-prefetch, next-url');
@@ -26,16 +32,12 @@ function routeDomain(request: NextRequest) {
   // Preflight handling for cross-subdomain requests
   if (request.method === 'OPTIONS') {
     if (isTrustedOrigin && origin) {
-      return new NextResponse(null, {
+      return applyCors(new NextResponse(null, {
         status: 204,
         headers: {
-          'Access-Control-Allow-Origin': origin,
-          'Access-Control-Allow-Credentials': 'true',
-          'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD',
-          'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With, rsc, next-router-state-tree, next-router-prefetch, next-url',
           'Access-Control-Max-Age': '86400',
         },
-      });
+      }));
     }
   }
 
@@ -50,7 +52,7 @@ function routeDomain(request: NextRequest) {
   // Administration pages are hosted exclusively on admin.laterbox.dev.
   // Existing dashboard hostname is a redirect, never a second admin origin.
   if (hostname === 'dash.laterbox.dev') return applyCors(NextResponse.redirect(new URL('https://admin.laterbox.dev' + (url.pathname === '/admin' ? '/' : url.pathname) + url.search), 308));
-  if ((url.pathname === '/admin' || url.pathname.startsWith('/admin/')) && hostname !== 'admin.laterbox.dev' && hostname !== 'admin.localhost' && !hostname.startsWith('localhost:')) return new NextResponse('Not found',{status:404});
+  if ((url.pathname === '/admin' || url.pathname.startsWith('/admin/')) && hostname !== 'admin.laterbox.dev' && !hostname.startsWith('admin.localhost') && !hostname.startsWith('localhost:')) return applyCors(new NextResponse('Not found',{status:404}));
 
   // Exclude static assets, api endpoints, branding, and files with extensions
   if (
