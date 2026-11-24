@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Fix / iOS Account Deletion]** Restore the `Bearer` authorization header on `/api/account/delete` requests in `LaterBoxAPIService`.
+
 - **[Security / Android]** Restrict external browser intents, embedded web previews, and remote PDF preview downloads to explicit `http`/`https` URLs.
 
 - **[Security / Dependencies]** Apply compatible transitive security updates, including OpenNext, Wrangler and proxy-addr; production audit reports no critical or high findings, with three moderate build-tool advisories remaining.

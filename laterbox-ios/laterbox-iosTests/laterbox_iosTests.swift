@@ -1937,6 +1937,16 @@ extension LaterAITests {
         let existingUserResult = try await api.requestEmailOTP(email: email)
         #expect(existingUserResult == .sent)
     }
+
+    @Test
+    func deleteAccountSendsBearerAuthorizationHeader() async throws {
+        NativeTestURLProtocol.backend.reset()
+        let api = LaterBoxAPIService(testSession: makeNativeTestURLSession())
+        try await api.deleteAccount(token: "ci-delete-token")
+        await #expect(throws: CloudSyncError.self) {
+            try await api.deleteAccount(token: "wrong-token")
+        }
+    }
 }
 // This URLSession intercepts every request in-memory. The app itself continues
 // to use real hosted Supabase URLs; CI never contacts the live services.
@@ -2005,6 +2015,14 @@ private final class NativeTestBackend: @unchecked Sendable {
         case "/api/billing/entitlement", "/auth/v1/token", "/rest/v1/rpc/has_pro_entitlement":
             status = 401
             payload = ["error": "JWT expired"]
+        case "/api/account/delete":
+            if request.value(forHTTPHeaderField: "Authorization") == "Bearer ci-delete-token" {
+                status = 200
+                payload = ["deleted": true]
+            } else {
+                status = 401
+                payload = ["error": "Unauthorized"]
+            }
         default:
             status = 404
             payload = ["message": "No fixture for \(path)"]

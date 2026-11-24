@@ -418,7 +418,6 @@ public actor LaterBoxAPIService {
         for (key, value) in headers(token: token) {
             request.setValue(value, forHTTPHeaderField: key)
         }
-        request.setValue("Content-Type", forHTTPHeaderField: "application/json")
         request.httpBody = try JSONSerialization.data(withJSONObject: [
             "data": ["laterbox_accent_hex": hex]
         ])
@@ -529,7 +528,7 @@ public actor LaterBoxAPIService {
         }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.setValue("******", forHTTPHeaderField: "Authorization")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let (_, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else {
