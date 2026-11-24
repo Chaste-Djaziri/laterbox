@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { fetchPublicText, validatePublicUrl, UnsafeUrlError } from '@/lib/security/public-fetch';
 import { extractArticleContent } from '@/lib/reader/articleExtractor';
 
 const MAX_HTML_BYTES = 1_500_000;
@@ -241,9 +242,8 @@ async function fetchOEmbed(rawUrl: string, host: string): Promise<OEmbedData | n
       oembedEndpoint = `https://soundcloud.com/oembed?url=${encodeURIComponent(rawUrl)}&format=json`;
     }
     if (!oembedEndpoint) return null;
-    const res = await fetch(oembedEndpoint, { signal: AbortSignal.timeout(6000) });
-    if (!res.ok) return null;
-    return (await res.json()) as OEmbedData;
+    const res = await fetchPublicText(oembedEndpoint, { signal: AbortSignal.timeout(6000), maxBytes: 100000, contentType: /json/i });
+    return JSON.parse(res.text) as OEmbedData;
   } catch {
     return null;
   }
@@ -269,11 +269,11 @@ export async function POST(req: NextRequest) {
     const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
     const rawUrl = typeof body?.url === 'string' ? body.url.trim() : '';
 
-    if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
+    if (!rawUrl || rawUrl.length > 4096 || !/^https?:\/\//i.test(rawUrl)) {
       return NextResponse.json({ error: 'Valid http/https URL required' }, { status: 400 });
     }
 
-    const target = new URL(rawUrl);
+    const target = await validatePublicUrl(rawUrl);
     const domain = target.hostname.replace(/^www\./i, '');
     const host = target.hostname.toLowerCase().replace(/^www\./i, '');
 
@@ -301,19 +301,14 @@ export async function POST(req: NextRequest) {
           headers['sec-fetch-mode'] = 'navigate';
           headers['sec-fetch-site'] = 'none';
         }
-        const response = await fetch(target, { signal: controller.signal, headers, redirect: 'follow' });
+        const response = await fetchPublicText(target.href, { signal: controller.signal, headers, maxBytes: MAX_HTML_BYTES, contentType: /text\/html|application\/xhtml\+xml/i });
+        finalUrl = response.finalUrl;
+        html = response.text;
         clearTimeout(timer);
-        if (response.ok) {
-          const ct = response.headers.get('content-type') || '';
-          if (ct.includes('text/html') || ct.includes('application/xhtml')) {
-            finalUrl = response.url || target.toString();
-            const text = await response.text();
-            html = text.slice(0, MAX_HTML_BYTES);
-            if (html.length > 200) break; // Got real content, stop trying
-          }
-        }
-      } catch {
+        if (html.length > 200) break;
+      } catch (error) {
         clearTimeout(timer);
+        if (error instanceof UnsafeUrlError) throw error;
       }
     }
 
@@ -461,6 +456,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
+    if (error instanceof UnsafeUrlError) return NextResponse.json({ error: 'URL destination is not allowed.' }, { status: 422 });
     console.error('[API/Enrich] error:', error);
     return NextResponse.json({ error: 'Internal enrich error' }, { status: 500 });
   }
