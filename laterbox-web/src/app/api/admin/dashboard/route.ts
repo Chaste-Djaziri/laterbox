@@ -95,17 +95,16 @@ export async function PATCH(request:Request){
   if(typeof target!=='string'||!uuid.test(target)||typeof role!=='string'||!['member','support','analyst','admin'].includes(role))
    return NextResponse.json({error:'Invalid role assignment.'},{status:400});
   if(target===auth.user.id)return NextResponse.json({error:'You cannot change your own Owner role.'},{status:403});
-  const {data:existing,error:readError}=await db.from('platform_roles').select('role').eq('user_id',target).maybeSingle();
-  if(readError)return NextResponse.json({error:'Could not inspect current role.'},{status:503});
-  if(existing?.role==='owner')return NextResponse.json({error:'Owner roles must be managed through a verified recovery process.'},{status:403});
   const {data:targetUser,error:targetError}=await db.auth.admin.getUserById(target);
-  if(targetError||!targetUser.user)return NextResponse.json({error:'User not found.'},{status:404});
-  const op=role==='member'
-   ?await db.from('platform_roles').delete().eq('user_id',target)
-   :await db.from('platform_roles').upsert({user_id:target,role,granted_by:auth.user.id,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-  if(op.error)return NextResponse.json({error:'Unable to save role.'},{status:503});
-  const {error:auditError}=await db.from('platform_role_audit').insert({actor_user_id:auth.user.id,target_user_id:target,previous_role:existing?.role??null,next_role:role==='member'?null:role});
-  if(auditError)console.error('[admin] audit write failed',auditError.code);
+  if(targetError||!targetUser?.user)return NextResponse.json({error:'User not found.'},{status:404});
+  const {error}=await db.rpc('admin_set_platform_role',{
+   actor_id:auth.user.id,target_id:target,new_role:role,
+  });
+  if(error){
+   if(error.code==='42501'||error.code==='P0001')return NextResponse.json({error:'Role assignment is not permitted.'},{status:403});
+   console.error('[admin] transactional role assignment failed',error.code);
+   return NextResponse.json({error:'Unable to save role.'},{status:503});
+  }
   return NextResponse.json({updated:true,role},{headers:noStore});
  }
  if(body.action==='affiliate_status'){

@@ -119,6 +119,20 @@ test('admin_set_platform_role updates roles and writes audit rows atomically', a
     assert.deepEqual(audit1.rows, [{ previous_role: null, next_role: 'admin' }]);
 
     await db.exec('set role service_role');
+    // A service-side call must still identify a real owner, including after
+    // the actor's staff role has changed.
+    const otherId = '00000000-0000-4000-8000-000000000003';
+    await db.exec('reset role');
+    await db.query("insert into auth.users values ($1,'other@example.com',now())",[otherId]);
+    await db.exec('set role service_role');
+    await assert.rejects(
+      db.query('select public.admin_set_platform_role($1::uuid,$2::uuid,$3)',[memberId,otherId,'admin']),
+      /Actor must be a platform owner/,
+    );
+    await assert.rejects(
+      db.query('select public.admin_set_platform_role($1::uuid,$2::uuid,$3)',[ownerId,otherId,null]),
+      /Invalid target role/,
+    );
     // Self-demotion and modifying an owner are blocked
     await assert.rejects(
       db.query(`select public.admin_set_platform_role('${ownerId}'::uuid, '${ownerId}'::uuid, 'member')`),

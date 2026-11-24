@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Security / Administrator roles]** Route all staff role changes through the transactional role RPC, recheck owner authorization at mutation time, and serialize conflicting assignments.
+
 - **[Security / Web headers & CORS]** Require exact scheme matches for trusted CORS origins, send `Vary: Origin`, and apply baseline security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and `Strict-Transport-Security`).
 
 - **[Security / Account & Administration]** Prevent the sole platform owner from self-deleting, enforce attachment-cleanup credential checks and timeouts, audit affiliate status updates, and add a transactional role-audit database RPC.
