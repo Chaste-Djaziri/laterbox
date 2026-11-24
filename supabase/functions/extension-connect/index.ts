@@ -72,8 +72,11 @@ export const createConnectionHandler = (
 
     let body: ConnectionBody;
     try {
-      body = await request.json();
-    } catch {
+      body = await readBoundedJson(request, 8192) as ConnectionBody;
+    } catch (error) {
+      if (error instanceof RequestError) {
+        return json({ error: error.message }, error.status);
+      }
       return json({ error: "Invalid JSON body" }, 400);
     }
 
@@ -130,7 +133,7 @@ async function createRequest(
     dependencies,
     {
       method: "POST",
-      headers: { prefer: "resolution=merge-duplicates,return=minimal" },
+      headers: { prefer: "return=minimal" },
       body: JSON.stringify({
         request_id: requestId,
         secret_hash: await hash(requestSecret),
@@ -139,6 +142,9 @@ async function createRequest(
       }),
     },
   );
+  if (response.status === 409) {
+    return json({ error: "Connection request already exists" }, 409);
+  }
   if (!response.ok) return json({ error: "Could not create request" }, 502);
   return json({ status: "pending" }, 201);
 }
@@ -167,16 +173,21 @@ async function approveRequest(
     return json({ error: "Connection request expired" }, 410);
   }
 
+  const nowIso = dependencies.now().toISOString();
   const response = await adminFetch(
-    `/rest/v1/extension_connection_requests?request_id=eq.${encodeURIComponent(requestId)}`,
+    `/rest/v1/extension_connection_requests?request_id=eq.${encodeURIComponent(requestId)}&user_id=is.null&used_at=is.null&expires_at=gt.${encodeURIComponent(nowIso)}`,
     dependencies,
     {
       method: "PATCH",
-      headers: { prefer: "return=minimal" },
-      body: JSON.stringify({ user_id: userId, origin_installation_id: originInstallationId && /^[0-9a-f-]{36}$/i.test(originInstallationId) ? originInstallationId : null, approved_at: dependencies.now().toISOString() }),
+      headers: { prefer: "return=representation" },
+      body: JSON.stringify({ user_id: userId, origin_installation_id: originInstallationId && /^[0-9a-f-]{36}$/i.test(originInstallationId) ? originInstallationId : null, approved_at: nowIso }),
     },
   );
   if (!response.ok) return json({ error: "Could not approve request" }, 502);
+  const updated = await response.json().catch(() => []);
+  if (!Array.isArray(updated) || updated.length !== 1) {
+    return json({ error: "Connection request expired or unavailable" }, 410);
+  }
   return json({ status: "approved" }, 200);
 }
 
@@ -323,7 +334,13 @@ async function findRequest(
   if (!response.ok) return null;
   const rows = await response.json();
   const row = Array.isArray(rows) ? rows[0] : null;
-  if (row == null || row.secret_hash !== await hash(requestSecret)) return null;
+  if (
+    row == null ||
+    typeof row.secret_hash !== "string" ||
+    !constantTimeEqual(row.secret_hash, await hash(requestSecret))
+  ) {
+    return null;
+  }
   return row;
 }
 
@@ -341,6 +358,7 @@ async function adminFetch(
 ): Promise<Response> {
   return dependencies.fetch(`${dependencies.supabaseUrl}${path}`, {
     ...init,
+    signal: init.signal ?? AbortSignal.timeout(10_000),
     headers: {
       apikey: dependencies.serviceRoleKey,
       authorization: `Bearer ${dependencies.serviceRoleKey}`,
@@ -351,7 +369,68 @@ async function adminFetch(
 }
 
 function validRequestValues(requestId: string, requestSecret: string): boolean {
-  return /^[a-zA-Z0-9_-]{16,128}$/.test(requestId) && requestSecret.length >= 32;
+  return (
+    /^[a-zA-Z0-9_-]{16,128}$/.test(requestId) &&
+    requestSecret.length >= 32 &&
+    requestSecret.length <= 256
+  );
+}
+
+function constantTimeEqual(left: string, right: string): boolean {
+  if (left.length !== right.length) return false;
+  let diff = 0;
+  for (let i = 0; i < left.length; i++) {
+    diff |= left.charCodeAt(i) ^ right.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+class RequestError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function readBoundedJson(request: Request, maxBytes: number): Promise<unknown> {
+  const lengthHeader = request.headers.get("content-length");
+  if (lengthHeader !== null && Number(lengthHeader) > maxBytes) {
+    throw new RequestError("Request too large", 413);
+  }
+  const reader = request.body?.getReader();
+  if (!reader) throw new RequestError("Invalid JSON body", 400);
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        throw new RequestError("Request too large", 413);
+      }
+      chunks.push(value);
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+  const combined = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    const parsed: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(combined));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new RequestError("Invalid JSON body", 400);
+    }
+    return parsed;
+  } catch (error) {
+    if (error instanceof RequestError) throw error;
+    throw new RequestError("Invalid JSON body", 400);
+  }
 }
 
 function bearerToken(value: string | null): string | null {
@@ -370,7 +449,11 @@ async function hash(value: string): Promise<string> {
 function json(data: unknown, status: number): Response {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
+    },
   });
 }
 

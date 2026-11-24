@@ -205,3 +205,118 @@ Deno.test('exchange resumes a lost response but rejects revoked credentials and 
  const first=await exchange();assertEquals(first.status,200);const original=await first.json();const retry=await exchange();assertEquals(await retry.json(),original);assertEquals(insertions,1);
  revoked=true;assertEquals((await exchange()).status,409);expired=true;assertEquals((await exchange()).status,410);
 });
+
+Deno.test("duplicate request_id cannot overwrite an existing connection request", async () => {
+  let seenPrefer = "";
+  const handler = createConnectionHandler({
+    supabaseUrl: "https://project.supabase.co",
+    serviceRoleKey: "service-role-key",
+    fetch: async (_input, init) => {
+      const headers = new Headers(init?.headers);
+      seenPrefer = headers.get("prefer") ?? "";
+      return Response.json({ code: "23505" }, { status: 409 });
+    },
+  });
+
+  const response = await handler(
+    new Request("https://example.test/extension-connect", {
+      method: "POST",
+      body: JSON.stringify({
+        action: "request",
+        request_id: requestId,
+        request_secret: requestSecret,
+      }),
+    }),
+  );
+
+  assertEquals(seenPrefer, "return=minimal");
+  assertEquals(response.status, 409);
+  assertEquals(response.headers.get("cache-control"), "no-store");
+});
+
+Deno.test("approve updates only unapproved, unused, unexpired requests atomically", async () => {
+  let patchUrl = "";
+  let alreadyClaimed = false;
+  const handler = createConnectionHandler({
+    supabaseUrl: "https://project.supabase.co",
+    serviceRoleKey: "service-role-key",
+    anonKey: "anon-key",
+    fetch: async (input, init) => {
+      const url = String(input);
+      if (url.endsWith("/auth/v1/user")) {
+        return Response.json({ id: "11111111-1111-4111-8111-111111111111" });
+      }
+      if (url.includes("/rest/v1/extension_connection_requests?select=")) {
+        return Response.json([{
+          user_id: null,
+          expires_at: new Date(Date.now() + 60_000).toISOString(),
+          used_at: null,
+          secret_hash: await sha256Hex(requestSecret),
+        }]);
+      }
+      if (init?.method === "PATCH") {
+        patchUrl = url;
+        return Response.json(alreadyClaimed ? [] : [{ request_id: requestId }]);
+      }
+      return Response.json({}, { status: 500 });
+    },
+  });
+
+  const first = await handler(
+    new Request("https://example.test/extension-connect", {
+      method: "POST",
+      headers: { authorization: "Bearer user-jwt" },
+      body: JSON.stringify({
+        action: "approve",
+        request_id: requestId,
+        request_secret: requestSecret,
+      }),
+    }),
+  );
+  assertEquals(first.status, 200);
+  assertEquals(patchUrl.includes("user_id=is.null&used_at=is.null&expires_at=gt."), true);
+
+  alreadyClaimed = true;
+  const race = await handler(
+    new Request("https://example.test/extension-connect", {
+      method: "POST",
+      headers: { authorization: "Bearer user-jwt" },
+      body: JSON.stringify({
+        action: "approve",
+        request_id: requestId,
+        request_secret: requestSecret,
+      }),
+    }),
+  );
+  assertEquals(race.status, 410);
+});
+
+Deno.test("oversized connection payloads and secrets are rejected", async () => {
+  const handler = createConnectionHandler({
+    fetch: () => Promise.reject(new Error("fetch should not be called")),
+  });
+
+  const oversized = await handler(
+    new Request("https://example.test/extension-connect", {
+      method: "POST",
+      body: JSON.stringify({
+        action: "request",
+        request_id: requestId,
+        request_secret: "a".repeat(9000),
+      }),
+    }),
+  );
+  assertEquals(oversized.status, 413);
+
+  const oversizedSecret = await handler(
+    new Request("https://example.test/extension-connect", {
+      method: "POST",
+      body: JSON.stringify({
+        action: "request",
+        request_id: requestId,
+        request_secret: "a".repeat(300),
+      }),
+    }),
+  );
+  assertEquals(oversizedSecret.status, 400);
+});
