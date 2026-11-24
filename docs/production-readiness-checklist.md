@@ -71,7 +71,7 @@
 
 ### In progress / not verified
 
-- iOS session credentials moved to one device-only Keychain record, legacy preferences removed, account/endpoint binding enforced, and stale refresh completions rejected. Regression fixtures cover migration, restoration, sign-out and account switching. Committed as `f986e73a`; simulator build compiled, but unsigned test run exited 65 (existing billing Keychain test and multiple sync/session tests failed). Signed simulator rerun is required before marking this fixed.
+- iOS session credentials moved to one device-only Keychain record, legacy preferences removed, account/endpoint binding enforced, and stale refresh completions rejected (`f986e73a`). Signed iPhone 18 Pro simulator unit-test command exited 0 on 2026-11-24; real-device behavior and overlapping refreshes remain to be verified.
 
 - AI Organizer is authenticated and quota-protected in local code. Web tests exit 0; confirm frontend entitlement behavior and error feedback on real clients.
 - Web enrichment helper and route are local and untested in live Cloudflare runtime. Verify production Cloudflare behavior, connection-level SSRF protection and local development behavior; do not assume DNS preflight alone prevents rebinding.
@@ -81,12 +81,12 @@
 - Download metadata now uses public GitHub API and a 120-second cache; verify production cache behavior, rate limits, real release history and redirect compatibility.
 - Legacy digest preview now displays sample data only; real reminder sending remains in the scheduled Supabase function; audit dispatcher authorization and consent separately.
 - Local DB migration `20261124224000_revoke_unused_client_grants_and_retired_rpc.sql` (`96cfbee9`) is verified in PGlite and awaits explicit user authorization before remote push.
-- Native gaps tracked for follow-up: iOS `SyncCoordinator` stores `lb_auth_token`/`lb_refresh_token` in `UserDefaults.standard` instead of Keychain (unlike macOS `LaterBoxMac` and iOS `AppleBillingVault`), and Android `./gradlew` builds/tests could not run locally because no Java Runtime is installed on this host.
+- Native gaps tracked for follow-up: verify iOS Keychain behavior on real devices and overlapping refreshes; Android `./gradlew` builds/tests could not run locally because no Java Runtime is installed on this host.
 
 ### Next action
 
 1. Request authorization to apply `20261124224000_revoke_unused_client_grants_and_retired_rpc.sql` remotely, review the 3 anon / 7 auth function warnings and 24 no-policy service tables, and configure Supabase Auth leaked-password protection.
-2. Address Step 6–8 gates: resolve `laterbox-web` baseline ESLint errors (`94 errors, 94 warnings`), run Android unit/release build in an environment with JDK 17, migrate iOS `SyncCoordinator` auth tokens to Keychain, verify Cloudflare rate-limiting/SSRF/Edge Functions in staging/production, and complete full E2E smoke tests.
+2. Address Step 6–8 gates: resolve `laterbox-web` baseline ESLint errors (`94 errors, 94 warnings`), run Android unit/release build in an environment with JDK 17, verify iOS Keychain migration on a real device, verify Cloudflare rate-limiting/SSRF/Edge Functions in staging/production, and complete full E2E smoke tests.
 3. No GitHub push or application deployment until all launch gates pass and the user explicitly authorizes release.
 
 ## P0 — Launch blockers
@@ -178,7 +178,8 @@
 ### iOS and macOS
 
 - [ ] Review first-party Swift sources, entitlements, project settings, privacy manifests and app extensions.
-- [ ] Verify Keychain/session storage, sign-out cleanup, guest migration, account switching and device revocation.
+- [x] Migrate iOS session credentials to device-only Keychain and run signed simulator unit tests (migration/restoration/sign-out/account-switch fixtures; exit 0).
+- [ ] Verify real-device Keychain/session storage, overlapping refreshes, sign-out cleanup, guest migration, account switching and device revocation.
 - [ ] Verify synchronization and conflict logic across platforms, local database migrations and offline recovery.
 - [ ] Verify capture/share/quick-save, URL schemes, deep links, shortcuts and attachment handling.
 - [ ] Verify remote AI quota error handling and on-device AI fallback.
@@ -298,7 +299,7 @@ Review status is not an access certification. Paths below are relative to `later
 | 2026-11-24 | Live Supabase migrations & DB isolation audit | Applied `20261124220000` and `20261124220500` remotely (`ltjisrgldssqskcylcbj`); verified `pg_proc`/`advisors` (0 new warnings) and all 45 RLS tables; drafted local-only `20261124224000` grant tightening + PGlite isolation/quota suite (236/236 web tests pass) | 96cfbee9, a3dcd997 |
 | 2026-11-24 | Native Android/iOS/macOS audits & fixes | Enforced `http`/`https` in Android links/previews (`1e92c5ba`); restored Bearer header in iOS `deleteAccount` + test (`c5262035`); disabled webpage JS & validated embeds in iOS WebViews (`8641d0a5`). `LaterBoxMac` builds cleanly; `laterbox-iosTests` 107/107 passed on `iPhone 18 Pro` | 1e92c5ba, c5262035, 8641d0a5 |
 
-| 2026-11-24 | iOS session Keychain migration | Local implementation and regression fixtures committed; simulator compilation succeeded, unsigned unit run exit 65, signed rerun pending | f986e73a |
+| 2026-11-24 | iOS session Keychain migration | Local implementation and regression fixtures committed; signed iPhone 18 Pro simulator unit-test run exit 0 after unsigned run exit 65 | f986e73a |
 
 ## Blockers and open decisions
 
@@ -307,4 +308,4 @@ Review status is not an access certification. Paths below are relative to `later
 - New local defense-in-depth migration `supabase/migrations/20261124224000_revoke_unused_client_grants_and_retired_rpc.sql` (`96cfbee9`) is verified in PGlite and awaits explicit user authorization before remote push. Authorized migrations `20261124220000` and `20261124220500` are already applied to the live database.
 - `laterbox-web` dev-inclusive `npm audit` retains 3 moderate build-time advisories (`glob`/`minimatch` in the `@opennextjs/cloudflare` chain where `--force` would install incompatible `0.3.0`); 0 critical and 0 high findings remain. `laterbox-extension` `npm audit` is 0 vulnerabilities.
 - `laterbox-web` ESLint (`npm run lint`) still fails on pre-existing lint errors in untouched UI/utility files (`94 errors, 94 warnings` baseline).
-- Tracked native follow-up: iOS Keychain migration implemented locally (`f986e73a`), but not verified. Unsigned simulator test run exited 65; existing billing-vault and new session tests failed, so verify signed simulator tests before release. Approval pending for exact signed `xcodebuild -quiet ... test` command (request `jmBl033pVwY2mJyx0j4nWvJ8`). Keychain write failures intentionally do not fall back to plaintext; users may need to sign in again. Verify real-device behavior and overlapping refreshes. Also remaining: live Cloudflare production smoke tests, multi-session quota concurrency tests, Supabase leaked-password protection settings, and end-to-end launch verification (Steps 6–9).
+- Tracked native follow-up: iOS Keychain migration (`f986e73a`) passed the signed simulator unit-test command (exit 0) after the unsigned run failed (exit 65). Keychain write failures intentionally do not fall back to plaintext; users may need to sign in again. Verify real-device behavior and overlapping refreshes. Also remaining: live Cloudflare production smoke tests, multi-session quota concurrency tests, Supabase leaked-password protection settings, and end-to-end launch verification (Steps 6–9).
