@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Security / iOS sessions]** Move access and refresh tokens into a device-only Keychain record, migrate legacy preferences, isolate account and endpoint credentials, and reject stale refresh completions after session changes.
+
 - **[Security / iOS WebViews]** Disable webpage JavaScript execution and untrusted navigations in HTML previews and restrict embedded web preview URLs to HTTP/HTTPS.
 
 - **[Fix / iOS Account Deletion]** Restore the `Bearer` authorization header on `/api/account/delete` requests in `LaterBoxAPIService`.

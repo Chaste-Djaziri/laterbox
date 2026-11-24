@@ -1892,6 +1892,56 @@ extension LaterAITests {
     }
 
     @Test
+    func legacySessionMigratesToKeychainAndSignOutRemovesIt() async throws {
+        let suite = "test_keychain_migration_\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let api = LaterBoxAPIService(testSession: makeNativeTestURLSession())
+        let endpoint = await api.supabaseUrl
+        defaults.set("migration@example.invalid", forKey: "lb_user_email")
+        defaults.set("migration-user", forKey: "lb_user_id")
+        defaults.set("legacy-access", forKey: "lb_auth_token")
+        defaults.set("legacy-refresh", forKey: "lb_refresh_token")
+        defaults.set(endpoint, forKey: SyncCoordinator.endpointDefaultsKey)
+        let first = SyncCoordinator(defaults: defaults, api: api)
+        defer { first.signOut() }
+        #expect(first.authToken == "legacy-access")
+        #expect(first.refreshToken == "legacy-refresh")
+        #expect(defaults.string(forKey: "lb_auth_token") == nil)
+        #expect(defaults.string(forKey: "lb_refresh_token") == nil)
+
+        let restored = SyncCoordinator(defaults: defaults, api: api)
+        #expect(restored.authToken == "legacy-access")
+        #expect(restored.refreshToken == "legacy-refresh")
+        restored.signOut()
+        let signedOut = SyncCoordinator(defaults: defaults, api: api)
+        #expect(signedOut.authToken == nil)
+        #expect(signedOut.refreshToken == nil)
+        #expect(!signedOut.isAuthenticated)
+    }
+
+    @Test
+    func switchingAccountsCannotReusePreviousRefreshToken() async throws {
+        let suite = "test_keychain_switch_\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let api = LaterBoxAPIService(testSession: makeNativeTestURLSession())
+        let coordinator = SyncCoordinator(defaults: defaults, api: api)
+        defer { coordinator.signOut() }
+        coordinator.setSession(email: "first@example.invalid", userId: "first", token: "access-first", refreshToken: "refresh-first")
+        coordinator.setSession(email: "second@example.invalid", userId: "second", token: "access-second")
+        #expect(coordinator.refreshToken == nil)
+        #expect(defaults.string(forKey: "lb_auth_token") == nil)
+        #expect(defaults.string(forKey: "lb_refresh_token") == nil)
+        let restored = SyncCoordinator(defaults: defaults, api: api)
+        #expect(restored.currentUserId == "second")
+        #expect(restored.authToken == "access-second")
+        #expect(restored.refreshToken == nil)
+        #expect(await restored.refreshAuthSession() == false)
+        restored.signOut()
+    }
+
+    @Test
     func sessionFallbackToLocalGuestMode() async throws {
         let testDefaults = try #require(UserDefaults(suiteName: "test_fallback_guest_\(UUID().uuidString)"))
         let coordinator = SyncCoordinator(defaults: testDefaults)

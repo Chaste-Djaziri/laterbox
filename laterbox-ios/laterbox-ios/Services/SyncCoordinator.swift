@@ -9,6 +9,7 @@ import SwiftUI
 import SwiftData
 import Combine
 import UserNotifications
+import Security
 
 public enum CloudSyncState: String {
     case synced = "Synced"
@@ -71,6 +72,75 @@ enum LocalAccountDataEraser {
             if FileManager.default.fileExists(atPath: path.path) {
                 try FileManager.default.removeItem(at: path)
             }
+        }
+    }
+}
+
+/// One device-only Keychain record holds both credentials, so token rotation
+/// cannot persist half a session. Account/endpoint binding prevents stale reuse.
+@MainActor
+private final class SessionCredentialVault {
+    struct Credentials: Codable {
+        let userID: String
+        let endpoint: String
+        let accessToken: String
+        let refreshToken: String?
+    }
+
+    private let account: String
+    static let namespaceKey = "lb_session_keychain_namespace"
+
+    init(defaults: UserDefaults) {
+        let namespace = defaults.string(forKey: Self.namespaceKey) ?? UUID().uuidString
+        account = namespace
+        defaults.set(namespace, forKey: Self.namespaceKey)
+    }
+
+    private var query: [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword,
+         kSecAttrService as String: "pro.micorp.laterbox.ios-session-v1",
+         kSecAttrAccount as String: account,
+         kSecAttrSynchronizable as String: false]
+    }
+
+    func retainNamespace(in defaults: UserDefaults) {
+        defaults.set(account, forKey: Self.namespaceKey)
+    }
+
+    func read() throws -> Credentials? {
+        var lookup = query
+        lookup[kSecReturnData as String] = true
+        lookup[kSecMatchLimit as String] = kSecMatchLimitOne
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(lookup as CFDictionary, &result)
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess, let data = result as? Data else {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+        }
+        return try JSONDecoder().decode(Credentials.self, from: data)
+    }
+
+    func write(_ credentials: Credentials) throws {
+        let data = try JSONEncoder().encode(credentials)
+        let changes: [String: Any] = [kSecValueData as String: data]
+        let status = SecItemUpdate(query as CFDictionary, changes as CFDictionary)
+        if status == errSecItemNotFound {
+            var insert = query
+            insert[kSecValueData as String] = data
+            insert[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            let added = SecItemAdd(insert as CFDictionary, nil)
+            guard added == errSecSuccess else {
+                throw NSError(domain: NSOSStatusErrorDomain, code: Int(added))
+            }
+        } else if status != errSecSuccess {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+        }
+    }
+
+    func clear() throws {
+        let status = SecItemDelete(query as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
         }
     }
 }
@@ -263,33 +333,62 @@ public final class SyncCoordinator: ObservableObject {
 
     private let defaults: UserDefaults
     private let api: LaterBoxAPIService
+    private let credentialVault: SessionCredentialVault
+    private var sessionGeneration = UUID()
 
     public init(defaults: UserDefaults = .standard, api: LaterBoxAPIService = .shared) {
         self.defaults = defaults
         self.api = api
 
+        self.credentialVault = SessionCredentialVault(defaults: defaults)
+
         let currentEndpoint = api.supabaseUrl
         let storedEndpoint = defaults.string(forKey: Self.endpointDefaultsKey)
-        let hasStoredSession = defaults.string(forKey: "lb_user_email") != nil || defaults.string(forKey: "lb_auth_token") != nil
+        let sessionEndpoint = storedEndpoint ?? LaterBoxAPIService.defaultSupabaseUrl
+        let email = defaults.string(forKey: "lb_user_email")
+        let userID = defaults.string(forKey: "lb_user_id")
+        let legacyAccess = defaults.string(forKey: "lb_auth_token")
+        let legacyRefresh = defaults.string(forKey: "lb_refresh_token")
 
-        if hasStoredSession {
-            let sessionEndpoint = storedEndpoint ?? LaterBoxAPIService.defaultSupabaseUrl
-            if sessionEndpoint != currentEndpoint {
-                // Invalidate session that was created against a different Supabase endpoint
-                defaults.removeObject(forKey: "lb_user_email")
-                defaults.removeObject(forKey: "lb_user_id")
-                defaults.removeObject(forKey: "lb_auth_token")
-                defaults.removeObject(forKey: "lb_refresh_token")
-                defaults.removeObject(forKey: Self.endpointDefaultsKey)
-            } else if storedEndpoint == nil {
-                defaults.set(currentEndpoint, forKey: Self.endpointDefaultsKey)
+        // Never leave bearer credentials in preferences, including on migration
+        // failure. A failed secure write requires a fresh sign-in on next launch.
+        defaults.removeObject(forKey: "lb_auth_token")
+        defaults.removeObject(forKey: "lb_refresh_token")
+        if let email, !email.isEmpty, let userID, !userID.isEmpty,
+           sessionEndpoint == currentEndpoint {
+            do {
+                var stored = try credentialVault.read()
+                if stored == nil, let legacyAccess, !legacyAccess.isEmpty {
+                    let migrated = SessionCredentialVault.Credentials(
+                        userID: userID, endpoint: currentEndpoint,
+                        accessToken: legacyAccess, refreshToken: legacyRefresh
+                    )
+                    try credentialVault.write(migrated)
+                    stored = migrated
+                }
+                if let stored, stored.userID == userID, stored.endpoint == currentEndpoint,
+                   !stored.accessToken.isEmpty {
+                    self.currentUserEmail = email
+                    self.currentUserId = userID
+                    self.authToken = stored.accessToken
+                    self.refreshToken = stored.refreshToken
+                    defaults.set(currentEndpoint, forKey: Self.endpointDefaultsKey)
+                } else {
+                    try? credentialVault.clear()
+                    defaults.removeObject(forKey: "lb_user_email")
+                    defaults.removeObject(forKey: "lb_user_id")
+                    defaults.removeObject(forKey: Self.endpointDefaultsKey)
+                }
+            } catch {
+                // Keychain can be unavailable before first device unlock.
+                // Do not restore a session from plaintext or partial state.
             }
+        } else {
+            try? credentialVault.clear()
+            defaults.removeObject(forKey: "lb_user_email")
+            defaults.removeObject(forKey: "lb_user_id")
+            defaults.removeObject(forKey: Self.endpointDefaultsKey)
         }
-
-        self.currentUserEmail = defaults.string(forKey: "lb_user_email")
-        self.currentUserId = defaults.string(forKey: "lb_user_id")
-        self.authToken = defaults.string(forKey: "lb_auth_token")
-        self.refreshToken = defaults.string(forKey: "lb_refresh_token")
         self.isGuestMode = defaults.bool(forKey: "lb_guest_mode")
         self.syncState = (currentUserEmail != nil && !(currentUserEmail?.isEmpty ?? true)) ? .synced : .offline
 
@@ -304,7 +403,7 @@ public final class SyncCoordinator: ObservableObject {
     public func validateSessionEndpoint() -> Bool {
         let currentEndpoint = api.supabaseUrl
         let storedEndpoint = defaults.string(forKey: Self.endpointDefaultsKey)
-        let hasStoredSession = currentUserEmail != nil || authToken != nil || defaults.string(forKey: "lb_user_email") != nil || defaults.string(forKey: "lb_auth_token") != nil
+        let hasStoredSession = currentUserEmail != nil || authToken != nil || defaults.string(forKey: "lb_user_email") != nil
 
         guard hasStoredSession else { return true }
 
@@ -325,28 +424,45 @@ public final class SyncCoordinator: ObservableObject {
     }
 
     public func setSession(email: String, userId: String, token: String, refreshToken: String? = nil) {
-        if currentUserId != userId { billingEntitlement = nil; accountPro = false }
+        let sameAccount = currentUserId == userId
+        if !sameAccount { billingEntitlement = nil; accountPro = false }
+        let nextRefresh = refreshToken.flatMap { $0.isEmpty ? nil : $0 } ?? (sameAccount ? self.refreshToken : nil)
+        sessionGeneration = UUID()
         self.currentUserEmail = email
         self.currentUserId = userId
         self.authToken = token
-        if let refreshToken, !refreshToken.isEmpty {
-            self.refreshToken = refreshToken
-            defaults.set(refreshToken, forKey: "lb_refresh_token")
-        }
+        self.refreshToken = nextRefresh
         self.sessionExpired = false
         self.isGuestMode = false
         self.syncState = .synced
-        defaults.set(email, forKey: "lb_user_email")
-        defaults.set(userId, forKey: "lb_user_id")
-        defaults.set(token, forKey: "lb_auth_token")
         defaults.set(false, forKey: "lb_guest_mode")
-        defaults.set(api.supabaseUrl, forKey: Self.endpointDefaultsKey)
+        persistSession(email: email, userID: userId, access: token, refresh: nextRefresh)
         Task {
             await StoreKitManager.shared.updatePurchasedProducts()
             await refreshEntitlement()
             await restoreAccountAccent()
         }
         LBHaptic.success()
+    }
+
+    private func persistSession(email: String, userID: String, access: String, refresh: String?) {
+        defaults.removeObject(forKey: "lb_auth_token")
+        defaults.removeObject(forKey: "lb_refresh_token")
+        do {
+            try credentialVault.write(.init(userID: userID, endpoint: api.supabaseUrl,
+                                            accessToken: access, refreshToken: refresh))
+            credentialVault.retainNamespace(in: defaults)
+            defaults.set(email, forKey: "lb_user_email")
+            defaults.set(userID, forKey: "lb_user_id")
+            defaults.set(api.supabaseUrl, forKey: Self.endpointDefaultsKey)
+        } catch {
+            // Keep the current in-memory session usable, but never persist a
+            // stale or plaintext credential. Reauthentication may be needed.
+            try? credentialVault.clear()
+            defaults.removeObject(forKey: "lb_user_email")
+            defaults.removeObject(forKey: "lb_user_id")
+            defaults.removeObject(forKey: Self.endpointDefaultsKey)
+        }
     }
 
     /// Account metadata is the cross-platform source of truth. A failed upload
@@ -465,6 +581,7 @@ public final class SyncCoordinator: ObservableObject {
         // Purge app-owned purchase-linkage Keychain data before credentials.
         // Apple's StoreKit entitlement remains available independently.
         try StoreKitManager.shared.resetAccountConnection()
+        try credentialVault.clear()
 
         // Only clear our own persistent preference domains. Enumerating an
         // App Group's dictionaryRepresentation also reads global/AnyUser
@@ -497,6 +614,8 @@ public final class SyncCoordinator: ObservableObject {
     }
 
     public func signOut() {
+        sessionGeneration = UUID()
+        try? credentialVault.clear()
         billingEntitlement = nil
         billingError = nil
         accountPro = false
@@ -530,19 +649,21 @@ public final class SyncCoordinator: ObservableObject {
 
     @discardableResult
     public func refreshAuthSession() async -> Bool {
-        guard let rToken = refreshToken ?? defaults.string(forKey: "lb_refresh_token"), !rToken.isEmpty else {
-            return false
-        }
+        guard let rToken = refreshToken, !rToken.isEmpty,
+              let account = currentUserId, let email = currentUserEmail else { return false }
+        let generation = sessionGeneration
+        let endpoint = api.supabaseUrl
         do {
             let (newAccess, newRefresh, uid) = try await api.refreshSession(refreshToken: rToken)
+            // A suspended request may finish after sign-out, account switch,
+            // or a newer token rotation. Never resurrect the old session.
+            guard generation == sessionGeneration, currentUserId == account,
+                  refreshToken == rToken, uid == account, api.supabaseUrl == endpoint else { return false }
             self.authToken = newAccess
             self.refreshToken = newRefresh
-            self.currentUserId = uid
             self.sessionExpired = false
-            defaults.set(newAccess, forKey: "lb_auth_token")
-            defaults.set(newRefresh, forKey: "lb_refresh_token")
-            defaults.set(uid, forKey: "lb_user_id")
-            defaults.set(api.supabaseUrl, forKey: Self.endpointDefaultsKey)
+            sessionGeneration = UUID()
+            persistSession(email: email, userID: account, access: newAccess, refresh: newRefresh)
             return true
         } catch {
             return false
