@@ -4,6 +4,9 @@ import { processPaddleWebhook } from '@/lib/billing/process-webhook';
 
 export const dynamic = 'force-dynamic';
 
+class WebhookAuthError extends Error {}
+class WebhookConfigError extends Error {}
+
 function parseSignature(header: string) {
   const values = header.split(';').map((part) => part.split('='));
   return {
@@ -38,36 +41,58 @@ async function verify(rawBody: string, signatureHeader: string) {
     ? process.env.PADDLE_NOTIFICATION_WEBHOOK_SECRET_PROD ||
       process.env.PADDLE_NOTIFICATION_WEBHOOK_SECRET
     : process.env.PADDLE_NOTIFICATION_WEBHOOK_SECRET;
-  if (!secret) throw new Error('Paddle webhook secret is not configured.');
+  if (!secret) throw new WebhookConfigError('Paddle webhook secret is not configured.');
   const { timestamp, signatures } = parseSignature(signatureHeader);
   const timestampSeconds = Number(timestamp);
   if (!timestamp || !Number.isFinite(timestampSeconds) || signatures.length === 0) {
-    throw new Error('Malformed Paddle signature.');
+    throw new WebhookAuthError('Malformed Paddle signature.');
   }
   if (Math.abs(Date.now() / 1000 - timestampSeconds) > 300) {
-    throw new Error('Expired Paddle signature.');
+    throw new WebhookAuthError('Expired Paddle signature.');
   }
   const expected = await sign(secret, `${timestamp}:${rawBody}`);
   if (!signatures.some((candidate) => constantTimeEqual(candidate, expected))) {
-    throw new Error('Invalid Paddle signature.');
+    throw new WebhookAuthError('Invalid Paddle signature.');
   }
 }
 
 export async function POST(request: Request) {
   let rawBody: string;
   try { rawBody = await readBoundedText(request, 1024 * 1024); }
-  catch (error) { return NextResponse.json({ error: 'Invalid webhook body.' }, { status: error instanceof RequestBodyError ? error.status : 400 }); }
+  catch (error) { return NextResponse.json({ error: 'Invalid webhook body.' }, { status: error instanceof RequestBodyError ? error.status : 400, headers: { 'Cache-Control': 'no-store' } }); }
   const signature = request.headers.get('paddle-signature') ?? '';
   if (!rawBody || !signature) {
-    return NextResponse.json({ error: 'Missing signature or body.' }, { status: 400 });
+    return NextResponse.json({ error: 'Missing signature or body.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
   }
 
   try {
     await verify(rawBody, signature);
-    await processPaddleWebhook(JSON.parse(rawBody));
-    return NextResponse.json({ received: true });
+  } catch (error) {
+    if (error instanceof WebhookConfigError) {
+      return NextResponse.json({ error: 'Webhook not configured.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    }
+    if (error instanceof WebhookAuthError) {
+      return NextResponse.json({ error: 'Invalid Paddle webhook signature.' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
+    }
+    console.error('[billing] Paddle webhook verification failed', error);
+    return NextResponse.json({ error: 'Webhook verification failed.' }, { status: 500, headers: { 'Cache-Control': 'no-store' } });
+  }
+
+  let parsed: Parameters<typeof processPaddleWebhook>[0];
+  try {
+    parsed = JSON.parse(rawBody);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return NextResponse.json({ error: 'Invalid webhook payload.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
+    }
+  } catch {
+    return NextResponse.json({ error: 'Invalid webhook JSON.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
+  }
+
+  try {
+    await processPaddleWebhook(parsed);
+    return NextResponse.json({ received: true }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     console.error('[billing] Paddle webhook failed', error);
-    return NextResponse.json({ error: 'Webhook processing failed.' }, { status: 500 });
+    return NextResponse.json({ error: 'Webhook processing failed.' }, { status: 500, headers: { 'Cache-Control': 'no-store' } });
   }
 }
