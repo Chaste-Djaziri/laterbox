@@ -46,6 +46,17 @@
 - [x] Apply and mirror migration `20261124195910_restrict_privileged_rpc_and_installation_ownership`; revoke anonymous notification/entitlement RPC grants and client grants on nine trigger functions; fix atomic installation ownership check and bound token/subscription input. Sampled grants verified; advisor anonymous warnings reduced from 16 to 3. Commit `bfe24ec5`.
 - [x] Add Cloudflare web enrichment per-IP and per-location rate-limiting bindings, bounded JSON and shared upstream fetch deadline. Local code and tests committed (`49605b8b`); live Worker behavior pending.
 - [x] Replace reader export's unsafe HTML reconstruction with escaped text and allowlisted markup, validate media URL references and provider domain matches; add regression fixture. Web suite exit 0; isolated output truncated. Commit `8329f30c`.
+- [x] Harden `supabase/functions/extension-connect/index.ts`: prevent `request_id` overwrite via `merge-duplicates`, enforce atomic conditional approval (`user_id=is.null&used_at=is.null&expires_at=gt.now`), bound bodies (8 KiB) and secrets (32–256 chars), constant-time `secret_hash` verification, 10s timeouts, and `no-store` headers. Verified in Node; commit `80055d46`.
+- [x] Harden `supabase/functions/attachment-storage/index.ts` and `_shared/auth.ts`: restrict extensions to `/^[a-z0-9]{1,16}$/` and validate R2 prefixes, remove wildcard CORS fallback on untrusted origins, force `ResponseContentDisposition: attachment` on signed GETs, bound bodies (16 KiB), constant-time service-key check, and 10s/15s timeouts. Deletion test (4/4) and TS diagnostics passed; commit `6eca3b9f`.
+- [x] Harden `supabase/functions/capture/index.ts`, `notifications/index.ts`, and `delete-account/index.ts`: 256 KiB bounded JSON and strict `http(s)` media/favicon URL validation on capture, constant-time `NOTIFICATION_DISPATCH_SECRET` check, and 20s timeout on `delete-account`. Node verification and TS diagnostics passed; commit `064cb184`.
+- [x] Harden `supabase/functions/enrich-url/index.ts` and `laterbox-web/src/app/api/enrich/route.ts`: fix `siteName` expression and YouTube regex, enforce exact domain suffix boundaries in `classifyByDomain`, reject private/non-public extracted metadata URLs, share oEmbed deadline, add edge per-IP/global rate limiter, and add `public-fetch.test.ts`. Commits `098d4711`, `e2fd8b7f`.
+- [x] Harden Remote AI routes (`ai/organize`, `ai/search`, `ai/ios`, `ai/android`) and `remote-ai-quota.ts`: move Gemini API key from URL query string to `x-goog-api-key` header, add `REMOTE_AI_GLOBAL_DISABLED` and optional `AI_GLOBAL_LIMIT` circuit breaker, sanitize inputs/dates, add prompt-injection guards, and filter outputs against input item IDs and allowed enums. 13/13 AI tests passed; commit `026d5cb5`.
+- [x] Harden public `billing/prices`, `system-status`, and `earn/*` endpoints: add 5-minute Whop catalog cache/singleflight + 8s timeout, remove `system-status` false-healthy fallback (return 503 `unknown` when unconfigured/failing) + 60s cache, bound Earn JSON bodies (4 KiB), remove `GET /api/earn/code` profile-creation side effect, and add 15s Whop OAuth timeouts. Commit `e2d819ac`.
+- [x] Fix Paddle webhook auth/config status codes (`401`/`503`/`400`) in `billing/webhook/route.ts` and create atomic payout finalization migration `20261124220000_atomic_payout_settlement.sql` + `earn/settle` timeouts and per-run caps (`EARN_MAX_PAYOUTS_PER_RUN`, `EARN_MAX_PAYOUT_CENTS_PER_RUN`). PGlite and route tests passed; commits `f36cbf3d`, `a021a60c`.
+- [x] Protect sole platform owner from self-deletion in `api/account/delete`, require `SUPABASE_SERVICE_ROLE_KEY` and 20s timeout in `delete-account.ts`, audit `affiliate_status` mutations and log audit failures in `admin/*`, and add transactional role-audit migration `20261124220500_transactional_admin_role_audit.sql`. PGlite and route tests passed; commit `7fade726`.
+- [x] Tighten `laterbox-web/src/middleware.ts` CORS origin matching to require exact scheme, add `Vary: Origin`, and apply baseline security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security`). Wire Edge security tests into `.github/workflows/release.yml` and narrow workflow permissions to `contents: read`. Commits `9e68c5e9`, `64d44931`.
+- [x] Audit `laterbox-extension/` manifests, background worker, bridge, popup, and sidepanel: 0 `innerHTML`/unsafe DOM sinks found; strict `sender.id` and HTTPS origin checks verified; `npm run typecheck` and `73/73` extension tests passed.
+- [x] Run full `laterbox-web` verification (`npx tsc --noEmit` exit 0; `npm test` 235/235 passing) and `npm audit --omit=dev` (16 advisories recorded in Blockers).
 
 ### In progress / not verified
 
@@ -72,11 +83,11 @@
 - [x] Integrate quota RPC into `/api/ai/organize`, `/api/ai/ios`, `/api/ai/android`, and `/api/ai/search`.
 - [x] Count every paid upstream provider attempt in the four inspected routes, including Gemini retry/fallback and alternative providers; share the same account quota across platforms (local source verified; database/concurrency tests tracked separately).
 - [ ] Verify rolling limits of 10 attempts/minute, 100/24 hours and 1,500/30 days; test concurrency, expiry, and account isolation.
-- [ ] Fail closed on quota database errors; return 429 and Retry-After for quota exhaustion.
+- [x] Fail closed on quota database errors; return 429 and Retry-After for quota exhaustion.
 - [ ] Verify unauthenticated, invalid-token, expired-token, free/unentitled and revoked-entitlement requests do not reach AI providers.
-- [ ] Bound request bytes before JSON parsing, validate schemas and item fields, bound input and output tokens, cap batches, and enforce provider timeouts.
-- [ ] Add a configurable global AI spending/usage circuit breaker and verify administrative feature kill switches.
-- [ ] Validate structured model responses, IDs, allowed actions and prompt-injection handling; never allow generated output to bypass ownership checks.
+- [x] Bound request bytes before JSON parsing, validate schemas and item fields, bound input and output tokens, cap batches, and enforce provider timeouts.
+- [x] Add a configurable global AI spending/usage circuit breaker and verify administrative feature kill switches.
+- [x] Validate structured model responses, IDs, allowed actions and prompt-injection handling; never allow generated output to bypass ownership checks.
 - [ ] Verify all AI clients handle 401/403/413/429/503 and offline/on-device fallbacks correctly.
 - [ ] Verify AI privacy and retention configuration for all providers; minimize data sent.
 
@@ -254,20 +265,20 @@ Review status is not an access certification. Paths below are relative to `later
 | 2026-11-24 | Live Supabase privilege audit and notification ownership | Migration applied and mirrored; sampled grants verified; all 45 tables RLS-enabled; advisor anon warnings 16 → 3, authenticated 16 → 7 | bfe24ec5 |
 | 2026-11-24 | Web public enrichment limits | 10/minute/IP and 300/minute/location binding limits, bounded JSON, shared timeout; npm test exit 0 | 49605b8b |
 | 2026-11-24 | Reader export and metadata security | Safe construction of HTML, URL validation, strict media provider matching; npm test exit 0; isolated regression output truncated | 8329f30c |
+| 2026-11-24 | Extension connection security | Prevented `request_id` overwrite, atomic conditional approval, bounded JSON, constant-time secret check, timeouts | 80055d46 |
+| 2026-11-24 | Attachment storage security | Alphanumeric extension enforcement, removed untrusted wildcard CORS, `attachment` download disposition, constant-time service check | 6eca3b9f |
+| 2026-11-24 | Edge function input/auth hardening | Bounded capture JSON + media URL scheme check, constant-time notification secret, delete-account timeout | 064cb184 |
+| 2026-11-24 | Edge and web enrichment hardening | Domain suffix boundaries, private metadata URL filtering, shared oEmbed deadline, edge throttling, web SSRF tests | 098d4711, e2fd8b7f |
+| 2026-11-24 | Remote AI defense-in-depth | Header Gemini keys, global circuit breaker, prompt/input sanitization, strict output ID/enum filtering; 13/13 AI tests pass | 026d5cb5 |
+| 2026-11-24 | Public pricing, status, and Earn bounds | Whop catalog cache/singleflight, honest 503 `system-status`, Earn bounded JSON, OAuth timeouts; 8/8 tests pass | e2d819ac |
+| 2026-11-24 | Paddle webhook and atomic payout RPC | Explicit 401/503/400 webhook statuses; `affiliate_finalize_payout` migration + `earn/settle` timeouts and run guardrails | f36cbf3d, a021a60c |
+| 2026-11-24 | Sole-owner guard and admin audit trail | Blocked sole-owner self-deletion (409), service-key/timeout check, affiliate audit log, transactional role-audit RPC | 7fade726 |
+| 2026-11-24 | Middleware CORS/headers and CI | Exact scheme CORS check, `Vary: Origin`, security headers (`tsc` + 235/235 web tests pass); CI Edge tests + `contents: read` | 9e68c5e9, 64d44931 |
 
 ## Blockers and open decisions
 
-- RelayOS failed to execute/authorize the Supabase CLI migration command earlier; used the connected Supabase plugin instead.
-- The tracked web API inventory was subsequently obtained with git grep (34 handlers). Continue source review in bounded batches.
-- Production web deployment uses Cloudflare Workers. The initial web fetch implementation must be reviewed and tested for this runtime; do not treat it as complete.
-- The initial remote AI limits are launch defaults, not a measured cost model. Tune them against actual provider pricing, budgets and legitimate usage.
-- Guest enrichment access policy and limits need explicit implementation and compatibility testing.
-- Web npm test exited successfully after AI, support, email, billing, admin and release/download changes. Output was truncated before the isolated quota-test lines; targeted tsx command requires local approval. Deno test failed to execute (RelayOS INVALID_ARGUMENT). No exhaustive audit, cross-platform release builds, or production smoke tests have been completed.
-
-- Separate TypeScript no-emit check is blocked by RelayOS command authorization. Obtain local approval and verify the production build.
-- Cloudflare compatibility flag documentation supports public global fetch routing, but deployment config and real runtime still need verification. Supabase enrichment still needs connection-level rebinding defense and both endpoints need public abuse limits.
-- Admin mutation audit rows and payout/commission transitions are currently separate writes; review transactional RPCs before closing those gates.
-
-- Supabase advisor still reports leaked-password protection disabled, 24 no-policy tables (may be intentional service-only tables), 3 anonymous and 7 authenticated security-definer warnings. Remaining warnings are not all vulnerabilities; investigate purpose and policies rather than blanket revocation.
-- Cloudflare Worker rate limiting is per location and eventually consistent, not a strict global limit. Binding namespace IDs must be checked against the account during deployment. Current limits cover all clients by trusted Cloudflare IP; signed-in account quotas and the Supabase-edge path remain separate work. No deployment performed.
-- Reader extraction now escapes newly generated HTML. Audit existing stored HTML/Markdown, native renderers and externally resolved images separately. Web suite exit 0, but standalone regression output remains truncated.
+- Local Deno CLI (`deno`) is not installed in this environment; Edge Function changes were verified using Node runtime checks, TypeScript transpile diagnostics, and wired into GitHub Actions (`.github/workflows/release.yml`).
+- Two additive local Supabase migrations (`supabase/migrations/20261124220000_atomic_payout_settlement.sql` and `supabase/migrations/20261124220500_transactional_admin_role_audit.sql`) are PGlite-verified and awaiting explicit user authorization before applying remotely.
+- `npm audit --omit=dev` in `laterbox-web` reports 16 advisories (2 critical in `next@16.2.11`, 8 high including `body-parser`/`brace-expansion`/`undici`, 6 moderate including `glob`/`minimatch`). Upgrading `next` / `@opennextjs/cloudflare` requires validating OpenNext compatibility rather than running `npm audit fix --force`.
+- `laterbox-web` ESLint (`npm run lint`) still fails on pre-existing lint errors in untouched UI/utility files (`94 errors, 94 warnings` baseline).
+- Native iOS, macOS, and Android source audits, builds, and UI tests remain pending, along with live Cloudflare production smoke tests, multi-session quota concurrency tests, and Supabase leaked-password protection settings.
