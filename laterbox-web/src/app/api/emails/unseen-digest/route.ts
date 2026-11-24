@@ -1,8 +1,5 @@
-import { NextResponse } from 'next/server';
-import { getBillingAdminClient, getRequestUser } from '@/lib/billing/server';
-import { filterUnseenInboxItems, sendUnseenInboxDigestEmail } from '@/lib/email/resend';
-import { renderUnseenDigestHtml, renderUnseenDigestText } from '@/lib/email/unseen-digest-template';
-import { UnseenDigestItem } from '@/lib/email/types';
+import { renderUnseenDigestHtml } from '@/lib/email/unseen-digest-template';
+import type { UnseenDigestItem } from '@/lib/email/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,168 +46,35 @@ const SAMPLE_ITEMS: UnseenDigestItem[] = [
   },
 ];
 
-export async function GET(request: Request) {
-  try {
-    const user = await getRequestUser(request);
-    let items: UnseenDigestItem[] = [];
 
-    if (user) {
-      const admin = getBillingAdminClient();
-      const { data } = await admin
-        .from('items')
-        .select('id, title, url, text_content, type, status, seen, created_at, return_at, metadata:item_metadata(*), note:item_notes(*)')
-        .eq('user_id', user.id)
-        .eq('status', 'inbox')
-        .or('seen.is.null,seen.eq.false')
-        .order('created_at', { ascending: true })
-        .limit(20);
-
-      if (data && data.length > 0) {
-        items = filterUnseenInboxItems(data as unknown as UnseenDigestItem[], { minAgeDays: 0 });
-      }
-    }
-
-    if (items.length === 0) {
-      items = SAMPLE_ITEMS;
-    }
-
-    const html = renderUnseenDigestHtml({
-      to: user?.email || 'demo@laterbox.dev',
-      recipientName: user?.user_metadata?.full_name || (user?.email ? user.email.split('@')[0] : 'there'),
-      items,
-      totalUnseenCount: items.length,
-    });
-
-    return new Response(html, {
-      headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': 'no-store',
-      },
-    });
-  } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Failed to generate preview' },
-      { status: 500 }
-    );
-  }
+// This legacy route is a public demonstration only. Production reminder delivery
+// is owned by the server-side Supabase notification dispatcher, which selects
+// verified recipients, observes preferences and deduplicates batches.
+export async function GET() {
+  const html = renderUnseenDigestHtml({
+    to: 'demo@laterbox.dev',
+    recipientName: 'there',
+    items: SAMPLE_ITEMS,
+    totalUnseenCount: SAMPLE_ITEMS.length,
+    appBaseUrl: 'https://app.laterbox.dev',
+    customScheme: 'laterbox://',
+  });
+  return new Response(html, {
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+      'Content-Security-Policy': "default-src 'none'; img-src https:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; sandbox",
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+    },
+  });
 }
 
-interface DigestRequestBody {
-  to?: string;
-  items?: UnseenDigestItem[];
-  minAgeDays?: number;
-  preview?: boolean;
-  recipientName?: string;
-  totalUnseenCount?: number;
-  subject?: string;
-  appBaseUrl?: string;
-  customScheme?: string;
-  apiKey?: string;
-}
-
-export async function POST(request: Request) {
-  try {
-    const body = ((await request.json().catch(() => ({}))) || {}) as DigestRequestBody;
-    const user = await getRequestUser(request);
-
-    // If not in preview mode, sending is restricted strictly to verified Pro subscribers
-    if (!body.preview) {
-      if (!user) {
-        return NextResponse.json(
-          { error: 'Authentication required. Please sign in to send email digests.' },
-          { status: 401 }
-        );
-      }
-
-      const admin = getBillingAdminClient();
-      const { data: pro, error: proError } = await admin.rpc('has_pro_entitlement', {
-        target_user_id: user.id,
-      });
-
-      if (proError || pro !== true) {
-        return NextResponse.json(
-          { error: 'Email digest notifications require an active LaterBox Pro subscription.' },
-          { status: 403 }
-        );
-      }
-    }
-
-    const to = body.to || user?.email;
-    if (!to) {
-      return NextResponse.json(
-        { error: 'Recipient email address ("to") is required.' },
-        { status: 400 }
-      );
-    }
-
-    let items: UnseenDigestItem[] = body.items || [];
-
-    if (items.length === 0 && user) {
-      const admin = getBillingAdminClient();
-      const { data, error } = await admin
-        .from('items')
-        .select('id, title, url, text_content, type, status, seen, created_at, return_at, metadata:item_metadata(*), note:item_notes(*)')
-        .eq('user_id', user.id)
-        .eq('status', 'inbox')
-        .or('seen.is.null,seen.eq.false')
-        .order('created_at', { ascending: true })
-        .limit(50);
-
-      if (error) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
-      }
-
-      const minDays = typeof body.minAgeDays === 'number' ? body.minAgeDays : 3;
-      items = filterUnseenInboxItems((data || []) as unknown as UnseenDigestItem[], { minAgeDays: minDays });
-    }
-
-    if (items.length === 0 && body.preview) {
-      items = SAMPLE_ITEMS;
-    }
-
-    if (items.length === 0) {
-      return NextResponse.json(
-        { error: 'No unseen items found waiting in the inbox.' },
-        { status: 404 }
-      );
-    }
-
-    const options = {
-      to,
-      recipientName: body.recipientName || user?.user_metadata?.full_name || (to.includes('@') ? to.split('@')[0] : undefined),
-      items,
-      totalUnseenCount: body.totalUnseenCount || items.length,
-      subject: body.subject,
-      appBaseUrl: body.appBaseUrl,
-      customScheme: body.customScheme,
-    };
-
-    if (body.preview) {
-      return NextResponse.json({
-        preview: true,
-        subject: options.subject || `${items.length} unseen items waiting in your LaterBox inbox`,
-        html: renderUnseenDigestHtml(options),
-        text: renderUnseenDigestText(options),
-      });
-    }
-
-    const result = await sendUnseenInboxDigestEmail({
-      ...options,
-      apiKey: body.apiKey,
-    });
-
-    if (!result.success) {
-      return NextResponse.json({ error: result.error }, { status: 502 });
-    }
-
-    return NextResponse.json(
-      { success: true, id: result.id, itemsSent: items.length },
-      { status: 200 }
-    );
-  } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Internal error processing digest request' },
-      { status: 500 }
-    );
-  }
+// Never accept client-provided recipients, templates, URLs or provider keys.
+// Keep an explicit response for previously installed clients.
+export async function POST(_request: Request) {
+  return Response.json({ error: 'Email delivery is managed by the scheduled notification service.' }, {
+    status: 405,
+    headers: { Allow: 'GET', 'Cache-Control': 'no-store' },
+  });
 }

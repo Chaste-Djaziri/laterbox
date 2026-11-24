@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Security / Email reminders]** Remove legacy client-triggered email sending; only the scheduled notification dispatcher may deliver inbox digests. Keep a static, sandboxed preview.
+
 - **[Security / Support tickets]** Restrict account-owned ticket retrieval to the verified owner, while preserving guest ticket lookup; bound ticket ID queries.
 
 - **[Security / API hardening]** Restrict server-side URL enrichment to public destinations, validate redirects, and bound fetch resources; require verified accounts for remote AI and enforce shared server-side usage limits.
