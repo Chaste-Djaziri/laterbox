@@ -1,3 +1,4 @@
+import { readBoundedJson, RequestBodyError } from '@/lib/security/bounded-json';
 import { NextResponse } from 'next/server';
 import { getBillingAdminClient, getRequestUser } from '@/lib/billing/server';
 
@@ -15,7 +16,7 @@ async function googleToken() {
   const now = Math.floor(Date.now() / 1000);
   const payload = encodeJSON({ alg: 'RS256', typ: 'JWT' }) + '.' + encodeJSON({ iss: config.client_email, scope: 'https://www.googleapis.com/auth/androidpublisher', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 600 });
   const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(payload));
-  const response = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: payload + '.' + encode(new Uint8Array(signature)) }) });
+  const response = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', signal: AbortSignal.timeout(15000), body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: payload + '.' + encode(new Uint8Array(signature)) }) });
   if (!response.ok) throw new Error('Unable to authorize purchase verification');
   return (await response.json() as { access_token: string }).access_token;
 }
@@ -24,11 +25,11 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
   if (!process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON) return NextResponse.json({ error: 'Google Play verification is not configured.' }, { status: 503 });
   try {
-    const body = await request.json() as { purchaseToken?: string; productId?: string };
-    if (!body.purchaseToken || body.purchaseToken.length > 4096 || !body.productId || !products.has(body.productId)) return NextResponse.json({ error: 'Invalid purchase.' }, { status: 400 });
+    const body = await readBoundedJson(request, 16_384) as { purchaseToken?: string; productId?: string };
+    if (typeof body.purchaseToken !== 'string' || !body.purchaseToken || body.purchaseToken.length > 4096 || typeof body.productId !== 'string' || !products.has(body.productId)) return NextResponse.json({ error: 'Invalid purchase.' }, { status: 400 });
     const token = await googleToken();
     const headers = { Authorization: 'Bearer ' + token };
-    const response = await fetch(`https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${packageName}/purchases/subscriptionsv2/tokens/${encodeURIComponent(body.purchaseToken)}`, { headers });
+    const response = await fetch(`https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${packageName}/purchases/subscriptionsv2/tokens/${encodeURIComponent(body.purchaseToken)}`, { headers, signal: AbortSignal.timeout(15000) });
     if (!response.ok) throw new Error('Unable to verify the purchase');
     const purchase = await response.json() as { subscriptionState?: string; acknowledgementState?: string; externalAccountIdentifiers?: { obfuscatedExternalAccountId?: string }; lineItems?: { productId?: string; expiryTime?: string }[] };
     if (purchase.externalAccountIdentifiers?.obfuscatedExternalAccountId !== user.id) return NextResponse.json({ error: 'Purchase belongs to another account.' }, { status: 403 });
@@ -46,11 +47,12 @@ export async function POST(request: Request) {
     const { error } = await admin.from('billing_entitlement_grants').upsert({ user_id: user.id, tier: 'pro', reason, starts_at: new Date().toISOString(), expires_at: expiry }, { onConflict: 'user_id,reason' });
     if (error) throw error;
     if (purchase.acknowledgementState !== 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED') {
-      const ack = await fetch(`https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${packageName}/purchases/subscriptions/${encodeURIComponent(body.productId)}/tokens/${encodeURIComponent(body.purchaseToken)}:acknowledge`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: '{}' });
+      const ack = await fetch(`https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${packageName}/purchases/subscriptions/${encodeURIComponent(body.productId)}/tokens/${encodeURIComponent(body.purchaseToken)}:acknowledge`, { method: 'POST', signal: AbortSignal.timeout(15000), headers: { ...headers, 'Content-Type': 'application/json' }, body: '{}' });
       if (!ack.ok) throw new Error('Purchase acknowledgement failed');
     }
     return NextResponse.json({ verified: true }, { headers: { 'Cache-Control': 'no-store' } });
-  } catch {
+  } catch (error) {
+    if (error instanceof RequestBodyError) return NextResponse.json({ error: error.message }, { status: error.status });
     return NextResponse.json({ error: 'Unable to verify the Google Play purchase. Retry restore.' }, { status: 422 });
   }
 }

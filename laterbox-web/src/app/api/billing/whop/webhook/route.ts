@@ -1,3 +1,4 @@
+import { readBoundedText, RequestBodyError } from '@/lib/security/bounded-json';
 import { unwrapWebhook } from '@whop/sdk/helpers';
 import { NextResponse } from 'next/server';
 import { processWhopWebhook, type WhopWebhook } from '@/lib/billing/process-whop';
@@ -6,7 +7,9 @@ export const dynamic = 'force-dynamic';
 export async function POST(request: Request) {
   const secret = process.env.WHOP_WEBHOOK_SECRET;
   if (!secret) return NextResponse.json({ error: 'Webhook not configured.' }, { status: 503 });
-  const raw = await request.text();
+  let raw: string;
+  try { raw = await readBoundedText(request, 1024 * 1024); }
+  catch (error) { return NextResponse.json({ error: 'Invalid webhook body.' }, { status: error instanceof RequestBodyError ? error.status : 400 }); }
   if (!raw || raw.length > 1024 * 1024) return NextResponse.json({ error: 'Invalid webhook body.' }, { status: 400 });
 
   let event: WhopWebhook;

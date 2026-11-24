@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Security / Billing APIs]** Bound signed webhook payloads and purchase verification, checkout and portal requests before parsing; preserve signed UTF-8 bodies and apply Google provider request timeouts.
+
 - **[Security / Email reminders]** Remove legacy client-triggered email sending; only the scheduled notification dispatcher may deliver inbox digests. Keep a static, sandboxed preview.
 
 - **[Security / Support tickets]** Restrict account-owned ticket retrieval to the verified owner, while preserving guest ticket lookup; bound ticket ID queries.

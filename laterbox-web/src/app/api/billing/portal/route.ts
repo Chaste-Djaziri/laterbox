@@ -1,3 +1,4 @@
+import { readBoundedText, RequestBodyError } from '@/lib/security/bounded-json';
 import { NextResponse } from 'next/server';
 import { getBillingAdminClient, getRequestUser, paddleRequest } from '@/lib/billing/server';
 import { whopServer } from '@/lib/billing/whop';
@@ -10,14 +11,15 @@ export async function POST(request: Request) {
 
   let action: 'manage' | 'cancel' = 'manage';
   try {
-    const text = await request.text();
+    const text = await readBoundedText(request, 4096);
     const body = text ? JSON.parse(text) : {};
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return NextResponse.json({ error: 'Invalid billing request.' }, { status: 400 });
     if (body.action !== undefined && body.action !== 'manage' && body.action !== 'cancel') {
       return NextResponse.json({ error: 'Choose management or cancellation.' }, { status: 400 });
     }
     action = body.action ?? 'manage';
-  } catch {
-    return NextResponse.json({ error: 'Invalid billing request.' }, { status: 400 });
+  } catch (error) {
+    return NextResponse.json({ error: 'Invalid billing request.' }, { status: error instanceof RequestBodyError ? error.status : 400 });
   }
 
   try {

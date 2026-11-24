@@ -1,3 +1,4 @@
+import { readBoundedJson, RequestBodyError } from '@/lib/security/bounded-json';
 import { NextResponse } from 'next/server';
 import { AppleBillingError, verifyAppleTransaction, assertAppleTransaction } from '@/lib/billing/apple';
 import { currentAppleSubscription } from '@/lib/billing/apple-status';
@@ -10,7 +11,7 @@ export async function POST(request: Request) {
   const user = await getRequestUser(request);
   if (!user) return NextResponse.json({ code: 'authentication_required', error: 'Sign in to the account you want to connect.' }, { status: 401 });
   try {
-    const body = await request.json() as { signedTransaction?: unknown };
+    const body = await readBoundedJson(request, 1024 * 1024) as { signedTransaction?: unknown };
     if (typeof body.signedTransaction !== 'string' || !body.signedTransaction) return NextResponse.json({ error: 'Signed transaction is required.' }, { status: 400 });
     const proof = await verifyAppleTransaction(body.signedTransaction);
     assertAppleTransaction(proof);
@@ -30,6 +31,7 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ linked: true, environment: transaction.environment }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
+    if (error instanceof RequestBodyError) return NextResponse.json({ error: error.message }, { status: error.status });
     console.error('[billing] Apple account connection failed', { code: error instanceof AppleBillingError ? error.code : 'linking_unavailable' });
     return NextResponse.json({
       code: error instanceof AppleBillingError ? error.code : 'linking_unavailable',

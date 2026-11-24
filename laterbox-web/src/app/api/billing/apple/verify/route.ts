@@ -1,3 +1,4 @@
+import { readBoundedJson, RequestBodyError } from '@/lib/security/bounded-json';
 import { NextResponse } from 'next/server';
 import { AppleBillingError, assertAppleTransaction, verifyAppleTransaction } from '@/lib/billing/apple';
 import { upsertAppleSubscription } from '@/lib/billing/process-apple';
@@ -12,11 +13,11 @@ export async function POST(request: Request) {
   }
 
   try {
-    const body = (await request.json()) as {
+    const body = (await readBoundedJson(request, 1024 * 1024)) as {
       signedTransaction?: string;
       productId?: string;
     };
-    if (!body.signedTransaction) {
+    if (typeof body.signedTransaction !== 'string' || !body.signedTransaction) {
       return NextResponse.json({ error: 'Signed transaction is required.' }, { status: 400 });
     }
     const transaction = await verifyAppleTransaction(body.signedTransaction);
@@ -38,6 +39,7 @@ export async function POST(request: Request) {
       transactionId: transaction.transactionId,
     });
   } catch (error) {
+    if (error instanceof RequestBodyError) return NextResponse.json({ error: error.message }, { status: error.status });
     console.error('[billing] Apple verification failed', { code: error instanceof AppleBillingError ? error.code : 'verification_failed' });
     return NextResponse.json(
       { error: error instanceof AppleBillingError ? error.message : 'Unable to verify the App Store purchase.', code: error instanceof AppleBillingError ? error.code : 'verification_failed' },

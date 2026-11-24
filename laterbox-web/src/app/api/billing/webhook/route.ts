@@ -1,3 +1,4 @@
+import { readBoundedText, RequestBodyError } from '@/lib/security/bounded-json';
 import { NextResponse } from 'next/server';
 import { processPaddleWebhook } from '@/lib/billing/process-webhook';
 
@@ -53,7 +54,9 @@ async function verify(rawBody: string, signatureHeader: string) {
 }
 
 export async function POST(request: Request) {
-  const rawBody = await request.text();
+  let rawBody: string;
+  try { rawBody = await readBoundedText(request, 1024 * 1024); }
+  catch (error) { return NextResponse.json({ error: 'Invalid webhook body.' }, { status: error instanceof RequestBodyError ? error.status : 400 }); }
   const signature = request.headers.get('paddle-signature') ?? '';
   if (!rawBody || !signature) {
     return NextResponse.json({ error: 'Missing signature or body.' }, { status: 400 });

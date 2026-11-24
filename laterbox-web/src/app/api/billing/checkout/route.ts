@@ -1,3 +1,4 @@
+import { readBoundedJson, RequestBodyError } from '@/lib/security/bounded-json';
 import {requireFeature} from '@/lib/platform/operations';
 // laterbox-web/src/app/api/billing/checkout/route.ts
 import {NextResponse} from 'next/server';
@@ -18,11 +19,11 @@ export async function POST(request:Request) {
   let key;
   let requestedReferral:unknown;
   try {
-    const input=await request.json() as {plan?:unknown;referralCode?:unknown};
+    const input=await readBoundedJson(request, 4096) as {plan?:unknown;referralCode?:unknown};
     key=parseWhopPlan(input.plan);
     requestedReferral=input.referralCode;
-  } catch {
-    return NextResponse.json({error:'Invalid checkout request.'},{status:400});
+  } catch (error) {
+    return NextResponse.json({error:'Invalid checkout request.'},{status:error instanceof RequestBodyError ? error.status : 400});
   }
   if(!key)return NextResponse.json({error:'Choose a valid storage plan.'},{status:400});
   try {
