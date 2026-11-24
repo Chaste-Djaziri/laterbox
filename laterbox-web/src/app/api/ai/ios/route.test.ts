@@ -85,6 +85,11 @@ test('Pro fallback validates structured actions using the configured model with 
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { action });
     assert.equal(geminiCalls, 1);
+
+    // Reject invalid contentType enum returned by model
+    action.contentType = 'executable';
+    const badRes = await POST(new Request('https://laterbox.dev/api/ai/ios', { method: 'POST', headers: { Authorization: 'Bearer test-token' }, body: JSON.stringify({ prompt: 'Hello' }) }));
+    assert.equal(badRes.status, 502);
   } finally {
     globalThis.fetch = originalFetch;
     for (const [key, value] of Object.entries({ IOS_GEMINI_FALLBACK_ENABLED: previous.flag, GEMINI_API_KEY: previous.key, IOS_GEMINI_MODEL: previous.model, SUPABASE_SERVICE_ROLE_KEY: previous.service })) {

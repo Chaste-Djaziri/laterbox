@@ -51,6 +51,22 @@ test('all remote AI routes deny exhausted quota before provider calls', async ()
   }
 });
 
+test('global remote AI circuit breaker denies before database or provider calls', async () => {
+  const prevDisabled = process.env.REMOTE_AI_GLOBAL_DISABLED;
+  const originalFetch = globalThis.fetch;
+  process.env.REMOTE_AI_GLOBAL_DISABLED = 'true';
+  globalThis.fetch = async () => { throw new Error('Network must not be used when circuit breaker is open'); };
+  try {
+    const denied = await enforceRemoteAiQuota('00000000-0000-4000-8000-000000000001');
+    assert.equal(denied?.status, 503);
+    assert.equal(denied?.headers.get('Cache-Control'), 'no-store');
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (prevDisabled === undefined) delete process.env.REMOTE_AI_GLOBAL_DISABLED;
+    else process.env.REMOTE_AI_GLOBAL_DISABLED = prevDisabled;
+  }
+});
+
 test('quota check fails closed for malformed RPC response', async () => {
   const previous = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const original = globalThis.fetch;

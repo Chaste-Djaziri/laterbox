@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Security / Remote AI]** Move Gemini API keys from query strings to request headers, add a global remote AI circuit breaker, harden prompt-injection and input sanitization, and strictly validate model outputs against request item IDs and allowed enums.
+
 - **[Security / Web enrichment]** Fix YouTube embed identifier matching, encode favicon domain parameters, enforce no-store caching on enrichment responses, and add SSRF and redirect regression tests.
 
 - **[Security / Edge enrichment]** Enforce domain suffix boundaries in URL classification, reject private or non-public extracted image and favicon destinations, share one timeout deadline with YouTube oEmbed, and add per-IP throttling.

@@ -6,7 +6,9 @@ import { getBillingAdminClient, getRequestUser } from '@/lib/billing/server';
 
 export const dynamic = 'force-dynamic';
 const intents = new Set(['chat', 'capture', 'search', 'clarify']);
+const contentTypes = new Set(['', 'link', 'article', 'video', 'music', 'document', 'note']);
 const stringFields = ['reply', 'content', 'title', 'category', 'contentType', 'summary', 'formattedContent', 'query', 'returnDate'];
+const largeStringFields = new Set(['reply', 'content', 'formattedContent']);
 
 export async function POST(request: Request) {
   try {if(!(await requireFeature('ai')))return Response.json({error:'This service is temporarily unavailable.'},{status:503});}
@@ -63,8 +65,11 @@ export async function POST(request: Request) {
     const text = payload.steps?.filter(step => step.type === 'model_output')
       .flatMap(step => step.content ?? []).filter(part => part.type === 'text').map(part => part.text ?? '').join('');
     const action = JSON.parse(text ?? '');
-    if (!intents.has(action.intent) || stringFields.some(field => typeof action[field] !== 'string') ||
-        !Array.isArray(action.tags) || action.tags.some((tag: unknown) => typeof tag !== 'string')) throw new Error('Invalid action');
+    if (!action || typeof action !== 'object' || Array.isArray(action) ||
+        !intents.has(action.intent) || !contentTypes.has(action.contentType) ||
+        stringFields.some(field => typeof action[field] !== 'string' || action[field].length > (largeStringFields.has(field) ? 8000 : 500)) ||
+        !Array.isArray(action.tags) || action.tags.length > 12 ||
+        action.tags.some((tag: unknown) => typeof tag !== 'string' || tag.length > 64)) throw new Error('Invalid action');
     return NextResponse.json({ action }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     if (error instanceof RequestBodyError) return Response.json({ error: error.message }, { status: error.status });
