@@ -49,8 +49,8 @@ export const handler = async (req: Request): Promise<Response> => {
 
   let url: string;
   try {
-    const body = await req.json();
-    if (typeof body?.url !== "string" || body.url.trim().length === 0) {
+    const body = JSON.parse(await readBodyLimited(new Response(req.body), 8192));
+    if (typeof body?.url !== "string" || body.url.trim().length === 0 || body.url.trim().length > 4096) {
       throw new Error("missing url");
     }
     url = body.url.trim();
@@ -105,16 +105,14 @@ async function fetchYouTubeOEmbed(urlStr: string): Promise<{
   thumbnailUrl?: string;
 } | null> {
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4000);
     const oembedUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent(urlStr)}&format=json`;
     const res = await fetch(oembedUrl, {
-      signal: controller.signal,
+      signal: AbortSignal.timeout(4000),
+      redirect: "error",
       headers: { "user-agent": USER_AGENT },
     });
-    clearTimeout(timer);
-    if (!res.ok) return null;
-    const data = await res.json();
+    if (!res.ok) { await res.body?.cancel(); return null; }
+    const data = JSON.parse(await readBodyLimited(res, 100_000));
     return {
       title: typeof data?.title === "string" ? data.title : undefined,
       authorName: typeof data?.author_name === "string" ? data.author_name : undefined,
@@ -143,7 +141,7 @@ async function enrich(raw: string) {
     finalUrl = fetched.finalUrl;
   } catch (error) {
     // If HTML fetch failed (e.g. YouTube bot wall) but we have YouTube video ID, construct response
-    if (ytVideoId) {
+    if (ytVideoId && !(error instanceof UnsupportedError)) {
       return {
         domain: "youtube.com",
         siteName: ytOEmbed?.authorName ? `${ytOEmbed.authorName} • YouTube` : "YouTube",
@@ -516,109 +514,88 @@ export function extractOgType(html: string): string | null {
   return value && value.length > 0 ? value : null;
 }
 
-function parseAndValidateUrl(raw: string): URL {
+export function parseAndValidateUrl(raw: string): URL {
   let parsed: URL;
-  try {
-    parsed = new URL(raw);
-  } catch {
-    throw new UnsupportedError("Invalid URL");
+  try { parsed = new URL(raw); } catch { throw new UnsupportedError("Invalid URL"); }
+  if (raw.length > 4096 || (parsed.protocol !== "http:" && parsed.protocol !== "https:") ||
+    parsed.username || parsed.password ||
+    (parsed.port && parsed.port !== (parsed.protocol === "https:" ? "443" : "80"))) {
+    throw new UnsupportedError("Unsupported URL");
   }
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new UnsupportedError("Unsupported protocol");
-  }
-  const host = parsed.hostname.toLowerCase();
-  if (isBlockedHostname(host)) throw new UnsupportedError("Blocked host");
+  const host = parsed.hostname.toLowerCase().replace(/\.$/, "").replace(/^\[|\]$/g, "");
+  if (isBlockedHostname(host) || (isIp(host) && isPrivateIp(host))) throw new UnsupportedError("Blocked host");
   return parsed;
 }
 
 function isBlockedHostname(host: string): boolean {
-  if (!host) return true;
-  const lower = host.toLowerCase();
-  if (lower === "localhost" || lower.endsWith(".localhost")) return true;
-  if (lower.endsWith(".local") || lower.endsWith(".internal")) return true;
-  if (lower === "metadata" || lower.endsWith(".metadata.google.internal")) {
-    return true;
-  }
-  if (
-    lower === "instance-data" ||
-    lower === "instance-data.ec2.internal" ||
-    lower.endsWith(".compute.amazonaws.com")
-  ) {
-    return true;
-  }
-  if (!isIp(lower) && !lower.includes(".")) return true; // single-label host
-  return false;
+  return !host || host === "localhost" ||
+    /\.(localhost|local|internal|lan|home|test|invalid|onion)$/.test(host) ||
+    (!isIp(host) && !host.includes("."));
 }
 
 function isIp(value: string): boolean {
-  if (value.includes(":")) return true; // assume IPv6 literal
-  return /^\d+\.\d+\.\d+\.\d+$/.test(value);
+  return value.includes(":") || /^\d+\.\d+\.\d+\.\d+$/.test(value);
 }
 
+// Conservative global-unicast policy: reject special-use and IPv4-mapped IPv6.
 function isPrivateIp(ip: string): boolean {
-  if (ip.includes(":")) {
-    const lower = ip.toLowerCase();
-    if (lower === "::" || lower === "::1") return true;
-    if (lower.startsWith("::ffff:")) return isPrivateIp(lower.slice(7));
-    // fc00::/7 ULA, fe80::/10 link-local, ::/96 ipv4-compatible
-    if (lower.startsWith("fc") || lower.startsWith("fd")) return true;
-    if (lower.startsWith("fe8") || lower.startsWith("fe9")) return true;
-    if (lower.startsWith("fea") || lower.startsWith("feb")) return true;
-    return false;
+  const lower = ip.toLowerCase().replace(/^\[|\]$/g, "");
+  if (lower.includes(":")) {
+    return !/^[23][0-9a-f]{3}:/.test(lower) || /^2001:|^2002:|^3fff:/.test(lower);
   }
-  const octets = ip.split(".").map(Number);
-  const [a, b] = octets;
-  if (a === 0 || a === 10) return true;
-  if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT
-  if (a === 127) return true;
-  if (a === 169 && b === 254) return true; // link-local / cloud metadata
-  if (a === 172 && b >= 16 && b <= 31) return true;
-  if (a === 192 && b === 168) return true;
-  if (a >= 224) return true; // multicast / reserved
-  return false;
+  if (!/^\d+\.\d+\.\d+\.\d+$/.test(lower)) return true;
+  const [a, b, c, d] = lower.split(".").map(Number);
+  if ([a,b,c,d].some(value => !Number.isInteger(value) || value < 0 || value > 255)) return true;
+  return a === 0 || a === 10 || a === 127 || a >= 224 ||
+    (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && (b === 168 || b === 0 || (b === 88 && c === 99))) ||
+    (a === 198 && (b === 18 || b === 19 || (b === 51 && c === 100))) ||
+    (a === 203 && b === 0 && c === 113);
 }
 
-async function resolveAndValidateHost(host: string): Promise<void> {
+export async function resolveAndValidateHost(rawHost: string, resolver = Deno.resolveDns): Promise<void> {
+  const host = rawHost.toLowerCase().replace(/\.$/, "").replace(/^\[|\]$/g, "");
+  if (isBlockedHostname(host)) throw new UnsupportedError("Blocked host");
   if (isIp(host)) {
     if (isPrivateIp(host)) throw new UnsupportedError("Private host");
     return;
   }
-  const addresses: string[] = [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    for (const recordType of ["A", "AAAA"] as const) {
-      try {
-        addresses.push(...(await Deno.resolveDns(host, recordType)));
-      } catch {
-        // The record type may not exist for this host; try the other one.
-      }
-    }
-  } catch {
-    // In restricted sandbox or edge environments, proceed with standard fetch
-  }
-  for (const address of addresses) {
-    if (isPrivateIp(address)) throw new UnsupportedError("Private host");
+    const addresses = await Promise.race([
+      Promise.all((["A", "AAAA"] as const).map(async type => {
+        try { return await resolver(host, type); }
+        catch (error) {
+          // A missing family is normal; any other resolver failure is not.
+          if (error instanceof Error && error.name === "NotFound") return [];
+          throw error;
+        }
+      })).then(results => results.flat()),
+      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new TimeoutError()), 3000); }),
+    ]);
+    if (!addresses.length || addresses.some(isPrivateIp)) throw new UnsupportedError("Blocked host");
+  } catch (error) {
+    if (error instanceof UnsupportedError || error instanceof TimeoutError) throw error;
+    throw new UnsupportedError("Unable to validate destination");
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
   }
 }
 
 async function fetchHtml(url: URL): Promise<{ html: string; finalUrl: string }> {
   let current = url;
+  const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    if (current.protocol !== "http:" && current.protocol !== "https:") {
-      throw new UnsupportedError("Unsupported redirect protocol");
-    }
-    if (isBlockedHostname(current.hostname)) {
-      throw new UnsupportedError("Blocked redirect host");
-    }
+    current = parseAndValidateUrl(current.href);
     await resolveAndValidateHost(current.hostname);
-
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    if (signal.aborted) throw new TimeoutError();
 
     let response: Response;
     try {
       response = await fetch(current, {
         redirect: "manual",
-        signal: controller.signal,
+        signal,
         headers: {
           "user-agent": USER_AGENT,
           accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8",
@@ -636,32 +613,33 @@ async function fetchHtml(url: URL): Promise<{ html: string; finalUrl: string }> 
         },
       });
     } catch (error) {
-      if ((error as Error)?.name === "AbortError") {
+      if (signal.aborted || (error as Error)?.name === "AbortError") {
         throw new TimeoutError();
       }
       throw new FetchError("Request failed");
-    } finally {
-      clearTimeout(timer);
     }
 
     if (response.status === 301 || response.status === 302 ||
         response.status === 303 || response.status === 307 ||
         response.status === 308) {
       const location = response.headers.get("location");
+      await response.body?.cancel();
       if (!location) throw new FetchError("Redirect without location");
       current = new URL(location, current);
       continue;
     }
-    if (response.status === 429) throw new FetchError("Rate limited", 429);
-    if (response.status >= 400) throw new FetchError(`HTTP ${response.status}`);
+    if (!response.ok) { await response.body?.cancel(); if (response.status === 429) throw new FetchError("Rate limited", 429); throw new FetchError("Upstream request failed"); }
 
     const contentType = response.headers.get("content-type") ?? "";
     if (!/text\/html|application\/xhtml\+xml/i.test(contentType)) {
+      await response.body?.cancel();
       throw new UnsupportedError("Not HTML content");
     }
 
-    const html = await readBodyLimited(response, MAX_HTML_BYTES);
-    return { html, finalUrl: current.toString() };
+    try {
+      const html = await readBodyLimited(response, MAX_HTML_BYTES);
+      return { html, finalUrl: current.toString() };
+    } catch (error) { if (signal.aborted) throw new TimeoutError(); throw error; }
   }
   throw new FetchError("Too many redirects");
 }
