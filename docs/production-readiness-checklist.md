@@ -36,6 +36,12 @@
 - [x] Inventory 34 web API handlers using tracked-source search.
 - [x] Write initial Supabase enrichment fail-closed DNS, URL/redirect validation, request/response bounds and regression tests. Commit `fb06f5e6`; runtime tests pending.
 
+- [x] Disable legacy client-triggered email delivery; retain a static sandboxed preview. Verify scheduled notification dispatcher is a separate implementation. Regression tests passed; commit `7920bb3f`.
+- [x] Bound billing and webhook request bodies before parsing or signature verification; add Google upstream timeouts. Webhook size/UTF-8 tests passed; commit `0b48851b`.
+- [x] Authenticate admin operations before parsing mutation input, enforce owner/manage scopes, and cap all admin mutation bodies. Web suite exit 0; commit `3d291797`.
+- [x] Add local PostgreSQL quota regression fixture for minute/day/30-day limits, expiry, privileges and account isolation. Web suite exit 0; isolated output unavailable; commit `903fa9ac`.
+- [x] Eliminate privileged GitHub credential use on public release/download paths; enforce real asset identity, published-only downloads, safe filenames and Android pause. Regression passed; commit `7509d8f6`.
+
 ### In progress / not verified
 
 - AI Organizer is authenticated and quota-protected in local code. Web tests exit 0; confirm frontend entitlement behavior and error feedback on real clients.
@@ -43,13 +49,16 @@
 - Quota RPC exists in the live database; all four local AI handlers are wired to it. Application changes have not been deployed. SQL functional/concurrency checks and targeted quota test output remain outstanding.
 - Supabase edge enrichment now fails closed on DNS failures in local code, but connection-level DNS rebinding protection is not verified. Deno test command failed to execute; edge changes are not deployed.
 - Support ownership regression passed in web suite; cross-account integration testing and stronger guest receipt capabilities remain follow-up items.
+- Admin role checks, account deletion orchestration, payout settlement, billing routes and referral handlers received initial source review. Verify role/audit writes atomically, owner self-deletion recovery, payout ledger transitions, replay/settlement, abuse quotas, and upstream timeout behavior. No complete privilege or finance certification yet.
+- Download metadata now uses public GitHub API and a 120-second cache; verify production cache behavior, rate limits, real release history and redirect compatibility. The current resolver covers the latest 30 published/listed releases.
+- Legacy digest preview now displays sample data only; no tracked application caller was found for its retired POST endpoint. Real reminder sending remains in the scheduled Supabase function; audit dispatcher authorization and consent separately.
 
 ### Next action
 
-1. Verify the quota SQL with functional and concurrency tests; obtain isolated regression-test output and complete AI input schema / response validation.
-2. Finish SSRF protection with verified connection-level public egress and public abuse limits on both enrichment paths. Verify guest/client compatibility, runtime DNS behavior and Deno tests.
-3. Review all remaining API handlers in the inventory below, prioritizing admin, billing webhooks, payout/settlement, account deletion, scheduled jobs and storage.
-4. Review database RLS/grants and cross-account tests; continue P0, P1 and P2 in order. Commit changes locally.
+1. Finish connection-level SSRF protection and persistent public-enrichment rate limits; verify guest/client compatibility and both deployed runtimes. Cloudflare docs describe strictly-public global fetch routing; Supabase DNS preflight alone does not establish connection pinning.
+2. Run isolated AI quota and database regression tests with observable output; verify concurrency across separate database sessions and actual production RPC behavior. Obtain approval for TypeScript check and Deno tests.
+3. Review remaining public handlers (billing entitlement/prices, platform/status) and complete privileged finance/account/admin audits. Address payout ledger atomicity, provider timeouts and abuse/rate limits, transactional admin audit writes and owner recovery.
+4. Audit Supabase functions, RLS/grants and cross-account access. Then review native clients/extensions and release builds using the checklist. Commit each independent fix locally.
 
 ## P0 — Launch blockers
 
@@ -93,6 +102,9 @@
 
 ### Billing, financial integrity and privileged jobs
 
+- [x] Disable legacy web email endpoint that accepted arbitrary recipients/content/links/provider keys; preserve static preview and separate scheduled dispatcher. Regression tests passed (`7920bb3f`).
+- [x] Bound public signed webhook payloads and authenticated billing bodies; verify UTF-8 signature input unchanged and oversized bodies rejected (`0b48851b`).
+- [ ] Verify atomic payout/commission ledger transitions and reconciliation after partial writes; enforce provider timeouts and global payout guardrails before enabling automatic payouts.
 - [ ] Verify Whop and Apple/Google billing webhook authenticity, event parsing, replay handling and idempotency.
 - [ ] Verify subscriptions, grace periods, cancellations, refunds and entitlement expiration cannot be forged by clients.
 - [ ] Verify referral attribution, unique code handling, self-referral prevention, commission eligibility and duplicate payouts.
@@ -101,6 +113,8 @@
 
 ### Secrets and deployment
 
+- [x] Remove privileged GitHub credential usage from public release/download handlers; require published metadata and matching actual asset names/IDs, block Android assets, reject unsafe paths. Regression passed (`7509d8f6`).
+- [ ] Verify unauthenticated GitHub rate limits, production caching, public release metadata and actual downloads (including manifest and older releases).
 - [ ] Review tracked files and Git history for accidental credentials without printing values; rotate exposed secrets if found.
 - [ ] Verify service-role keys, AI/provider keys, webhook secrets and signing material remain server-side.
 - [ ] Verify production deployment environment, origin and host routing, TLS, CORS, CSP, security headers and cache policy.
@@ -178,12 +192,16 @@
 | --- | --- | --- |
 | Web AI routes | Local hardening committed | Four routes inspected; all provider attempts quota-gated, bounded JSON, web suite exit 0; isolated quota tests and production verification pending |
 | Web enrichment | Initial review | Initial patch written; runtime and abuse controls unverified |
-| Supabase quota migration | Permission checks complete | Version `20261124184435`; functional and concurrency tests pending |
+| Supabase quota migration | Permission checks complete; regression fixture added | Version `20261124184435`; web suite exit 0, isolated quota output and separate-session concurrency verification pending |
 | Supabase enrichment | Initial hardening committed | DNS fail-closed and redirect/size checks; Deno command execution failed; rebinding protection unverified |
 | Web support API | Ownership flaw fixed | Web regression passed; real cross-account test and guest receipt review pending |
-| Remaining web API routes | Inventory complete for tracked handlers | 34 handlers listed; individual review remains pending |
+| Remaining web API routes | Inventory and substantial first-pass review | Initial source review of account/admin/billing/referral/download/digest handlers; billing entitlement/prices and platform/status pending; deeper dependencies and tests remain |
 | Supabase database/functions | Pending comprehensive review | Inspect policies, grants, RPCs, migrations and edge functions |
-| Mobile, extensions, billing, CI | Pending comprehensive review | Inspect first-party sources and run tests |
+| Admin and account | Initial source review | Mutation limits/auth ordering hardened; transactional audit, owner recovery, deletion lifecycle and explicit role tests pending |
+| Billing and referral settlement | Initial source review | Webhook/purchase body bounds and Google timeouts; finance replay, atomic ledger and abuse checks pending |
+| Email digest | Legacy endpoint remediated | Client sends disabled; static preview tests passed; scheduled dispatcher audit pending |
+| Releases and downloads | Initial hardening verified by tests | Published metadata and asset identity; no privileged token; live cache/download smoke tests pending |
+| Mobile, extensions, CI | Pending comprehensive review | Inspect first-party sources and run tests |
 
 ## Web API review queue (34 tracked handlers)
 
@@ -191,13 +209,13 @@ Review status is not an access certification. Paths below are relative to `later
 
 | Area | Routes | Status |
 | --- | --- | --- |
-| Account | account/delete; account/role | Pending |
-| Admin | admin/dashboard; admin/operations; admin/users/[id] | Pending |
+| Account | account/delete; account/role | Initial handlers and deletion helper read; session/deletion lifecycle/owner recovery tests pending |
+| Admin | admin/dashboard; admin/operations; admin/users/[id] | Initial source review and mutation bounds committed; role/audit transaction and denial tests pending |
 | AI | ai/android; ai/ios; ai/organize; ai/search | Initial quota/auth/body hardening committed; deeper schema/privacy and tests pending |
-| Billing | billing/apple/link; billing/apple/verify; billing/apple/webhook; billing/checkout; billing/entitlement; billing/google/verify; billing/portal; billing/prices; billing/webhook; billing/whop/webhook | Pending comprehensive review |
-| Downloads and releases | download/[filename]; releases; version | Pending |
-| Referrals | earn/code; earn/connect/callback; earn/connect; earn; earn/settle; earn/validate | Pending |
-| Jobs | emails/unseen-digest | Pending |
+| Billing | billing/apple/link; billing/apple/verify; billing/apple/webhook; billing/checkout; billing/entitlement; billing/google/verify; billing/portal; billing/prices; billing/webhook; billing/whop/webhook | Eight handlers reviewed and bounded; entitlement/prices and deeper provider/replay/ownership verification pending |
+| Downloads and releases | download/[filename]; releases; version | Read all; release/download hardening committed, regression passed; production cache/history smoke tests pending |
+| Referrals | earn/code; earn/connect/callback; earn/connect; earn; earn/settle; earn/validate | Initial handlers read; referral business logic, signed OAuth state dependencies, quota and payout atomicity pending |
+| Jobs | emails/unseen-digest | Legacy manual email sending removed; static preview tested; scheduled notification dispatcher deeper review pending |
 | Enrichment | enrich | Initial SSRF patch committed; production verification pending |
 | Health and status | health; system-status; platform/status | health and system-status read; inspect privileged upstream usage and fallback status accuracy; platform/status pending |
 | Support | support | Initial ownership and rate-limit review; ownership regression passed |
@@ -213,6 +231,12 @@ Review status is not an access certification. Paths below are relative to `later
 | 2026-11-24 | Support ticket isolation | Account ownership bypass fixed; regression visible in npm test output; suite exit 0 | d8e7d352 |
 | 2026-11-24 | Edge URL enrichment hardening | DNS failures blocked, redirects revalidated, bodies bounded; Deno test command failed to execute | fb06f5e6 |
 
+| 2026-11-24 | Legacy email send protection | Retired manual sending and preserved sandboxed sample preview; 2 tests passed | 7920bb3f |
+| 2026-11-24 | Billing body and provider timeout protection | Apple/Paddle/Whop webhook, checkout, portal and purchase input limits; webhook regressions passed | 0b48851b |
+| 2026-11-24 | Admin mutation protection | Authorization before body parsing and mutation bounds; web suite exit 0 | 3d291797 |
+| 2026-11-24 | Database quota regression fixture | PGlite fixture added; full npm test exit 0; isolated test output truncated | 903fa9ac |
+| 2026-11-24 | Public releases/downloads | Removed privileged credential use; published metadata/identity and pause regression passed | 7509d8f6 |
+
 ## Blockers and open decisions
 
 - RelayOS failed to execute/authorize the Supabase CLI migration command earlier; used the connected Supabase plugin instead.
@@ -220,4 +244,8 @@ Review status is not an access certification. Paths below are relative to `later
 - Production web deployment uses Cloudflare Workers. The initial web fetch implementation must be reviewed and tested for this runtime; do not treat it as complete.
 - The initial remote AI limits are launch defaults, not a measured cost model. Tune them against actual provider pricing, budgets and legitimate usage.
 - Guest enrichment access policy and limits need explicit implementation and compatibility testing.
-- Web npm test exited successfully after AI and support changes. Output was truncated before the isolated quota-test lines; targeted tsx command requires local approval. Deno test failed to execute (RelayOS INVALID_ARGUMENT). No exhaustive audit, cross-platform release builds, or production smoke tests have been completed.
+- Web npm test exited successfully after AI, support, email, billing, admin and release/download changes. Output was truncated before the isolated quota-test lines; targeted tsx command requires local approval. Deno test failed to execute (RelayOS INVALID_ARGUMENT). No exhaustive audit, cross-platform release builds, or production smoke tests have been completed.
+
+- Separate TypeScript no-emit check is blocked by RelayOS command authorization. Obtain local approval and verify the production build.
+- Cloudflare compatibility flag documentation supports public global fetch routing, but deployment config and real runtime still need verification. Supabase enrichment still needs connection-level rebinding defense and both endpoints need public abuse limits.
+- Admin mutation audit rows and payout/commission transitions are currently separate writes; review transactional RPCs before closing those gates.
