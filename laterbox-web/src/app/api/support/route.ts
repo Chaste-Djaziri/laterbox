@@ -57,6 +57,7 @@ export async function GET(request: Request) {
     const user = await getRequestUser(request);
     const url = new URL(request.url);
     const idsParam = url.searchParams.get('ids');
+    if (idsParam && idsParam.length > 1900) return NextResponse.json({ error: 'Too many ticket IDs.' }, { status: 400 });
     const ticketIds = idsParam
       ? idsParam
           .split(',')
@@ -64,6 +65,7 @@ export async function GET(request: Request) {
           .filter(s => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s))
       : [];
 
+    if (request.headers.has('authorization') && !user) return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
     const admin = getBillingAdminClient();
 
     if (user) {
@@ -73,7 +75,8 @@ export async function GET(request: Request) {
         .order('created_at', { ascending: false });
 
       if (ticketIds.length > 0) {
-        query = query.or(`user_id.eq.${user.id},id.in.(${ticketIds.slice(0, 50).join(',')})`);
+        // An opaque ticket ID is a guest-only lookup capability, never an account ownership bypass.
+        query = query.or(`user_id.eq.${user.id},and(user_id.is.null,id.in.(${ticketIds.slice(0, 50).join(',')}))`);
       } else {
         query = query.eq('user_id', user.id);
       }
@@ -87,6 +90,7 @@ export async function GET(request: Request) {
       const { data, error } = await admin
         .from('support_requests')
         .select('id, email, category, subject, message, platform, app_version, status, created_at')
+        .is('user_id', null)
         .in('id', ticketIds.slice(0, 50))
         .order('created_at', { ascending: false });
       if (error) throw error;

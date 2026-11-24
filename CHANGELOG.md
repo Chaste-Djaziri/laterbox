@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Security / Support tickets]** Restrict account-owned ticket retrieval to the verified owner, while preserving guest ticket lookup; bound ticket ID queries.
+
 - **[Security / API hardening]** Restrict server-side URL enrichment to public destinations, validate redirects, and bound fetch resources; require verified accounts for remote AI and enforce shared server-side usage limits.
 
 - **[iOS + Web / Website preview display and recovery]** Add persistent Show website preview images controls matching macOS Appearance; hide OG artwork without deleting metadata, recover missing link preview images with bounded device-side enrichment, and save resolved preview URLs through the existing offline-first item sync pipeline for reuse on other devices, including images newly resolved by macOS.
