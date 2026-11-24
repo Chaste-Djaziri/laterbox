@@ -234,15 +234,15 @@ Review status is not an access certification. Paths below are relative to `later
 
 | Area | Routes | Status |
 | --- | --- | --- |
-| Account | account/delete; account/role | Initial handlers and deletion helper read; session/deletion lifecycle/owner recovery tests pending |
-| Admin | admin/dashboard; admin/operations; admin/users/[id] | Initial source review and mutation bounds committed; role/audit transaction and denial tests pending |
-| AI | ai/android; ai/ios; ai/organize; ai/search | Initial quota/auth/body hardening committed; deeper schema/privacy and tests pending |
-| Billing | billing/apple/link; billing/apple/verify; billing/apple/webhook; billing/checkout; billing/entitlement; billing/google/verify; billing/portal; billing/prices; billing/webhook; billing/whop/webhook | Eight handlers reviewed and bounded; entitlement/prices and deeper provider/replay/ownership verification pending |
+| Account | account/delete; account/role | Reviewed and tested (`7fade726`); sole-owner self-deletion blocked (409); session/deletion lifecycle live tests pending |
+| Admin | admin/dashboard; admin/operations; admin/users/[id] | Reviewed and tested (`3d291797`, `7fade726`); 404/401/403 regression + PGlite role-audit RPC ready (`20261124220500`) |
+| AI | ai/android; ai/ios; ai/organize; ai/search | Hardened and tested (`8bd13d7f`, `026d5cb5`); header keys, circuit breaker, prompt/output sanitization; multi-session concurrency pending |
+| Billing | billing/apple/link; billing/apple/verify; billing/apple/webhook; billing/checkout; billing/entitlement; billing/google/verify; billing/portal; billing/prices; billing/webhook; billing/whop/webhook | All 10 handlers reviewed; `prices` cached/bounded (`e2d819ac`), Paddle webhook status codes fixed (`f36cbf3d`), `entitlement` reviewed; live provider replay tests pending |
 | Downloads and releases | download/[filename]; releases; version | Read all; release/download hardening committed, regression passed; production cache/history smoke tests pending |
-| Referrals | earn/code; earn/connect/callback; earn/connect; earn; earn/settle; earn/validate | Initial handlers read; referral business logic, signed OAuth state dependencies, quota and payout atomicity pending |
-| Jobs | emails/unseen-digest | Legacy manual email sending removed; static preview tested; scheduled notification dispatcher deeper review pending |
-| Enrichment | enrich | Initial SSRF patch committed; production verification pending |
-| Health and status | health; system-status; platform/status | health and system-status read; inspect privileged upstream usage and fallback status accuracy; platform/status pending |
+| Referrals | earn/code; earn/connect/callback; earn/connect; earn; earn/settle; earn/validate | All 6 handlers reviewed and bounded (`e2d819ac`, `a021a60c`); atomic payout RPC `20261124220000` tested in PGlite, pending remote apply |
+| Jobs | emails/unseen-digest | Legacy manual email sending removed; static preview tested; scheduled notification dispatcher secret hardened (`064cb184`) |
+| Enrichment | enrich | SSRF patch, rate limits, embed fix, and regression tests committed (`17046778`, `49605b8b`, `e2fd8b7f`); production verification pending |
+| Health and status | health; system-status; platform/status | All 3 handlers reviewed; `system-status` false-healthy fallback removed (503 `unknown` + 60s cache, `e2d819ac`) |
 | Support | support | Initial ownership and rate-limit review; ownership regression passed |
 
 ## Work log
