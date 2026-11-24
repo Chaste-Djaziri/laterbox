@@ -2,13 +2,25 @@ import { createClient } from 'npm:@supabase/supabase-js@2.112.0';
 import { DeliveryError, sendDelivery, type Delivery } from './providers.ts';
 import { sendUnseenEmailDigests } from './unseen-email.ts';
 
+function constantTimeEqual(left: string, right: string): boolean {
+  if (left.length !== right.length) return false;
+  let diff = 0;
+  for (let i = 0; i < left.length; i++) {
+    diff |= left.charCodeAt(i) ^ right.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 Deno.serve(async (request) => {
   const secret = Deno.env.get('NOTIFICATION_DISPATCH_SECRET');
-  if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) return new Response('Unauthorized', { status: 401 });
-  if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
+  const provided = request.headers.get('authorization') ?? '';
+  if (!secret || secret.length < 24 || !constantTimeEqual(provided, `Bearer ${secret}`)) {
+    return new Response('Unauthorized', { status: 401, headers: { 'Cache-Control': 'no-store' } });
+  }
+  if (request.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: { 'Cache-Control': 'no-store' } });
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   const { data, error } = await db.rpc('claim_notification_deliveries');
-  if (error) return Response.json({ error: 'Unable to claim notifications' }, { status: 500 });
+  if (error) return Response.json({ error: 'Unable to claim notifications' }, { status: 500, headers: { 'Cache-Control': 'no-store' } });
   let sent = 0; let failed = 0;
   // Small bounded batches keep provider connections and worker duration predictable.
   const rows = (data || []) as Delivery[];

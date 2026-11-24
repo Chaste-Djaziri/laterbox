@@ -9,8 +9,58 @@ const corsHeaders = {
 const json = (data: unknown, status: number): Response =>
   new Response(JSON.stringify(data), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
+
+const MAX_CAPTURE_BODY_BYTES = 262_144;
+
+class BodyError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function readBoundedJson(request: Request, maxBytes: number): Promise<unknown> {
+  const lengthHeader = request.headers.get("content-length");
+  if (lengthHeader !== null && Number(lengthHeader) > maxBytes) {
+    throw new BodyError("Request too large", 413);
+  }
+  const reader = request.body?.getReader();
+  if (!reader) throw new BodyError("Invalid JSON body", 400);
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        throw new BodyError("Request too large", 413);
+      }
+      chunks.push(value);
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+  const combined = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    const parsed: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(combined));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new BodyError("Invalid JSON body", 400);
+    }
+    return parsed;
+  } catch (error) {
+    if (error instanceof BodyError) throw error;
+    throw new BodyError("Invalid JSON body", 400);
+  }
+}
 
 type CaptureBody = {
   captureId?: unknown;
@@ -94,8 +144,11 @@ export const createCaptureHandler = (
 
     let body: CaptureBody;
     try {
-      body = await request.json();
-    } catch {
+      body = await readBoundedJson(request, MAX_CAPTURE_BODY_BYTES) as CaptureBody;
+    } catch (error) {
+      if (error instanceof BodyError) {
+        return json({ error: error.message }, error.status);
+      }
       return json({ error: "Invalid JSON body" }, 400);
     }
 
@@ -345,6 +398,8 @@ export function validateCaptureBody(body: CaptureBody): {
   }
 
   if (url.length > 0 && !isHttpUrl(url)) return null;
+  if (previewImageUrl.length > 0 && (!isHttpUrl(previewImageUrl) || previewImageUrl.length > 2048)) return null;
+  if (faviconUrl.length > 0 && (!isHttpUrl(faviconUrl) || faviconUrl.length > 2048)) return null;
   if (new TextEncoder().encode(url).length > 8192 || new TextEncoder().encode(text).length > 10000 || title.length > 500) return null;
   if (!CAPTURE_SOURCES.has(source)) return null;
 
@@ -353,11 +408,11 @@ export function validateCaptureBody(body: CaptureBody): {
     url: url.length > 0 ? url : null,
     text: text.length > 0 ? text : null,
     title: title.length > 0 ? title : null,
-    description: description.length > 0 ? description : null,
+    description: description.length > 0 ? description.slice(0, 2000) : null,
     previewImageUrl: previewImageUrl.length > 0 ? previewImageUrl : null,
     faviconUrl: faviconUrl.length > 0 ? faviconUrl : null,
-    siteName: siteName.length > 0 ? siteName : null,
-    os: os.length > 0 ? os : null,
+    siteName: siteName.length > 0 ? siteName.slice(0, 200) : null,
+    os: os.length > 0 ? os.slice(0, 100) : null,
     selector,
     source,
   };

@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Security / Edge functions]** Bound capture request bodies, validate capture preview and favicon URL schemes, verify notification dispatch credentials in constant time, and enforce account-deletion upstream timeouts.
+
 - **[Security / Attachment storage]** Restrict attachment extensions to alphanumeric values to block storage key traversal, remove wildcard CORS fallback for untrusted origins, force attachment disposition on signed downloads, bound request bodies, and verify service credentials in constant time.
 
 - **[Security / Extension connect]** Prevent duplicate extension connection requests from overwriting existing approvals, bound request payloads and secrets, enforce atomic approval updates, and add constant-time secret verification.

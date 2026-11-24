@@ -182,3 +182,39 @@ Deno.test('capture validates UTF-8 content limits before network writes',async()
  assertEquals(validateCaptureBody({url:'https://example.com/'+ 'é'.repeat(4100)}),null);
  assert(validateCaptureBody({url:'https://example.com',markdown:'x'.repeat(204800),kind:'page'}));
 });
+
+Deno.test("capture rejects unsafe media schemes and oversized payloads", async () => {
+  const { validateCaptureBody } = await import("./index.ts");
+  assertEquals(
+    validateCaptureBody({
+      url: "https://example.com",
+      previewImageUrl: "javascript:alert(1)",
+      source: "browserExtension",
+    }),
+    null,
+  );
+  assertEquals(
+    validateCaptureBody({
+      url: "https://example.com",
+      faviconUrl: "data:text/html,<script>alert(1)</script>",
+      source: "browserExtension",
+    }),
+    null,
+  );
+
+  const handler = createCaptureHandler({
+    fetch: () => Promise.reject(new Error("fetch should not be called")),
+  });
+  const oversized = await handler(
+    new Request("https://example.test/capture", {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        url: "https://example.com",
+        markdown: "x".repeat(270_000),
+      }),
+    }),
+  );
+  assertEquals(oversized.status, 413);
+  assertEquals(oversized.headers.get("cache-control"), "no-store");
+});
