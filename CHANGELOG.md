@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Security / Downloads]** Resolve public downloads from published GitHub release metadata, validate actual asset names and IDs, preserve paused Android distribution, and remove privileged GitHub credentials from public release/download requests.
+
 - **[Security / Administration]** Authenticate staff before parsing operations requests, bound administrative mutation payloads and retain owner-only settings and role changes.
 
 - **[Security / Billing APIs]** Bound signed webhook payloads and purchase verification, checkout and portal requests before parsing; preserve signed UTF-8 bodies and apply Google provider request timeouts.
