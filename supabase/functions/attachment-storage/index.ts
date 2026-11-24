@@ -48,20 +48,22 @@ function isAllowedOrigin(origin: string | null): boolean {
 
 const corsHeaders = (request: Request): HeadersInit => {
   const origin = request.headers.get("origin");
-  const allowOrigin = isAllowedOrigin(origin) ? (origin ?? "*") : "*";
-  return {
-    "Access-Control-Allow-Origin": allowOrigin,
+  const headers: Record<string, string> = {
     "Access-Control-Allow-Headers":
       "authorization, x-client-info, apikey, content-type, x-amz-meta-sha256, x-amz-meta-attachment-id, x-amz-meta-user-id",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     Vary: "Origin",
   };
+  if (origin && isAllowedOrigin(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+  }
+  return headers;
 };
 
 const json = (request: Request, data: unknown, status: number): Response =>
   Response.json(data, {
     status,
-    headers: corsHeaders(request),
+    headers: { ...corsHeaders(request), "Cache-Control": "no-store" },
   });
 
 const handler = async (request: Request): Promise<Response> => {
@@ -71,6 +73,10 @@ const handler = async (request: Request): Promise<Response> => {
   }
 
   if (request.method === "OPTIONS") {
+    const origin = request.headers.get("origin");
+    if (origin && !isAllowedOrigin(origin)) {
+      return new Response(null, { status: 403, headers: corsHeaders(request) });
+    }
     return new Response(null, { status: 204, headers: corsHeaders(request) });
   }
   if (request.method !== "POST") {
@@ -81,8 +87,11 @@ const handler = async (request: Request): Promise<Response> => {
   if (!token) return json(request, { error: "Authentication required" }, 401);
   let body: AttachmentBody;
   try {
-    body = await request.json();
-  } catch {
+    body = await readBoundedJson(request, 16_384) as AttachmentBody;
+  } catch (error) {
+    if (error instanceof RequestError) {
+      return json(request, { error: error.message }, error.status);
+    }
     return json(request, { error: "Invalid JSON body" }, 400);
   }
 
@@ -90,7 +99,9 @@ const handler = async (request: Request): Promise<Response> => {
     const action = requireString(body.action, "action");
     if (action === 'delete-account-files') {
       const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-      if (!serviceKey || token !== serviceKey) return json(request, { error: 'Unauthorized' }, 401);
+      if (!serviceKey || serviceKey.length < 24 || !constantTimeEqual(token, serviceKey)) {
+        return json(request, { error: 'Unauthorized' }, 401);
+      }
       const accountId = requireUuid(body.accountId, 'accountId');
       const client = r2Client();
       // Re-list from the start after each batch: deletion does not skip continuation keys.
@@ -198,11 +209,15 @@ async function prepareDownload(
   if (!row?.r2_object_key) {
     throw new RequestError("Attachment is not available remotely", 404);
   }
+  if (!row.r2_object_key.startsWith(`users/${userId}/`) || row.r2_object_key.includes("..")) {
+    throw new RequestError("Unauthorized attachment ownership", 403);
+  }
   const downloadUrl = await getSignedUrl(
     r2Client(),
     new GetObjectCommand({
       Bucket: requiredEnv("R2_BUCKET"),
       Key: row.r2_object_key,
+      ResponseContentDisposition: "attachment",
     }),
     { expiresIn: signedUrlTtl() },
   );
@@ -221,8 +236,15 @@ async function deleteAttachment(
   const attachmentId = requireUuid(body.attachmentId, "attachmentId");
   const row = await ownedAttachment(attachmentId, userId);
   let objectKey = row?.r2_object_key;
-  if (!objectKey && typeof body.extension === "string" && body.extension.length > 0) {
-    objectKey = objectKeyFor(userId, attachmentId, body.extension.toLowerCase());
+  if (objectKey && (!objectKey.startsWith(`users/${userId}/`) || objectKey.includes(".."))) {
+    throw new RequestError("Unauthorized attachment ownership", 403);
+  }
+  if (!objectKey && typeof body.extension === "string" && body.extension.trim().length > 0) {
+    const ext = body.extension.trim().toLowerCase();
+    if (!/^[a-z0-9]{1,16}$/.test(ext)) {
+      throw new RequestError("Invalid file extension", 400);
+    }
+    objectKey = objectKeyFor(userId, attachmentId, ext);
   }
   if (objectKey) {
     try {
@@ -275,7 +297,9 @@ async function deleteItem(request: Request, userId: string, body: AttachmentBody
     deleteRecords: async () => {
       const serviceKey = requiredEnv('SUPABASE_SERVICE_ROLE_KEY');
       const response = await fetch(`${requiredEnv('SUPABASE_URL')}/rest/v1/rpc/finish_permanent_item_deletion`, {
-        method: 'POST', headers: { apikey: serviceKey, authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' },
+        method: 'POST',
+        signal: AbortSignal.timeout(15_000),
+        headers: { apikey: serviceKey, authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ target_item_id: itemId, owner_id: userId }),
       });
       if (!response.ok) throw new Error(`Item deletion failed with ${response.status}`);
@@ -305,7 +329,7 @@ function validateAttachment(body: AttachmentBody): ValidAttachment {
   const mimeType = requireString(body.mimeType, "mimeType").toLowerCase();
   const byteSize = body.byteSize;
   const sha256 = requireString(body.sha256, "sha256").toLowerCase();
-  if (extension.length === 0 || extension.length > 50) {
+  if (!/^[a-z0-9]{1,16}$/.test(extension)) {
     throw new RequestError("Invalid file extension", 400);
   }
   if (mimeType.length === 0 || mimeType.length > 128) {
@@ -339,6 +363,7 @@ async function reserveUploadQuota(attachment: ValidAttachment, userId: string): 
   const serviceKey = requiredEnv("SUPABASE_SERVICE_ROLE_KEY");
   const response = await fetch(`${requiredEnv("SUPABASE_URL")}/rest/v1/rpc/reserve_storage_upload`, {
     method: "POST",
+    signal: AbortSignal.timeout(15_000),
     headers: {
       apikey: serviceKey,
       authorization: `Bearer ${serviceKey}`,
@@ -394,6 +419,7 @@ async function adminGet(path: string): Promise<unknown> {
   const response = await fetch(
     `${requiredEnv("SUPABASE_URL")}/rest/v1/${path}`,
     {
+      signal: AbortSignal.timeout(15_000),
       headers: { apikey: serviceKey, authorization: `Bearer ${serviceKey}` },
     },
   );
@@ -420,6 +446,13 @@ function objectKeyFor(
   attachmentId: string,
   extension: string,
 ): string {
+  if (
+    !/^[0-9a-f-]{36}$/i.test(userId) ||
+    !/^[0-9a-f-]{36}$/i.test(attachmentId) ||
+    !/^[a-z0-9]{1,16}$/.test(extension)
+  ) {
+    throw new RequestError("Invalid attachment object key", 400);
+  }
   return `users/${userId}/attachments/${attachmentId}/original.${extension}`;
 }
 
@@ -459,11 +492,62 @@ function requireUuid(value: unknown, name: string): string {
 }
 
 class RequestError extends Error {
-  constructor(message: string, readonly status: number) {
+  readonly status: number;
+  constructor(message: string, status: number) {
     super(message);
+    this.status = status;
   }
 }
 
-export { handler, objectKeyFor, validateAttachment };
+function constantTimeEqual(left: string, right: string): boolean {
+  if (left.length !== right.length) return false;
+  let diff = 0;
+  for (let i = 0; i < left.length; i++) {
+    diff |= left.charCodeAt(i) ^ right.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+async function readBoundedJson(request: Request, maxBytes: number): Promise<unknown> {
+  const lengthHeader = request.headers.get("content-length");
+  if (lengthHeader !== null && Number(lengthHeader) > maxBytes) {
+    throw new RequestError("Request too large", 413);
+  }
+  const reader = request.body?.getReader();
+  if (!reader) throw new RequestError("Invalid JSON body", 400);
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        throw new RequestError("Request too large", 413);
+      }
+      chunks.push(value);
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+  const combined = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    const parsed: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(combined));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new RequestError("Invalid JSON body", 400);
+    }
+    return parsed;
+  } catch (error) {
+    if (error instanceof RequestError) throw error;
+    throw new RequestError("Invalid JSON body", 400);
+  }
+}
+
+export { corsHeaders, handler, isAllowedOrigin, objectKeyFor, validateAttachment };
 
 if (import.meta.main) Deno.serve(handler);

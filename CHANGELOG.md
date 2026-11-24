@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Security / Attachment storage]** Restrict attachment extensions to alphanumeric values to block storage key traversal, remove wildcard CORS fallback for untrusted origins, force attachment disposition on signed downloads, bound request bodies, and verify service credentials in constant time.
+
 - **[Security / Extension connect]** Prevent duplicate extension connection requests from overwriting existing approvals, bound request payloads and secrets, enforce atomic approval updates, and add constant-time secret verification.
 
 - **[Security / Reader export]** Construct reader HTML from escaped content and allowlisted markup, restrict link and image destinations, validate oEmbed metadata, and match actual media-provider domains.

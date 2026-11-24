@@ -2,6 +2,7 @@ export async function authenticateAccount(token: string, options: { supabaseUrl:
   const fetcher = options.fetch || fetch;
   const response = await fetcher(`${options.supabaseUrl}/auth/v1/user`, {
     method: 'GET',
+    signal: AbortSignal.timeout(10_000),
     headers: { apikey: options.anonKey, authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
   });
   if (!response.ok) return null;
