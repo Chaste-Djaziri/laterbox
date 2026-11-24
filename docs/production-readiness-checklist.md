@@ -60,6 +60,8 @@
 
 - [x] Wire admin/dashboard role mutation to the transactional role RPC; enforce owner authorization inside the database function, serialize target assignments, reject null roles, and preserve protected owners. Expanded PGlite regression passed; `npm test` exit 0; commit `ddcceec7`. Live migration not yet applied.
 
+- [x] Upgrade Next.js and ESLint config to 16.4.6; local production dependency re-audit no longer flags Next.js or its bundled PostCSS, and `npm test` exit 0. Commit `71287671`. Production build and remaining critical `proxy-addr` still open.
+
 ### In progress / not verified
 
 - AI Organizer is authenticated and quota-protected in local code. Web tests exit 0; confirm frontend entitlement behavior and error feedback on real clients.
@@ -279,6 +281,8 @@ Review status is not an access certification. Paths below are relative to `later
 
 | 2026-11-24 | Transactional admin role wiring | Dashboard invokes owner-checked, serialized RPC; PGlite regression passed, web test command exit 0. Both pending RPCs absent from live DB, confirmed by read-only query | ddcceec7 |
 
+| 2026-11-24 | Patched Next.js dependency | Next.js and ESLint config 16.4.6 installed; production audit 16 → 14 findings, 2 → 1 critical; npm test exit 0 | 71287671 |
+
 ## Blockers and open decisions
 
 - Local Deno CLI (`deno`) is not installed in this environment; Edge Function changes were verified using Node runtime checks, TypeScript transpile diagnostics, and wired into GitHub Actions (`.github/workflows/release.yml`).
@@ -287,4 +291,4 @@ Review status is not an access certification. Paths below are relative to `later
 - `laterbox-web` ESLint (`npm run lint`) still fails on pre-existing lint errors in untouched UI/utility files (`94 errors, 94 warnings` baseline).
 - Native iOS, macOS, and Android source audits, builds, and UI tests remain pending, along with live Cloudflare production smoke tests, multi-session quota concurrency tests, and Supabase leaked-password protection settings.
 
-- Fresh production dependency audit successfully executed after RelayOS approval: `npm audit --omit=dev --json` and `npm audit --omit=dev` both exited 1 due to unresolved advisories. Confirmed critical affected packages: `next@16.2.11` (recommended `16.4.6`) and `proxy-addr@2.0.7` (GHSA-jqcg-44mw-7w3h; compatible audit fix available). OpenNext Cloudflare 1.20.2 and OpenNext AWS 4.1.0 declare Next peer range `>=15.5.21 <16 || >=16.2.11`; this permits 16.4.6 but does not prove runtime compatibility. Do not force the audit's suggested OpenNext 0.3.0 downgrade. Report output truncated; rerun after upgrades. Approval for exact targeted Next/ESLint upgrade command requested; no claim of dependency remediation until re-audit and builds pass.
+- Fresh production dependency audit successfully executed after RelayOS approval: `npm audit --omit=dev --json` and `npm audit --omit=dev` both exited 1 due to unresolved advisories. Confirmed critical affected packages: `next@16.2.11` (recommended `16.4.6`) and `proxy-addr@2.0.7` (GHSA-jqcg-44mw-7w3h; compatible audit fix available). OpenNext Cloudflare 1.20.2 and OpenNext AWS 4.1.0 declare Next peer range `>=15.5.21 <16 || >=16.2.11`; this permits 16.4.6 but does not prove runtime compatibility. Do not force the audit's suggested OpenNext 0.3.0 downgrade. Report output truncated; rerun after upgrades. Targeted upgrade completed and committed; production re-audit reports 14 findings (1 critical, 7 high, 6 moderate), with Next.js no longer flagged. Non-forced `npm audit fix --omit=dev` approval requested for remaining compatible updates. Full build still pending.
