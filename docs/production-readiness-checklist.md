@@ -58,6 +58,8 @@
 - [x] Audit `laterbox-extension/` manifests, background worker, bridge, popup, and sidepanel: 0 `innerHTML`/unsafe DOM sinks found; strict `sender.id` and HTTPS origin checks verified; `npm run typecheck` and `73/73` extension tests passed.
 - [x] Run full `laterbox-web` verification (`npx tsc --noEmit` exit 0; `npm test` 235/235 passing) and `npm audit --omit=dev` (16 advisories recorded in Blockers).
 
+- [x] Wire admin/dashboard role mutation to the transactional role RPC; enforce owner authorization inside the database function, serialize target assignments, reject null roles, and preserve protected owners. Expanded PGlite regression passed; `npm test` exit 0; commit `ddcceec7`. Live migration not yet applied.
+
 ### In progress / not verified
 
 - AI Organizer is authenticated and quota-protected in local code. Web tests exit 0; confirm frontend entitlement behavior and error feedback on real clients.
@@ -65,16 +67,16 @@
 - Quota RPC exists in the live database; all four local AI handlers are wired to it. Application changes have not been deployed. SQL functional/concurrency checks and targeted quota test output remain outstanding.
 - Supabase edge enrichment now fails closed on DNS failures in local code, but connection-level DNS rebinding protection is not verified. Web enrichment has Cloudflare per-IP (10/minute) and per-location (300/minute) binding limits in local configuration, not deployed. Edge function rate limiting and a shared global abuse ceiling remain pending. Deno test command failed to execute; edge changes are not deployed.
 - Support ownership regression passed in web suite; cross-account integration testing and stronger guest receipt capabilities remain follow-up items.
-- Admin role checks, account deletion orchestration, payout settlement, billing routes and referral handlers received initial source review. Verify role/audit writes atomically, owner self-deletion recovery, payout ledger transitions, replay/settlement, abuse quotas, and upstream timeout behavior. No complete privilege or finance certification yet.
+- Admin role checks, account deletion orchestration, payout settlement, billing routes and referral handlers received initial source review. Verify live transactional role RPC and owner self-deletion recovery, payout ledger transitions, replay/settlement, abuse quotas, and upstream timeout behavior. No complete privilege or finance certification yet.
 - Download metadata now uses public GitHub API and a 120-second cache; verify production cache behavior, rate limits, real release history and redirect compatibility. The current resolver covers the latest 30 published/listed releases.
 - Legacy digest preview now displays sample data only; no tracked application caller was found for its retired POST endpoint. Real reminder sending remains in the scheduled Supabase function; audit dispatcher authorization and consent separately.
 
 ### Next action
 
-1. Finish connection-level SSRF protection and rate limits for the Supabase edge enrichment path; verify guest/client compatibility and both deployed runtimes. Web Worker local binding limits are implemented but not deployed. Cloudflare docs describe strictly-public global fetch routing; Supabase DNS preflight alone does not establish connection pinning.
-2. Run isolated AI quota and database regression tests with observable output; verify concurrency across separate database sessions and actual production RPC behavior. Obtain approval for TypeScript check and Deno tests.
-3. Review remaining public handlers (billing entitlement/prices, platform/status) and complete privileged finance/account/admin audits. Address payout ledger atomicity, provider timeouts and abuse/rate limits, transactional admin audit writes and owner recovery.
-4. Audit Supabase functions, RLS/grants and cross-account access. Then review native clients/extensions and release builds using the checklist. Commit each independent fix locally.
+1. Resolve the critical production dependency advisories. Obtain RelayOS approval for `npm audit --omit=dev --json`, identify exact advisory IDs and patched versions, validate Next/OpenNext compatibility, upgrade in an isolated local commit and rerun audit/typecheck/tests/build. Do not use forced audit fixes.
+2. Review and apply the two pending Supabase migrations in deployment order after explicit authorization, preserving their migration history. Both RPCs were confirmed absent in the live catalog. Keep automatic payout processing disabled until settlement/reconciliation checks pass.
+3. Verify connection-level SSRF protection, rate limiting and runtime behavior for the web Worker and Supabase Edge enrichment. Verify Deno tests, global limits, multi-session DB concurrency, and account/notification/storage isolation.
+4. Resolve lint baseline and complete native iOS/macOS/Android audits, release builds, cross-platform smoke tests, and operational gates. No GitHub push or application deployment without authorization.
 
 ## P0 — Launch blockers
 
@@ -275,10 +277,14 @@ Review status is not an access certification. Paths below are relative to `later
 | 2026-11-24 | Sole-owner guard and admin audit trail | Blocked sole-owner self-deletion (409), service-key/timeout check, affiliate audit log, transactional role-audit RPC | 7fade726 |
 | 2026-11-24 | Middleware CORS/headers and CI | Exact scheme CORS check, `Vary: Origin`, security headers (`tsc` + 235/235 web tests pass); CI Edge tests + `contents: read` | 9e68c5e9, 64d44931 |
 
+| 2026-11-24 | Transactional admin role wiring | Dashboard invokes owner-checked, serialized RPC; PGlite regression passed, web test command exit 0. Both pending RPCs absent from live DB, confirmed by read-only query | ddcceec7 |
+
 ## Blockers and open decisions
 
 - Local Deno CLI (`deno`) is not installed in this environment; Edge Function changes were verified using Node runtime checks, TypeScript transpile diagnostics, and wired into GitHub Actions (`.github/workflows/release.yml`).
-- Two additive local Supabase migrations (`supabase/migrations/20261124220000_atomic_payout_settlement.sql` and `supabase/migrations/20261124220500_transactional_admin_role_audit.sql`) are PGlite-verified and awaiting explicit user authorization before applying remotely.
+- Two additive local Supabase migrations (`supabase/migrations/20261124220000_atomic_payout_settlement.sql` and `supabase/migrations/20261124220500_transactional_admin_role_audit.sql`) are PGlite-verified and awaiting explicit user authorization before applying remotely. Live catalog confirmed both RPCs absent. Admin dashboard now requires the transactional role RPC, so migrations must precede application deployment.
 - `npm audit --omit=dev` in `laterbox-web` reports 16 advisories (2 critical in `next@16.2.11`, 8 high including `body-parser`/`brace-expansion`/`undici`, 6 moderate including `glob`/`minimatch`). Upgrading `next` / `@opennextjs/cloudflare` requires validating OpenNext compatibility rather than running `npm audit fix --force`.
 - `laterbox-web` ESLint (`npm run lint`) still fails on pre-existing lint errors in untouched UI/utility files (`94 errors, 94 warnings` baseline).
 - Native iOS, macOS, and Android source audits, builds, and UI tests remain pending, along with live Cloudflare production smoke tests, multi-session quota concurrency tests, and Supabase leaked-password protection settings.
+
+- Fresh dependency audit command requires local RelayOS approval (exact `npm audit --omit=dev --json`, request `qA74vGOFT4PA8kZ4CpLia364`); no dependency upgrade has been made. Current advisory counts are from the prior audit report, not a fresh scan.
