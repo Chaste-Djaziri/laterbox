@@ -1,3 +1,5 @@
+import { enforceRemoteAiQuota } from '@/lib/security/remote-ai-quota';
+import { readBoundedJson, RequestBodyError } from '@/lib/security/bounded-json';
 import {requireFeature} from '@/lib/platform/operations';
 import { getBillingAdminClient, getRequestUser } from '@/lib/billing/server';
 import { NextRequest, NextResponse } from 'next/server';
@@ -33,7 +35,7 @@ export async function POST(req: NextRequest) {
     if (!user) return NextResponse.json({ success: false, error: 'Authentication required.' }, { status: 401 });
     const { data: pro, error: entitlementError } = await getBillingAdminClient().rpc('has_pro_entitlement', { target_user_id: user.id });
     if (entitlementError || pro !== true) return NextResponse.json({ success: false, error: 'Verified Pro access required.' }, { status: 403 });
-    const body = (await req.json()) as { items?: any[]; existingCollections?: string[] };
+    const body = (await readBoundedJson(req, 200_000)) as { items?: any[]; existingCollections?: string[] };
     const { items, existingCollections = [] } = body;
 
     if (!Array.isArray(items) || items.length === 0 || items.length > 100 || !Array.isArray(existingCollections) || existingCollections.length > 100) {
@@ -132,6 +134,8 @@ Respond strictly in valid JSON format matching this schema:
 
     for (const model of modelsToTry) {
       try {
+        const quotaResponse = await enforceRemoteAiQuota(user.id);
+        if (quotaResponse) return quotaResponse;
         const res = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
           {
@@ -257,11 +261,12 @@ Respond strictly in valid JSON format matching this schema:
       suggestions,
     });
   } catch (error) {
+    if (error instanceof RequestBodyError) return Response.json({ error: error.message }, { status: error.status });
     console.error('[AI Organize] Route exception:', error);
     return NextResponse.json(
       {
         success: false,
-        error: error instanceof Error ? error.message : 'Failed to process AI organization.',
+        error: 'Failed to process AI organization.',
       },
       { status: 500 }
     );

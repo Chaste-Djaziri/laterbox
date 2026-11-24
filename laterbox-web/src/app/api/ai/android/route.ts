@@ -1,3 +1,5 @@
+import { enforceRemoteAiQuota } from '@/lib/security/remote-ai-quota';
+import { readBoundedJson, RequestBodyError } from '@/lib/security/bounded-json';
 import {requireFeature} from '@/lib/platform/operations';
 import { NextResponse } from 'next/server';
 import { getBillingAdminClient, getRequestUser } from '@/lib/billing/server';
@@ -20,13 +22,15 @@ export async function POST(request: Request) {
     const { data: pro, error } = await admin.rpc('has_pro_entitlement', { target_user_id: user.id });
     if (error || pro !== true) return NextResponse.json({ error: 'Verified Pro access required.' }, { status: 403 });
 
-    const body = (await request.json()) as { prompt?: unknown };
+    const body = (await readBoundedJson(request, 64_000)) as { prompt?: unknown };
     if (typeof body.prompt !== 'string' || !body.prompt.trim() || body.prompt.length > 12000) {
       return NextResponse.json({ error: 'Invalid prompt.' }, { status: 400 });
     }
     const key = process.env.GEMINI_API_KEY;
     const model = process.env.ANDROID_GEMINI_MODEL;
     if (!key || !model || !/^[a-zA-Z0-9.-]+$/.test(model)) return NextResponse.json({ error: 'Fallback is not configured.' }, { status: 503 });
+    const quotaResponse = await enforceRemoteAiQuota(user.id);
+    if (quotaResponse) return quotaResponse;
     const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
@@ -62,7 +66,8 @@ export async function POST(request: Request) {
     if (!intents.has(action.intent) || stringFields.some(field => typeof action[field] !== 'string') ||
         !Array.isArray(action.tags) || action.tags.some((tag: unknown) => typeof tag !== 'string')) throw new Error('Invalid action');
     return NextResponse.json({ action }, { headers: { 'Cache-Control': 'no-store' } });
-  } catch {
+  } catch (error) {
+    if (error instanceof RequestBodyError) return Response.json({ error: error.message }, { status: error.status });
     return NextResponse.json({ error: 'Unable to complete remote generation.' }, { status: 502 });
   }
 }

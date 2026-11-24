@@ -1,3 +1,5 @@
+import { enforceRemoteAiQuota } from '@/lib/security/remote-ai-quota';
+import { readBoundedJson, RequestBodyError } from '@/lib/security/bounded-json';
 import {requireFeature} from '@/lib/platform/operations';
 import { NextResponse } from 'next/server';
 import { getBillingAdminClient, getRequestUser } from '@/lib/billing/server';
@@ -64,13 +66,13 @@ export async function POST(request: Request) {
     }
 
     // 2. Validate request body
-    const body = (await request.json()) as {
+    const body = (await readBoundedJson(request, 200_000)) as {
       query?: unknown;
       items?: AiSearchRequestItem[];
       referenceDate?: string;
     };
 
-    if (typeof body.query !== 'string' || !body.query.trim()) {
+    if (typeof body.query !== 'string' || !body.query.trim() || body.query.length > 12000) {
       return NextResponse.json(
         { error: 'A search query string is required.' },
         { status: 400 }
@@ -161,6 +163,10 @@ Return valid JSON adhering strictly to:
       modelName
     )}:generateContent?key=${apiKey}`;
 
+    const quotaResponse = await enforceRemoteAiQuota(user.id);
+
+    if (quotaResponse) return quotaResponse;
+
     const geminiRes = await fetch(geminiUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -169,6 +175,7 @@ Return valid JSON adhering strictly to:
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: {
           temperature: 0.1,
+          maxOutputTokens: 4096,
           responseMimeType: 'application/json',
         },
       }),
@@ -225,10 +232,11 @@ Return valid JSON adhering strictly to:
         : [],
       explanations: parsed.explanations || {},
     });
-  } catch (err: any) {
-    console.error('[Gemini Search Error]:', err);
+  } catch (error) {
+    if (error instanceof RequestBodyError) return Response.json({ error: error.message }, { status: error.status });
+    console.error('[Gemini Search Error]:', error);
     return NextResponse.json(
-      { error: err.message || 'Internal AI Search Error' },
+      { error: 'Internal AI Search Error' },
       { status: 500 }
     );
   }

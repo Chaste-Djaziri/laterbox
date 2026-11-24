@@ -91,6 +91,7 @@ test('allows Pro plan account to query Gemini and returns structured search resu
     if (url.includes('/rest/v1/rpc/has_pro_entitlement')) {
       return new Response('true', { headers: { 'Content-Type': 'application/json' } });
     }
+    if (url.includes('/rest/v1/rpc/consume_remote_ai_quota')) return new Response('0', { headers: { 'Content-Type': 'application/json' } });
     if (url.includes('generativelanguage.googleapis.com')) {
       geminiCalls++;
       return new Response(

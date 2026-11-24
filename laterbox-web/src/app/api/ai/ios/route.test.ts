@@ -71,6 +71,7 @@ test('Pro fallback validates structured actions using the configured model with 
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     if (url.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: '00000000-0000-4000-8000-000000000001', aud: 'authenticated' }), { headers: { 'Content-Type': 'application/json' } });
     if (url.includes('/rest/v1/rpc/has_pro_entitlement')) return new Response('true', { headers: { 'Content-Type': 'application/json' } });
+    if (url.includes('/rest/v1/rpc/consume_remote_ai_quota')) return new Response('0', { headers: { 'Content-Type': 'application/json' } });
     assert.equal(url, 'https://generativelanguage.googleapis.com/v1beta/interactions');
     geminiCalls++;
     const request = JSON.parse(String(init?.body));
