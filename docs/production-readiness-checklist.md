@@ -214,19 +214,19 @@
 
 | Area | Coverage | Evidence / next step |
 | --- | --- | --- |
-| Web AI routes | Local hardening committed | Four routes inspected; all provider attempts quota-gated, bounded JSON, web suite exit 0; isolated quota tests and production verification pending |
-| Web enrichment | Local hardening committed | Public URL checks, Cloudflare limits and shared upstream deadline; production smoke test, edge/global limits and rebinding verification pending |
-| Supabase quota migration | Permission checks complete; regression fixture added | Version `20261124184435`; web suite exit 0, isolated quota output and separate-session concurrency verification pending |
-| Supabase enrichment | Initial hardening committed | DNS fail-closed and redirect/size checks; Deno command execution failed; rebinding protection unverified |
+| Web AI routes | Hardened and unit-tested | Header API keys, circuit breaker, input/date sanitization, prompt-injection guards, output ID/enum filtering (`026d5cb5`); 13/13 AI tests + `tsc` pass; multi-session DB concurrency and live deployment pending |
+| Web enrichment | Hardened and SSRF-tested | Public URL checks, Cloudflare limits, shared deadline, fixed YouTube embed regex, `public-fetch.test.ts` (`49605b8b`, `e2fd8b7f`); production Cloudflare smoke test pending |
+| Supabase quota migration | Permission checks complete; regression fixture added | Version `20261124184435`; PGlite fixture passes in full `npm test` (235/235); multi-session concurrency verification pending |
+| Supabase edge functions | Hardened and Node-verified | `extension-connect` (`80055d46`), `attachment-storage` (`6eca3b9f`), `capture`/`notifications`/`delete-account` (`064cb184`), `enrich-url` (`098d4711`); Edge tests wired into CI (`64d44931`); local Deno & live Edge deploy pending |
 | Web support API | Ownership flaw fixed | Web regression passed; real cross-account test and guest receipt review pending |
-| Remaining web API routes | Inventory and substantial first-pass review | Initial source review of account/admin/billing/referral/download/digest handlers; billing entitlement/prices and platform/status pending; deeper dependencies and tests remain |
-| Supabase database/functions | Live security advisor and initial RPC review | All 45 public tables RLS enabled; anonymous privileged function warnings 16 → 3; authenticated warnings 16 → 7. Migration applied and grants sampled. Deep policy/ownership and remaining RPC audit pending |
+| Remaining web API routes | All 34 handlers inspected | Added `billing/prices` cache (`e2d819ac`), `system-status` 503 honest fallback (`e2d819ac`), `billing/entitlement` & `platform/status` & `health` inspected; deeper integration tests remain |
+| Supabase database/functions | Live security advisor + local atomic RPC migrations | All 45 public tables RLS enabled; local migrations `20261124220000` (atomic payout finalization) and `20261124220500` (transactional role audit) verified in PGlite, pending remote authorization; deep policy audit pending |
 | Reader export | Initial hardening committed | Allowlisted HTML, escaped text, public URL references, media domain boundaries and regression fixture; legacy stored data/native renderers pending |
-| Admin and account | Initial source review | Mutation limits/auth ordering hardened; transactional audit, owner recovery, deletion lifecycle and explicit role tests pending |
-| Billing and referral settlement | Initial source review | Webhook/purchase body bounds and Google timeouts; finance replay, atomic ledger and abuse checks pending |
-| Email digest | Legacy endpoint remediated | Client sends disabled; static preview tests passed; scheduled dispatcher audit pending |
+| Admin and account | Hardened and unit-tested | Sole-owner self-deletion guard, service-key check/timeout, affiliate audit rows, 404/401/403 denial tests (`7fade726`); remote apply of `20261124220500` pending |
+| Billing and referral settlement | Hardened and PGlite-tested | Paddle webhook 401/503/400 status codes (`f36cbf3d`), `affiliate_finalize_payout` atomic RPC + timeouts + run caps (`a021a60c`), Earn body bounds (`e2d819ac`); remote apply of `20261124220000` pending |
+| Email digest | Legacy endpoint remediated | Client sends disabled; static preview tests passed; scheduled dispatcher `notifications` constant-time secret added (`064cb184`) |
 | Releases and downloads | Initial hardening verified by tests | Published metadata and asset identity; no privileged token; live cache/download smoke tests pending |
-| Mobile, extensions, CI | Pending comprehensive review | Inspect first-party sources and run tests |
+| Middleware, CI, Extensions | Audited and hardened | Strict CORS scheme + security headers (`9e68c5e9`), CI Edge tests + `contents: read` (`64d44931`), `laterbox-extension` typecheck + 73/73 tests pass; native iOS/macOS/Android builds pending |
 
 ## Web API review queue (34 tracked handlers)
 
