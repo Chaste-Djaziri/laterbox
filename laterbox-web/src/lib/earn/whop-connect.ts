@@ -112,6 +112,7 @@ export async function verifiedWhopUser(
 ):Promise<string> {
   const tokenResponse=await fetch(`${config.host}/oauth/token`,{
     method:'POST',cache:'no-store',
+    signal:AbortSignal.timeout(15_000),
     headers:{'Content-Type':'application/json'},
     body:JSON.stringify({
       grant_type:'authorization_code',code,redirect_uri:config.uri,
@@ -124,11 +125,17 @@ export async function verifiedWhopUser(
   if(tokens.id_token) {
     const parts=tokens.id_token.split('.');
     if(parts.length!==3)throw new WhopConnectError('identity');
-    const body=JSON.parse(Buffer.from(parts[1],'base64url').toString('utf8')) as {nonce?:string};
+    let body:{nonce?:string};
+    try {
+      body=JSON.parse(Buffer.from(parts[1],'base64url').toString('utf8')) as {nonce?:string};
+    } catch {
+      throw new WhopConnectError('identity');
+    }
     if(body.nonce!==state.nonce)throw new WhopConnectError('identity');
   }
   const response=await fetch(`${config.host}/oauth/userinfo`,{
     headers:{Authorization:`Bearer ${tokens.access_token}`},cache:'no-store',
+    signal:AbortSignal.timeout(15_000),
   });
   if(!response.ok)throw new WhopConnectError('userinfo',response.status);
   const user=await response.json() as {sub?:string};

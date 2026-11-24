@@ -1,4 +1,5 @@
 // laterbox-web/src/app/api/earn/validate/route.ts
+import { readBoundedJson, RequestBodyError } from '@/lib/security/bounded-json';
 import {NextResponse} from 'next/server';
 import {getRequestUser,getBillingAdminClient} from '@/lib/billing/server';
 import {earnSettings,lookupReferral} from '@/lib/earn/affiliate';
@@ -8,9 +9,9 @@ export const dynamic='force-dynamic';
 
 export async function POST(request:Request) {
   const user=await getRequestUser(request);
-  if(!user?.id)return NextResponse.json({error:'Sign in to use a referral code.'},{status:401});
+  if(!user?.id)return NextResponse.json({error:'Sign in to use a referral code.'},{status:401,headers:{'Cache-Control':'no-store'}});
   let body:{code?:unknown;plan?:unknown};
-  try{body=await request.json();}catch{return NextResponse.json({error:'Invalid request.'},{status:400});}
+  try{body=await readBoundedJson(request,4096) as typeof body;}catch(error){return NextResponse.json({error:'Invalid request.'},{status:error instanceof RequestBodyError?error.status:400,headers:{'Cache-Control':'no-store'}});}
   const plan=parseWhopPlan(body.plan);
   if(!plan)return NextResponse.json({error:'Select a valid plan.'},{status:400});
   try {

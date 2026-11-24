@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Security / Public APIs & Earn]** Cache public plan pricing and service status with upstream timeouts, remove false-healthy status fallbacks, bound Earn request bodies, and tighten Whop OAuth timeouts.
+
 - **[Security / Remote AI]** Move Gemini API keys from query strings to request headers, add a global remote AI circuit breaker, harden prompt-injection and input sanitization, and strictly validate model outputs against request item IDs and allowed enums.
 
 - **[Security / Web enrichment]** Fix YouTube embed identifier matching, encode favicon domain parameters, enforce no-store caching on enrichment responses, and add SSRF and redirect regression tests.

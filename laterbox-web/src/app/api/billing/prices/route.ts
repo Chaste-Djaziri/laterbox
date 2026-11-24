@@ -1,7 +1,6 @@
 // laterbox-web/src/app/api/billing/prices/route.ts
 import { NextResponse } from 'next/server';
-import { WHOP_PLAN_KEYS, normalizeWhopPlan, type WhopPriceCatalog } from '@/lib/billing/whop-prices';
-import { whopPlanId, whopServer } from '@/lib/billing/whop';
+import { getCachedWhopPrices } from '@/lib/billing/prices-cache';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,15 +8,11 @@ export const dynamic = 'force-dynamic';
 // No API keys or checkout identities are returned to browsers.
 export async function GET() {
   try {
-    const client = whopServer();
-    const entries = await Promise.all(WHOP_PLAN_KEYS.map(async key => {
-      const configuredId = whopPlanId(key);
-      const plan = await client.plans.retrieve({ id: configuredId });
-      if (plan.id !== configuredId) throw new Error('Whop plan ID mismatch.');
-      return [key, normalizeWhopPlan(key, plan)] as const;
-    }));
-    const prices = Object.fromEntries(entries) as WhopPriceCatalog;
-    return NextResponse.json({ prices }, { headers: { 'Cache-Control': 'no-store' } });
+    const prices = await getCachedWhopPrices();
+    return NextResponse.json(
+      { prices },
+      { headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' } },
+    );
   } catch (error) {
     console.error('[whop] Failed to load live plan pricing', error);
     return NextResponse.json(
