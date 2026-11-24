@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Security / Account & Administration]** Prevent the sole platform owner from self-deleting, enforce attachment-cleanup credential checks and timeouts, audit affiliate status updates, and add a transactional role-audit database RPC.
+
 - **[Security / Earn settlement]** Add atomic payout finalization database RPC, enforce upstream transfer timeouts, and apply configurable per-run payout count and dollar guardrails.
 
 - **[Security / Billing webhooks]** Return explicit 401, 503, and 400 status codes on Paddle webhook signature failures, missing secrets, and malformed JSON payloads.

@@ -49,7 +49,8 @@ export async function PATCH(request:Request){
      throw earnError;
     }
    }
-   await db.from('platform_operations_audit').insert({actor_id:auth.user.id,action:'feature',target:body.feature,previous:{enabled:before.features[body.feature as keyof typeof before.features]},next:{enabled:body.enabled}});
+   const {error:auditError}=await db.from('platform_operations_audit').insert({actor_id:auth.user.id,action:'feature',target:body.feature,previous:{enabled:before.features[body.feature as keyof typeof before.features]},next:{enabled:body.enabled}});
+   if(auditError)console.error('[operations] audit write failed',auditError.code);
    return NextResponse.json({updated:true,operations:await readOperations()},{headers});
   }
   if(body.action==='maintenance'){
@@ -70,7 +71,8 @@ export async function PATCH(request:Request){
    const next={maintenance_mode:mode,maintenance_starts_at:start||null,maintenance_ends_at:end||null,maintenance_message:message,updated_at:new Date().toISOString(),updated_by:auth.user.id};
    const {error}=await db.from('platform_operations').update(next).eq('id',true);
    if(error)throw error;
-   await db.from('platform_operations_audit').insert({actor_id:auth.user.id,action:'maintenance',target:mode,previous:{mode:before.maintenanceMode,start:before.maintenanceStartsAt,end:before.maintenanceEndsAt},next});
+   const {error:auditError}=await db.from('platform_operations_audit').insert({actor_id:auth.user.id,action:'maintenance',target:mode,previous:{mode:before.maintenanceMode,start:before.maintenanceStartsAt,end:before.maintenanceEndsAt},next});
+   if(auditError)console.error('[operations] audit write failed',auditError.code);
    return NextResponse.json({updated:true,operations:await readOperations()},{headers});
   }
   if(body.action==='ticket'){
@@ -80,7 +82,8 @@ export async function PATCH(request:Request){
    if(readError||!current)return NextResponse.json({error:'Ticket not found.'},{status:404});
    const {error}=await db.from('support_requests').update({status:body.status}).eq('id',body.ticketId);
    if(error)throw error;
-   await db.from('platform_operations_audit').insert({actor_id:auth.user.id,action:'support_ticket',target:body.ticketId,previous:{status:current.status},next:{status:body.status}});
+   const {error:auditError}=await db.from('platform_operations_audit').insert({actor_id:auth.user.id,action:'support_ticket',target:body.ticketId,previous:{status:current.status},next:{status:body.status}});
+   if(auditError)console.error('[operations] audit write failed',auditError.code);
    return NextResponse.json({updated:true},{headers});
   }
   return NextResponse.json({error:'Unsupported action.'},{status:400});

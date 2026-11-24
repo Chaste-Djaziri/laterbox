@@ -112,8 +112,15 @@ export async function PATCH(request:Request){
   if(typeof body.userId!=='string'||!uuid.test(body.userId)||!['active','suspended'].includes(String(body.status)))
    return NextResponse.json({error:'Invalid affiliate status.'},{status:400});
   if(body.userId===auth.user.id)return NextResponse.json({error:'Cannot suspend your own owner account.'},{status:403});
+  const {data:priorAffiliate,error:readAffiliateError}=await db.from('affiliate_profiles').select('status').eq('user_id',body.userId).maybeSingle();
+  if(readAffiliateError)return NextResponse.json({error:'Unable to inspect referral status.'},{status:503});
   const {error}=await db.from('affiliate_profiles').update({status:body.status}).eq('user_id',body.userId);
   if(error)return NextResponse.json({error:'Unable to update referral status.'},{status:503});
+  const {error:auditError}=await db.from('platform_operations_audit').insert({
+   actor_id:auth.user.id,action:'affiliate_status',target:body.userId,
+   previous:{status:priorAffiliate?.status??null},next:{status:body.status},
+  });
+  if(auditError)console.error('[admin] operations audit write failed',auditError.code);
   return NextResponse.json({updated:true},{headers:noStore});
  }
  return NextResponse.json({error:'Unsupported admin operation.'},{status:400});

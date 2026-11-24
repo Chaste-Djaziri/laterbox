@@ -10,11 +10,14 @@ export async function deleteApplicationAccount(accountId: string): Promise<void>
     const { error } = await admin.from('account_deletion_jobs').insert({ account_id: accountId });
     if (error && error.code !== '23505') throw error;
   }
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!serviceKey) throw new Error('Account cleanup service credentials are not configured.');
   const { error: stateError } = await admin.from('accounts').update({ state: 'deleting' }).eq('id', accountId);
   if (stateError) throw stateError;
   const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://ltjisrgldssqskcylcbj.supabase.co'}/functions/v1/attachment-storage`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`, apikey: process.env.SUPABASE_SERVICE_ROLE_KEY!, 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(20_000),
+    headers: { Authorization: `Bearer ${serviceKey}`, apikey: serviceKey, 'Content-Type': 'application/json' },
     body: JSON.stringify({ action: 'delete-account-files', accountId }),
   });
   if (!response.ok) throw new Error('Attachment cleanup failed. Deletion remains queued.');
