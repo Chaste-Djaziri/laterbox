@@ -1,3 +1,4 @@
+import { readBoundedJson, RequestBodyError } from '@/lib/security/bounded-json';
 // laterbox-web/src/app/api/admin/users/[id]/route.ts
 import {NextResponse} from 'next/server';
 import {getBillingAdminClient} from '@/lib/billing/server';
@@ -12,7 +13,7 @@ export async function DELETE(request:Request,{params}:{params:Promise<{id:string
  const {id}=await params;
  if(!uuid.test(id)||id===auth.user.id)return NextResponse.json({error:'You cannot delete your own account.'},{status:403});
  let body:{confirmEmail?:unknown;reason?:unknown};
- try{body=await request.json()}catch{return NextResponse.json({error:'Confirmation required.'},{status:400})}
+ try{body=await readBoundedJson(request,4096) as typeof body;}catch(error){return NextResponse.json({error:'Confirmation required.'},{status:error instanceof RequestBodyError?error.status:400})}
  const db=getBillingAdminClient();
  const [{data:staff,error:staffError},{data:user,error:userError}]=await Promise.all([
   db.from('platform_roles').select('role').eq('user_id',id).maybeSingle(),

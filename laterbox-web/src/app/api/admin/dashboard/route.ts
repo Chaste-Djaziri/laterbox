@@ -1,3 +1,4 @@
+import { readBoundedJson, RequestBodyError } from '@/lib/security/bounded-json';
 // laterbox-web/src/app/api/admin/dashboard/route.ts
 // Every read and mutation is authorized on the server against platform_roles.
 import {NextResponse} from 'next/server';
@@ -86,7 +87,7 @@ export async function PATCH(request:Request){
  try{auth=await authorizeAdmin(request,'owner');}catch{return NextResponse.json({error:'Authorization unavailable.'},{status:503});}
  if('error'in auth)return NextResponse.json({error:auth.error},{status:auth.status});
  let body:{action?:unknown;userId?:unknown;role?:unknown;status?:unknown};
- try{body=await request.json();}catch{return NextResponse.json({error:'Invalid request body.'},{status:400});}
+ try{body=await readBoundedJson(request,4096) as typeof body;}catch(error){return NextResponse.json({error:'Invalid request body.'},{status:error instanceof RequestBodyError?error.status:400});}
  const db=getBillingAdminClient();
  if(body.action==='role'){
   const target=body.userId;

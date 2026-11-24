@@ -1,3 +1,4 @@
+import { readBoundedJson, RequestBodyError } from '@/lib/security/bounded-json';
 // laterbox-web/src/app/api/admin/operations/route.ts
 import {NextResponse} from 'next/server';
 import {authorizeAdmin} from '@/lib/admin/platform-roles';
@@ -24,12 +25,12 @@ export async function GET(request:Request){
  }catch(error){console.error('[operations] read failed',error);return NextResponse.json({error:'Operations could not be loaded.'},{status:503})}
 }
 export async function PATCH(request:Request){
- let body:Input;
- try{body=await request.json()}catch{return NextResponse.json({error:'Invalid request.'},{status:400})}
- const requiredRole = body.action === 'ticket' ? 'manage' : 'owner';
  let auth:Awaited<ReturnType<typeof authorizeAdmin>>;
- try{auth=await authorizeAdmin(request,requiredRole);}catch{return NextResponse.json({error:'Authorization unavailable.'},{status:503})}
+ try{auth=await authorizeAdmin(request,'manage');}catch{return NextResponse.json({error:'Authorization unavailable.'},{status:503})}
  if('error'in auth)return NextResponse.json({error:auth.error},{status:auth.status});
+ let body:Input;
+ try{body=await readBoundedJson(request,4096) as Input;}catch(error){return NextResponse.json({error:'Invalid request.'},{status:error instanceof RequestBodyError?error.status:400})}
+ if(body.action!=='ticket' && auth.roles.staffRole!=='owner')return NextResponse.json({error:'Your LaterBox role does not permit this operation.'},{status:403});
  const db=getBillingAdminClient();
  try{
   if(body.action==='feature'){
@@ -73,7 +74,7 @@ export async function PATCH(request:Request){
    return NextResponse.json({updated:true,operations:await readOperations()},{headers});
   }
   if(body.action==='ticket'){
-   if(typeof body.ticketId!=='string'||!/^[0-9a-f-]{36}$/i.test(body.ticketId)||!['open','in_progress','resolved'].includes(String(body.status)))
+   if(typeof body.ticketId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.ticketId)||!['open','in_progress','resolved'].includes(String(body.status)))
     return NextResponse.json({error:'Invalid support request update.'},{status:400});
    const {data:current,error:readError}=await db.from('support_requests').select('id,status').eq('id',body.ticketId).maybeSingle();
    if(readError||!current)return NextResponse.json({error:'Ticket not found.'},{status:404});
