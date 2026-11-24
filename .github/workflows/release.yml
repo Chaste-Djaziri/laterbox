@@ -6,7 +6,7 @@ on:
     paths: ['laterbox-web/**', 'supabase/**', 'version.json', '.github/workflows/release.yml']
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: web-${{ github.ref }}
   cancel-in-progress: false
@@ -32,8 +32,8 @@ jobs:
           deno-version: v2.x
       - name: Validate backend contracts
         run: |
-          deno check supabase/functions/notifications/index.ts
-          deno test -A supabase/tests/notifications.test.ts supabase/functions/notifications/providers.test.ts supabase/functions/capture/capture.test.ts supabase/functions/extension-connect/extension-connect.test.ts
+          deno check supabase/functions/notifications/index.ts supabase/functions/enrich-url/index.ts supabase/functions/extension-connect/index.ts supabase/functions/capture/index.ts supabase/functions/attachment-storage/index.ts
+          deno test -A supabase/tests/notifications.test.ts supabase/functions/notifications/providers.test.ts supabase/functions/capture/capture.test.ts supabase/functions/extension-connect/extension-connect.test.ts supabase/functions/enrich-url/security.test.ts supabase/functions/enrich-url/classification.test.ts supabase/functions/attachment-storage/security.test.ts
       - name: Build Cloudflare application
         working-directory: laterbox-web
         env:
