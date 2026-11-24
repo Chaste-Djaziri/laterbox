@@ -29,26 +29,34 @@
 - [x] Create and apply Supabase migration `20261124184435_remote_ai_quota` to the LaterBox project; save the matching SQL in the local migration directory.
 - [x] Verify quota-table RLS and grants: anonymous read and authenticated insert denied; anon/authenticated RPC execution denied; service-role RPC execution allowed.
 
+- [x] Commit the four initial security changes independently on local main: `2e3481d0`, `dda16f89`, `17046778`, `d60220ab`.
+- [x] Wire shared quota RPC into all four remote AI routes; charge each provider attempt, including organizer retries and iOS alternative-provider fallback. Commit `8bd13d7f`.
+- [x] Add bounded JSON reader to remote AI routes; return 400/413 on invalid/oversized requests; add quota and body regression tests.
+- [x] Fix support-ticket ownership bypass; restrict ID-based lookups to guest-owned tickets while account-owned tickets require their verified owner. Regression test passed; commit `d8e7d352`.
+- [x] Inventory 34 web API handlers using tracked-source search.
+- [x] Write initial Supabase enrichment fail-closed DNS, URL/redirect validation, request/response bounds and regression tests. Commit `fb06f5e6`; runtime tests pending.
+
 ### In progress / not verified
 
-- AI Organizer changes are local and untested. Confirm frontend behavior, entitlement handling and error feedback.
+- AI Organizer is authenticated and quota-protected in local code. Web tests exit 0; confirm frontend entitlement behavior and error feedback on real clients.
 - Web enrichment helper and route are local and untested. In particular, verify production Cloudflare behavior, connection-level SSRF protection and local development behavior; do not assume DNS preflight alone prevents rebinding.
-- Quota RPC exists in the live database but is not yet wired into the four web AI routes. No provider quota enforcement is active merely because the migration exists.
-- Initial changes remain uncommitted as of the last verified `git status --short --branch`.
+- Quota RPC exists in the live database; all four local AI handlers are wired to it. Application changes have not been deployed. SQL functional/concurrency checks and targeted quota test output remain outstanding.
+- Supabase edge enrichment now fails closed on DNS failures in local code, but connection-level DNS rebinding protection is not verified. Deno test command failed to execute; edge changes are not deployed.
+- Support ownership regression passed in web suite; cross-account integration testing and stronger guest receipt capabilities remain follow-up items.
 
 ### Next action
 
-1. Wire the shared quota into every remote AI provider attempt, including retries and fallback providers. Fail closed if quota checking is unavailable; return HTTP 429 with Retry-After when exhausted.
-2. Add tests for authorization, quota exhaustion and provider-call prevention. Verify the migration's behavior and concurrent requests, not just privileges.
-3. Finish SSRF and public-enrichment abuse protection, including the Supabase edge function, guest and authenticated callers, and deployment-runtime verification.
-4. Continue through the remaining P0 gates, then P1 and P2. Make independent local commits as each logical fix is verified.
+1. Verify the quota SQL with functional and concurrency tests; obtain isolated regression-test output and complete AI input schema / response validation.
+2. Finish SSRF protection with verified connection-level public egress and public abuse limits on both enrichment paths. Verify guest/client compatibility, runtime DNS behavior and Deno tests.
+3. Review all remaining API handlers in the inventory below, prioritizing admin, billing webhooks, payout/settlement, account deletion, scheduled jobs and storage.
+4. Review database RLS/grants and cross-account tests; continue P0, P1 and P2 in order. Commit changes locally.
 
 ## P0 — Launch blockers
 
 ### Remote AI
 
-- [ ] Integrate quota RPC into `/api/ai/organize`, `/api/ai/ios`, `/api/ai/android`, and `/api/ai/search`.
-- [ ] Count every paid upstream provider attempt, including Gemini retry/fallback and alternative providers; prevent bypass by switching platforms.
+- [x] Integrate quota RPC into `/api/ai/organize`, `/api/ai/ios`, `/api/ai/android`, and `/api/ai/search`.
+- [x] Count every paid upstream provider attempt in the four inspected routes, including Gemini retry/fallback and alternative providers; share the same account quota across platforms (local source verified; database/concurrency tests tracked separately).
 - [ ] Verify rolling limits of 10 attempts/minute, 100/24 hours and 1,500/30 days; test concurrency, expiry, and account isolation.
 - [ ] Fail closed on quota database errors; return 429 and Retry-After for quota exhaustion.
 - [ ] Verify unauthenticated, invalid-token, expired-token, free/unentitled and revoked-entitlement requests do not reach AI providers.
@@ -72,6 +80,8 @@
 
 ### Authentication, authorization and data isolation
 
+- [x] Restrict account-owned support ticket retrieval to verified owners; guest IDs may only retrieve guest-created tickets. Web regression passed (`d8e7d352`).
+- [ ] Strengthen guest support receipt capability handling and review legacy local ticket ID storage.
 - [ ] Inventory every API route and edge function; record intended access (public, owner, paid, admin, provider webhook, internal).
 - [ ] Verify protected routes validate user identity server-side and enforce ownership; no trust in client-supplied user IDs or editable metadata.
 - [ ] Audit Supabase exposed tables, views, storage policies and functions: RLS, grants, service-role access, security-definer search paths and execution privileges.
@@ -166,27 +176,48 @@
 
 | Area | Coverage | Evidence / next step |
 | --- | --- | --- |
-| Web AI routes | Initial review | Four remote AI routes inspected; quota wiring pending |
+| Web AI routes | Local hardening committed | Four routes inspected; all provider attempts quota-gated, bounded JSON, web suite exit 0; isolated quota tests and production verification pending |
 | Web enrichment | Initial review | Initial patch written; runtime and abuse controls unverified |
 | Supabase quota migration | Permission checks complete | Version `20261124184435`; functional and concurrency tests pending |
-| Supabase enrichment | Initial review | DNS fail-open behavior confirmed; fix pending |
-| Remaining web API routes | Inventory started | Enumerate and inspect every handler |
+| Supabase enrichment | Initial hardening committed | DNS fail-closed and redirect/size checks; Deno command execution failed; rebinding protection unverified |
+| Web support API | Ownership flaw fixed | Web regression passed; real cross-account test and guest receipt review pending |
+| Remaining web API routes | Inventory complete for tracked handlers | 34 handlers listed; individual review remains pending |
 | Supabase database/functions | Pending comprehensive review | Inspect policies, grants, RPCs, migrations and edge functions |
 | Mobile, extensions, billing, CI | Pending comprehensive review | Inspect first-party sources and run tests |
+
+## Web API review queue (34 tracked handlers)
+
+Review status is not an access certification. Paths below are relative to `laterbox-web/src/app/api/`; review route code, dependencies, callers and tests.
+
+| Area | Routes | Status |
+| --- | --- | --- |
+| Account | account/delete; account/role | Pending |
+| Admin | admin/dashboard; admin/operations; admin/users/[id] | Pending |
+| AI | ai/android; ai/ios; ai/organize; ai/search | Initial quota/auth/body hardening committed; deeper schema/privacy and tests pending |
+| Billing | billing/apple/link; billing/apple/verify; billing/apple/webhook; billing/checkout; billing/entitlement; billing/google/verify; billing/portal; billing/prices; billing/webhook; billing/whop/webhook | Pending comprehensive review |
+| Downloads and releases | download/[filename]; releases; version | Pending |
+| Referrals | earn/code; earn/connect/callback; earn/connect; earn; earn/settle; earn/validate | Pending |
+| Jobs | emails/unseen-digest | Pending |
+| Enrichment | enrich | Initial SSRF patch committed; production verification pending |
+| Health and status | health; system-status; platform/status | health and system-status read; inspect privileged upstream usage and fallback status accuracy; platform/status pending |
+| Support | support | Initial ownership and rate-limit review; ownership regression passed |
 
 ## Work log
 
 | Date | Task | Result | Commit |
 | --- | --- | --- | --- |
-| 2026-11-24 | Initial API audit and local changes | Organizer auth, initial SSRF helper, frontend token handling and changelog written; untested | Pending |
-| 2026-11-24 | Remote AI quota migration | Applied to LaterBox; local SQL saved; RLS/grants verified; route integration pending | Pending |
-| 2026-11-24 | Production checklist | Created to preserve handoff and resume state | Pending |
+| 2026-11-24 | Initial API audit and local changes | Changelog, organizer auth and public URL safeguards committed; runtime verification pending | 2e3481d0, dda16f89, 17046778 |
+| 2026-11-24 | Remote AI quota migration | Applied to LaterBox; local SQL saved; RLS/grants verified; functional/concurrency checks pending | d60220ab |
+| 2026-11-24 | Production checklist | Created and committed | d9f53adb |
+| 2026-11-24 | Remote AI provider quotas and bounded JSON | Four local routes updated; npm test exit 0; targeted test output truncated | 8bd13d7f |
+| 2026-11-24 | Support ticket isolation | Account ownership bypass fixed; regression visible in npm test output; suite exit 0 | d8e7d352 |
+| 2026-11-24 | Edge URL enrichment hardening | DNS failures blocked, redirects revalidated, bodies bounded; Deno test command failed to execute | fb06f5e6 |
 
 ## Blockers and open decisions
 
 - RelayOS failed to execute/authorize the Supabase CLI migration command earlier; used the connected Supabase plugin instead.
-- A broader route enumeration attempt hit the tool-call limit. Continue in bounded batches.
+- The tracked web API inventory was subsequently obtained with git grep (34 handlers). Continue source review in bounded batches.
 - Production web deployment uses Cloudflare Workers. The initial web fetch implementation must be reviewed and tested for this runtime; do not treat it as complete.
 - The initial remote AI limits are launch defaults, not a measured cost model. Tune them against actual provider pricing, budgets and legitimate usage.
 - Guest enrichment access policy and limits need explicit implementation and compatibility testing.
-- No exhaustive file audit, full test suite, release build, or local security-fix commit has yet been verified.
+- Web npm test exited successfully after AI and support changes. Output was truncated before the isolated quota-test lines; targeted tsx command requires local approval. Deno test failed to execute (RelayOS INVALID_ARGUMENT). No exhaustive audit, cross-platform release builds, or production smoke tests have been completed.
