@@ -42,12 +42,17 @@
 - [x] Add local PostgreSQL quota regression fixture for minute/day/30-day limits, expiry, privileges and account isolation. Web suite exit 0; isolated output unavailable; commit `903fa9ac`.
 - [x] Eliminate privileged GitHub credential use on public release/download paths; enforce real asset identity, published-only downloads, safe filenames and Android pause. Regression passed; commit `7509d8f6`.
 
+- [x] Inspect live Supabase security advisors and catalog: RLS enabled on all 45 public tables; 16 anonymously executable privileged functions initially flagged.
+- [x] Apply and mirror migration `20261124195910_restrict_privileged_rpc_and_installation_ownership`; revoke anonymous notification/entitlement RPC grants and client grants on nine trigger functions; fix atomic installation ownership check and bound token/subscription input. Sampled grants verified; advisor anonymous warnings reduced from 16 to 3. Commit `bfe24ec5`.
+- [x] Add Cloudflare web enrichment per-IP and per-location rate-limiting bindings, bounded JSON and shared upstream fetch deadline. Local code and tests committed (`49605b8b`); live Worker behavior pending.
+- [x] Replace reader export's unsafe HTML reconstruction with escaped text and allowlisted markup, validate media URL references and provider domain matches; add regression fixture. Web suite exit 0; isolated output truncated. Commit `8329f30c`.
+
 ### In progress / not verified
 
 - AI Organizer is authenticated and quota-protected in local code. Web tests exit 0; confirm frontend entitlement behavior and error feedback on real clients.
 - Web enrichment helper and route are local and untested. In particular, verify production Cloudflare behavior, connection-level SSRF protection and local development behavior; do not assume DNS preflight alone prevents rebinding.
 - Quota RPC exists in the live database; all four local AI handlers are wired to it. Application changes have not been deployed. SQL functional/concurrency checks and targeted quota test output remain outstanding.
-- Supabase edge enrichment now fails closed on DNS failures in local code, but connection-level DNS rebinding protection is not verified. Deno test command failed to execute; edge changes are not deployed.
+- Supabase edge enrichment now fails closed on DNS failures in local code, but connection-level DNS rebinding protection is not verified. Web enrichment has Cloudflare per-IP (10/minute) and per-location (300/minute) binding limits in local configuration, not deployed. Edge function rate limiting and a shared global abuse ceiling remain pending. Deno test command failed to execute; edge changes are not deployed.
 - Support ownership regression passed in web suite; cross-account integration testing and stronger guest receipt capabilities remain follow-up items.
 - Admin role checks, account deletion orchestration, payout settlement, billing routes and referral handlers received initial source review. Verify role/audit writes atomically, owner self-deletion recovery, payout ledger transitions, replay/settlement, abuse quotas, and upstream timeout behavior. No complete privilege or finance certification yet.
 - Download metadata now uses public GitHub API and a 120-second cache; verify production cache behavior, rate limits, real release history and redirect compatibility. The current resolver covers the latest 30 published/listed releases.
@@ -55,7 +60,7 @@
 
 ### Next action
 
-1. Finish connection-level SSRF protection and persistent public-enrichment rate limits; verify guest/client compatibility and both deployed runtimes. Cloudflare docs describe strictly-public global fetch routing; Supabase DNS preflight alone does not establish connection pinning.
+1. Finish connection-level SSRF protection and rate limits for the Supabase edge enrichment path; verify guest/client compatibility and both deployed runtimes. Web Worker local binding limits are implemented but not deployed. Cloudflare docs describe strictly-public global fetch routing; Supabase DNS preflight alone does not establish connection pinning.
 2. Run isolated AI quota and database regression tests with observable output; verify concurrency across separate database sessions and actual production RPC behavior. Obtain approval for TypeScript check and Deno tests.
 3. Review remaining public handlers (billing entitlement/prices, platform/status) and complete privileged finance/account/admin audits. Address payout ledger atomicity, provider timeouts and abuse/rate limits, transactional admin audit writes and owner recovery.
 4. Audit Supabase functions, RLS/grants and cross-account access. Then review native clients/extensions and release builds using the checklist. Commit each independent fix locally.
@@ -77,6 +82,8 @@
 
 ### URL enrichment and external fetches
 
+- [x] Add local Worker per-IP rate limit (10/minute) and per-location ceiling (300/minute), bounded request body, and one upstream deadline across retries and oEmbed; web test command exit 0 (`49605b8b`). Production binding smoke test and global/edge limits pending.
+- [x] Construct reader HTML from escaped text and approved elements, reject unsafe URL references, validate provider response fields and domain boundaries (`8329f30c`). Existing web reader skips raw HTML; legacy data and other renderers still require review.
 - [ ] Review every server-side user-influenced fetch, including redirects, oEmbed, images and reader extraction.
 - [ ] Validate web enrichment authentication/public-access policy, HTTP(S) only, no credentials, allowed ports, normalized hostnames, IPv4/IPv6 special-use addresses, and DNS resolution.
 - [ ] Prevent DNS rebinding using a connection-level public-egress guarantee or validated address pinning; verify actual Cloudflare production runtime and safe failure in local development.
@@ -89,6 +96,12 @@
 
 ### Authentication, authorization and data isolation
 
+- [x] Inspect live public-table RLS coverage: all 45 tables have RLS enabled; no missing-RLS tables.
+- [x] Narrow anonymous access to notification/entitlement RPCs and client access to nine trigger functions; verified catalog grants and advisor warning reduction (migration `20261124195910`).
+- [x] Fix notification installation upsert ownership race and bound token/subscription size in live migration; concurrent integration regression tests remain pending.
+- [ ] Test notification installation ownership under simultaneous registrations, device re-registration, account revocation and authenticated polling; validate push provider endpoint constraints and transport combinations.
+- [ ] Review remaining privileged function warnings (3 anonymous, 7 authenticated after migration), preserving legitimate helpers and managed system triggers. Review 24 no-policy tables against intended service-only access.
+- [ ] Enable Supabase leaked-password protection if supported by the plan, and verify password/rate-limit settings.
 - [x] Restrict account-owned support ticket retrieval to verified owners; guest IDs may only retrieve guest-created tickets. Web regression passed (`d8e7d352`).
 - [ ] Strengthen guest support receipt capability handling and review legacy local ticket ID storage.
 - [ ] Inventory every API route and edge function; record intended access (public, owner, paid, admin, provider webhook, internal).
@@ -191,12 +204,13 @@
 | Area | Coverage | Evidence / next step |
 | --- | --- | --- |
 | Web AI routes | Local hardening committed | Four routes inspected; all provider attempts quota-gated, bounded JSON, web suite exit 0; isolated quota tests and production verification pending |
-| Web enrichment | Initial review | Initial patch written; runtime and abuse controls unverified |
+| Web enrichment | Local hardening committed | Public URL checks, Cloudflare limits and shared upstream deadline; production smoke test, edge/global limits and rebinding verification pending |
 | Supabase quota migration | Permission checks complete; regression fixture added | Version `20261124184435`; web suite exit 0, isolated quota output and separate-session concurrency verification pending |
 | Supabase enrichment | Initial hardening committed | DNS fail-closed and redirect/size checks; Deno command execution failed; rebinding protection unverified |
 | Web support API | Ownership flaw fixed | Web regression passed; real cross-account test and guest receipt review pending |
 | Remaining web API routes | Inventory and substantial first-pass review | Initial source review of account/admin/billing/referral/download/digest handlers; billing entitlement/prices and platform/status pending; deeper dependencies and tests remain |
-| Supabase database/functions | Pending comprehensive review | Inspect policies, grants, RPCs, migrations and edge functions |
+| Supabase database/functions | Live security advisor and initial RPC review | All 45 public tables RLS enabled; anonymous privileged function warnings 16 → 3; authenticated warnings 16 → 7. Migration applied and grants sampled. Deep policy/ownership and remaining RPC audit pending |
+| Reader export | Initial hardening committed | Allowlisted HTML, escaped text, public URL references, media domain boundaries and regression fixture; legacy stored data/native renderers pending |
 | Admin and account | Initial source review | Mutation limits/auth ordering hardened; transactional audit, owner recovery, deletion lifecycle and explicit role tests pending |
 | Billing and referral settlement | Initial source review | Webhook/purchase body bounds and Google timeouts; finance replay, atomic ledger and abuse checks pending |
 | Email digest | Legacy endpoint remediated | Client sends disabled; static preview tests passed; scheduled dispatcher audit pending |
@@ -237,6 +251,10 @@ Review status is not an access certification. Paths below are relative to `later
 | 2026-11-24 | Database quota regression fixture | PGlite fixture added; full npm test exit 0; isolated test output truncated | 903fa9ac |
 | 2026-11-24 | Public releases/downloads | Removed privileged credential use; published metadata/identity and pause regression passed | 7509d8f6 |
 
+| 2026-11-24 | Live Supabase privilege audit and notification ownership | Migration applied and mirrored; sampled grants verified; all 45 tables RLS-enabled; advisor anon warnings 16 → 3, authenticated 16 → 7 | bfe24ec5 |
+| 2026-11-24 | Web public enrichment limits | 10/minute/IP and 300/minute/location binding limits, bounded JSON, shared timeout; npm test exit 0 | 49605b8b |
+| 2026-11-24 | Reader export and metadata security | Safe construction of HTML, URL validation, strict media provider matching; npm test exit 0; isolated regression output truncated | 8329f30c |
+
 ## Blockers and open decisions
 
 - RelayOS failed to execute/authorize the Supabase CLI migration command earlier; used the connected Supabase plugin instead.
@@ -249,3 +267,7 @@ Review status is not an access certification. Paths below are relative to `later
 - Separate TypeScript no-emit check is blocked by RelayOS command authorization. Obtain local approval and verify the production build.
 - Cloudflare compatibility flag documentation supports public global fetch routing, but deployment config and real runtime still need verification. Supabase enrichment still needs connection-level rebinding defense and both endpoints need public abuse limits.
 - Admin mutation audit rows and payout/commission transitions are currently separate writes; review transactional RPCs before closing those gates.
+
+- Supabase advisor still reports leaked-password protection disabled, 24 no-policy tables (may be intentional service-only tables), 3 anonymous and 7 authenticated security-definer warnings. Remaining warnings are not all vulnerabilities; investigate purpose and policies rather than blanket revocation.
+- Cloudflare Worker rate limiting is per location and eventually consistent, not a strict global limit. Binding namespace IDs must be checked against the account during deployment. Current limits cover all clients by trusted Cloudflare IP; signed-in account quotas and the Supabase-edge path remain separate work. No deployment performed.
+- Reader extraction now escapes newly generated HTML. Audit existing stored HTML/Markdown, native renderers and externally resolved images separately. Web suite exit 0, but standalone regression output remains truncated.
