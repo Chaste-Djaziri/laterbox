@@ -1,5 +1,7 @@
+import { enforceEnrichmentLimits } from '@/lib/security/enrichment-rate-limit';
+import { readBoundedJson, RequestBodyError } from '@/lib/security/bounded-json';
 import { NextRequest, NextResponse } from 'next/server';
-import { fetchPublicText, validatePublicUrl, UnsafeUrlError } from '@/lib/security/public-fetch';
+import { fetchPublicText, parsePublicUrl, UnsafeUrlError } from '@/lib/security/public-fetch';
 import { extractArticleContent } from '@/lib/reader/articleExtractor';
 
 const MAX_HTML_BYTES = 1_500_000;
@@ -229,7 +231,7 @@ interface OEmbedData {
   description?: string;
 }
 
-async function fetchOEmbed(rawUrl: string, host: string): Promise<OEmbedData | null> {
+async function fetchOEmbed(rawUrl: string, host: string, deadline: AbortSignal): Promise<OEmbedData | null> {
   try {
     let oembedEndpoint = '';
     if (host.includes('youtube.com') || host === 'youtu.be') {
@@ -242,7 +244,7 @@ async function fetchOEmbed(rawUrl: string, host: string): Promise<OEmbedData | n
       oembedEndpoint = `https://soundcloud.com/oembed?url=${encodeURIComponent(rawUrl)}&format=json`;
     }
     if (!oembedEndpoint) return null;
-    const res = await fetchPublicText(oembedEndpoint, { signal: AbortSignal.timeout(6000), maxBytes: 100000, contentType: /json/i });
+    const res = await fetchPublicText(oembedEndpoint, { signal: AbortSignal.any([deadline, AbortSignal.timeout(6000)]), maxBytes: 100000, contentType: /json/i });
     return JSON.parse(res.text) as OEmbedData;
   } catch {
     return null;
@@ -266,27 +268,29 @@ function isGenericTitle(t: string | null | undefined): boolean {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    const denied = await enforceEnrichmentLimits(req);
+    if (denied) return denied;
+    const body = (await readBoundedJson(req, 16_384)) as Record<string, unknown>;
     const rawUrl = typeof body?.url === 'string' ? body.url.trim() : '';
 
     if (!rawUrl || rawUrl.length > 4096 || !/^https?:\/\//i.test(rawUrl)) {
       return NextResponse.json({ error: 'Valid http/https URL required' }, { status: 400 });
     }
 
-    const target = await validatePublicUrl(rawUrl);
+    const target = parsePublicUrl(rawUrl);
+    const deadline = AbortSignal.timeout(FETCH_TIMEOUT_MS);
     const domain = target.hostname.replace(/^www\./i, '');
     const host = target.hostname.toLowerCase().replace(/^www\./i, '');
 
     // Fast-path oEmbed query for media sites (YouTube, Vimeo, Spotify, SoundCloud)
-    const oembedPromise = fetchOEmbed(rawUrl, host);
+    const oembedPromise = fetchOEmbed(rawUrl, host, deadline);
 
     let html = '';
     let finalUrl = target.toString();
 
     // Try each UA in turn — stop as soon as we get a valid HTML response
     for (const ua of USER_AGENTS) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+      if (deadline.aborted) break;
       try {
         const isBot = ua.startsWith('facebook') || ua.startsWith('Twitter');
         const headers: Record<string, string> = {
@@ -301,13 +305,11 @@ export async function POST(req: NextRequest) {
           headers['sec-fetch-mode'] = 'navigate';
           headers['sec-fetch-site'] = 'none';
         }
-        const response = await fetchPublicText(target.href, { signal: controller.signal, headers, maxBytes: MAX_HTML_BYTES, contentType: /text\/html|application\/xhtml\+xml/i });
+        const response = await fetchPublicText(target.href, { signal: deadline, headers, maxBytes: MAX_HTML_BYTES, contentType: /text\/html|application\/xhtml\+xml/i });
         finalUrl = response.finalUrl;
         html = response.text;
-        clearTimeout(timer);
         if (html.length > 200) break;
       } catch (error) {
-        clearTimeout(timer);
         if (error instanceof UnsafeUrlError) throw error;
       }
     }
@@ -456,6 +458,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
+    if (error instanceof RequestBodyError) return NextResponse.json({ error: error.message }, { status: error.status });
     if (error instanceof UnsafeUrlError) return NextResponse.json({ error: 'URL destination is not allowed.' }, { status: 422 });
     console.error('[API/Enrich] error:', error);
     return NextResponse.json({ error: 'Internal enrich error' }, { status: 500 });

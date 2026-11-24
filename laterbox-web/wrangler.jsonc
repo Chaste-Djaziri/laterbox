@@ -32,6 +32,18 @@
 			"service": "laterbox-web"
 		}
 	],
+	"ratelimits": [
+		{
+			"name": "ENRICH_IP_LIMIT",
+			"namespace_id": "7411201",
+			"simple": { "limit": 10, "period": 60 }
+		},
+		{
+			"name": "ENRICH_LOCATION_LIMIT",
+			"namespace_id": "7411202",
+			"simple": { "limit": 300, "period": 60 }
+		}
+	],
 	"observability": {
 		"enabled": true
 	},

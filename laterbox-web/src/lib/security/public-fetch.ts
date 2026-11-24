@@ -32,7 +32,8 @@ export function parsePublicUrl(raw: string): URL {
   return url;
 }
 
-export async function validatePublicUrl(raw: string): Promise<URL> {
+export async function validatePublicUrl(raw: string, signal?: AbortSignal): Promise<URL> {
+  signal?.throwIfAborted();
   const url = parsePublicUrl(raw);
   const host = url.hostname.replace(/^\[|\]$/g, '');
   if (!isIP(host)) {
@@ -46,7 +47,7 @@ export async function validatePublicUrl(raw: string): Promise<URL> {
           const dns = new URL('https://cloudflare-dns.com/dns-query');
           dns.searchParams.set('name', host);
           dns.searchParams.set('type', type);
-          const response = await fetch(dns, {headers: {accept: 'application/dns-json'}, redirect: 'error', signal: AbortSignal.timeout(3000)});
+          const response = await fetch(dns, {headers: {accept: 'application/dns-json'}, redirect: 'error', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(3000)]) : AbortSignal.timeout(3000)});
           if (!response.ok) throw new Error('DNS failure');
           const payload = await response.json() as {Status: number; Answer?: {type: number; data: string}[]};
           if (payload.Status !== 0) throw new Error('DNS failure');
@@ -66,7 +67,8 @@ export async function fetchPublicText(raw: string, options: {headers?: Record<st
   let current = raw;
   for (let hop = 0; hop <= 5; hop++) {
     options.signal.throwIfAborted();
-    const url = await validatePublicUrl(current);
+    const url = await validatePublicUrl(current, options.signal);
+    options.signal.throwIfAborted();
     // Cloudflare global_fetch_strictly_public is the production connection-level guard.
     // Outside that runtime, do not use unpinned global fetch for untrusted destinations.
     if (typeof (globalThis as { WebSocketPair?: unknown }).WebSocketPair === 'undefined') {

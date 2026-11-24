@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Security / Public enrichment]** Add Cloudflare per-IP and per-location rate limits, reject unbounded JSON requests, and share a single deadline across HTML retries and oEmbed fetching.
+
 - **[Security / Downloads]** Resolve public downloads from published GitHub release metadata, validate actual asset names and IDs, preserve paused Android distribution, and remove privileged GitHub credentials from public release/download requests.
 
 - **[Security / Administration]** Authenticate staff before parsing operations requests, bound administrative mutation payloads and retain owner-only settings and role changes.
