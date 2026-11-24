@@ -19,8 +19,10 @@ const USER_AGENT =
 
 class UnsupportedError extends Error {}
 class FetchError extends Error {
-  constructor(message: string, readonly status = 502) {
+  readonly status: number;
+  constructor(message: string, status = 502) {
     super(message);
+    this.status = status;
   }
 }
 class TimeoutError extends Error {}
@@ -30,11 +32,46 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const json = (data: unknown, status: number) =>
+const json = (data: unknown, status: number, extraHeaders: Record<string, string> = {}) =>
   new Response(JSON.stringify(data), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...corsHeaders, "Cache-Control": "no-store", "Content-Type": "application/json", ...extraHeaders },
   });
+
+const RATE_WINDOW_MS = 60_000;
+const RATE_IP_LIMIT = 15;
+const RATE_GLOBAL_LIMIT = 200;
+const rateBuckets = new Map<string, number[]>();
+let globalTimestamps: number[] = [];
+
+export function resetEnrichRateLimitForTests(): void {
+  rateBuckets.clear();
+  globalTimestamps = [];
+}
+
+function checkEnrichRateLimit(req: Request): Response | null {
+  const now = Date.now();
+  const cutoff = now - RATE_WINDOW_MS;
+  globalTimestamps = globalTimestamps.filter((ts) => ts > cutoff);
+  if (globalTimestamps.length >= RATE_GLOBAL_LIMIT) {
+    return json({ error: "Too many URL enrichment requests. Try again shortly." }, 429, { "Retry-After": "60" });
+  }
+  const candidate = (req.headers.get("cf-connecting-ip") ?? req.headers.get("x-real-ip") ?? "").trim().toLowerCase();
+  const key = candidate && isIp(candidate) ? candidate : "unknown";
+  const existing = (rateBuckets.get(key) ?? []).filter((ts) => ts > cutoff);
+  if (existing.length >= RATE_IP_LIMIT) {
+    rateBuckets.set(key, existing);
+    return json({ error: "Too many URL enrichment requests. Try again shortly." }, 429, { "Retry-After": "60" });
+  }
+  if (!rateBuckets.has(key) && rateBuckets.size >= 2048) {
+    const oldestKey = rateBuckets.keys().next().value;
+    if (oldestKey !== undefined) rateBuckets.delete(oldestKey);
+  }
+  existing.push(now);
+  rateBuckets.set(key, existing);
+  globalTimestamps.push(now);
+  return null;
+}
 
 export const handler = async (req: Request): Promise<Response> => {
   const healthResponse = handleInternalHealthCheck(req, "enrich-url");
@@ -47,14 +84,21 @@ export const handler = async (req: Request): Promise<Response> => {
   }
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
+  const limited = checkEnrichRateLimit(req);
+  if (limited) return limited;
+
   let url: string;
   try {
-    const body = JSON.parse(await readBodyLimited(new Response(req.body), 8192));
+    const raw = await readBodyLimited(req, 8192);
+    const body = JSON.parse(raw);
     if (typeof body?.url !== "string" || body.url.trim().length === 0 || body.url.trim().length > 4096) {
       throw new Error("missing url");
     }
     url = body.url.trim();
-  } catch {
+  } catch (error) {
+    if (error instanceof UnsupportedError) {
+      return json({ error: "Request body too large" }, 413);
+    }
     return json({ error: "Invalid body: expected {\"url\": string}" }, 400);
   }
 
@@ -99,7 +143,7 @@ export function extractYouTubeVideoId(url: URL): string | null {
   return null;
 }
 
-async function fetchYouTubeOEmbed(urlStr: string): Promise<{
+async function fetchYouTubeOEmbed(urlStr: string, deadline: AbortSignal): Promise<{
   title?: string;
   authorName?: string;
   thumbnailUrl?: string;
@@ -107,16 +151,21 @@ async function fetchYouTubeOEmbed(urlStr: string): Promise<{
   try {
     const oembedUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent(urlStr)}&format=json`;
     const res = await fetch(oembedUrl, {
-      signal: AbortSignal.timeout(4000),
+      signal: AbortSignal.any([deadline, AbortSignal.timeout(4000)]),
       redirect: "error",
       headers: { "user-agent": USER_AGENT },
     });
     if (!res.ok) { await res.body?.cancel(); return null; }
     const data = JSON.parse(await readBodyLimited(res, 100_000));
+    const rawThumb = typeof data?.thumbnail_url === "string" ? data.thumbnail_url.trim().slice(0, 2048) : undefined;
+    let safeThumb: string | undefined;
+    if (rawThumb) {
+      try { safeThumb = parseAndValidateUrl(rawThumb).toString(); } catch { safeThumb = undefined; }
+    }
     return {
-      title: typeof data?.title === "string" ? data.title : undefined,
-      authorName: typeof data?.author_name === "string" ? data.author_name : undefined,
-      thumbnailUrl: typeof data?.thumbnail_url === "string" ? data.thumbnail_url : undefined,
+      title: typeof data?.title === "string" ? data.title.slice(0, 500) : undefined,
+      authorName: typeof data?.author_name === "string" ? data.author_name.slice(0, 300) : undefined,
+      thumbnailUrl: safeThumb,
     };
   } catch {
     return null;
@@ -125,18 +174,19 @@ async function fetchYouTubeOEmbed(urlStr: string): Promise<{
 
 async function enrich(raw: string) {
   const target = parseAndValidateUrl(raw);
+  const deadline = AbortSignal.timeout(FETCH_TIMEOUT_MS);
   const ytVideoId = extractYouTubeVideoId(target);
 
   // If it's a YouTube video, attempt fast oEmbed + guaranteed fallback
   let ytOEmbed: { title?: string; authorName?: string; thumbnailUrl?: string } | null = null;
   if (ytVideoId) {
-    ytOEmbed = await fetchYouTubeOEmbed(target.toString());
+    ytOEmbed = await fetchYouTubeOEmbed(target.toString(), deadline);
   }
 
   let html = "";
   let finalUrl = target.toString();
   try {
-    const fetched = await fetchHtml(target);
+    const fetched = await fetchHtml(target, deadline);
     html = fetched.html;
     finalUrl = fetched.finalUrl;
   } catch (error) {
@@ -174,9 +224,9 @@ async function enrich(raw: string) {
 
   // Final resolution for title and siteName
   const title = (ytOEmbed?.title && ytOEmbed.title.trim().length > 0) ? ytOEmbed.title : parsed.title;
-  const siteName = ytOEmbed?.authorName
+  const siteName = ytOEmbed?.authorName ? `${ytOEmbed.authorName} • YouTube` : parsed.siteName;
   const domain = stripWww(finalUri.hostname);
-  const favicon = parsed.favicon ?? (ytVideoId ? "https://www.youtube.com/s/desktop/f1725893/img/favicon_144x144.png" : `https://www.google.com/s2/favicons?domain=${domain}&sz=128`);
+  const favicon = parsed.favicon ?? (ytVideoId ? "https://www.youtube.com/s/desktop/f1725893/img/favicon_144x144.png" : `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`);
 
   return {
     domain,
@@ -296,12 +346,16 @@ export interface Classification {
   structuredData: Record<string, unknown> | null;
 }
 
+function matchesDomain(host: string, domain: string): boolean {
+  return host === domain || host.endsWith("." + domain);
+}
+
 /** 1. Strong domain/path rules. */
 export function classifyByDomain(
   domain: string,
   path: string,
 ): Classification | null {
-  if (domain.endsWith("youtube.com") || domain === "youtu.be") {
+  if (matchesDomain(domain, "youtube.com") || domain === "youtu.be") {
     return { type: "video", confidence: 0.98, source: "domainRule", structuredData: null };
   }
   if (
@@ -318,7 +372,7 @@ export function classifyByDomain(
       structuredData: { owner, repository },
     };
   }
-  if (domain === "gitlab.com" || domain.endsWith(".gitlab.io")) {
+  if (domain === "gitlab.com" || matchesDomain(domain, "gitlab.io")) {
     const parts = path.split("/").filter(Boolean);
     const owner = parts[0] ?? null;
     const repository = parts[1] ?? null;
@@ -331,9 +385,7 @@ export function classifyByDomain(
     };
   }
   if (
-    domain.includes("amazon.") ||
-    domain.endsWith("amazon.com") ||
-    domain.includes("amazonaws.com")
+    /^(?:[a-z0-9-]+\.)*amazon\.(?:com|co\.uk|de|fr|ca|co\.jp|es|it|com\.au|in|nl|se|pl|com\.br|com\.mx)$/.test(domain)
   ) {
     return { type: "product", confidence: 0.9, source: "domainRule", structuredData: null };
   }
@@ -345,8 +397,7 @@ export function classifyByDomain(
   }
   if (
     domain === "eventbrite.com" ||
-    domain === "ticketmaster.com" ||
-    domain.endsWith("ticketmaster.com")
+    matchesDomain(domain, "ticketmaster.com")
   ) {
     return { type: "event", confidence: 0.8, source: "domainRule", structuredData: null };
   }
@@ -583,9 +634,8 @@ export async function resolveAndValidateHost(rawHost: string, resolver = Deno.re
   }
 }
 
-async function fetchHtml(url: URL): Promise<{ html: string; finalUrl: string }> {
+async function fetchHtml(url: URL, signal: AbortSignal): Promise<{ html: string; finalUrl: string }> {
   let current = url;
-  const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     current = parseAndValidateUrl(current.href);
     await resolveAndValidateHost(current.hostname);
@@ -781,11 +831,9 @@ function resolveAbsoluteUrl(value: string | null, base: string): string | null {
   if (trimmed.length === 0) return null;
   try {
     const resolved = new URL(trimmed, base).toString();
-    if (resolved.startsWith("http://") || resolved.startsWith("https://")) {
-      return resolved;
-    }
+    return parseAndValidateUrl(resolved).toString();
   } catch {
-    // Unresolvable URL; treat as absent.
+    // Unresolvable or non-public URL; treat as absent.
   }
   return null;
 }
