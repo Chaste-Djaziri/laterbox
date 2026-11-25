@@ -11,6 +11,14 @@ enum DuoContentLayout {
         windowSize.width / windowSize.height < 1.8
     }
 
+    /// An unfolded Duo also has a wide portrait window when rotated upright.
+    /// Keep this separate from the landscape-only content margin calculation.
+    static func isUprightExpandedPhone(windowSize: CGSize, isPhone: Bool) -> Bool {
+        isPhone && windowSize.width >= 600 &&
+        windowSize.height > windowSize.width &&
+        windowSize.height / windowSize.width < 1.8
+    }
+
     /// Folded Duo phones retain a horizontal system rail even in portrait.
     /// Ordinary portrait phones have symmetric horizontal safe areas.
     static func foldedAuthInsets(windowSize: CGSize, contentFrame: CGRect, isPhone: Bool) -> (left: CGFloat, right: CGFloat)? {

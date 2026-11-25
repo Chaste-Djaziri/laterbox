@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Phone Duo]** Use the native top-right Inbox toolbar when the unfolded phone is upright, with the logo outermost, followed by storage and capture. Preserve the vertical rail in other Duo layouts.
+
 - **[iOS / Share extension]** Adopt native Liquid Glass for share capture header, attachment and message controls, save and scheduling actions; use a translucent material canvas and preserve the existing capture flow and older iOS appearance.
 
 - **[iOS / Authentication]** Present sign-in as a full-screen cover from Settings, Account, cloud storage and global app entry points, matching Welcome and preserving the adaptive Duo layout.

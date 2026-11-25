@@ -467,18 +467,24 @@ public struct InboxView: View {
                 contentFrame: geometry.frame(in: .global),
                 isPhone: isPhone
             ) != nil
+            let uprightExpanded = DuoContentLayout.isUprightExpandedPhone(
+                windowSize: windowSize, isPhone: isPhone
+            )
             let hasSideRail = expanded || folded
             if #available(iOS 27.1, *) {
-                inboxNavigation(usesSideToolbar: usesHeaderRefreshLogo && hasSideRail)
+                inboxNavigation(
+                    usesSideToolbar: usesHeaderRefreshLogo && (hasSideRail || uprightExpanded),
+                    usesUprightToolbar: uprightExpanded && !folded
+                )
             } else {
                 inboxNavigation(usesSideToolbar: false)
             }
         }
     }
 
-    private func inboxNavigation(usesSideToolbar: Bool) -> some View {
+    private func inboxNavigation(usesSideToolbar: Bool, usesUprightToolbar: Bool = false) -> some View {
         NavigationStack(path: $itemPath) {
-            inboxRootWithToolbar(usesSideToolbar: usesSideToolbar)
+            inboxRootWithToolbar(usesSideToolbar: usesSideToolbar, usesUprightToolbar: usesUprightToolbar)
             .task(id: searchQuery + "|" + allItems.map { $0.id + String($0.updatedAt.timeIntervalSince1970) + $0.status }.joined(separator: ",")) {
                 intelligentSearch.update(searchQuery, items: allItems.deduplicatedForDisplay())
             }
@@ -604,7 +610,7 @@ public struct InboxView: View {
         }
     }
 
-    private func inboxRootWithToolbar(usesSideToolbar: Bool) -> some View {
+    private func inboxRootWithToolbar(usesSideToolbar: Bool, usesUprightToolbar: Bool) -> some View {
         inboxRootContent(usesSideToolbar: usesSideToolbar)
         .toolbar(usesSideToolbar && !isSearchActive ? .visible : .hidden, for: .navigationBar)
         .toolbarBackground(.hidden, for: .navigationBar)
@@ -614,7 +620,8 @@ public struct InboxView: View {
                 InboxDuoToolbar(
                     logo: inboxHeader(presentation: .logo),
                     capture: inboxHeader(presentation: .capture),
-                    storage: inboxHeader(presentation: .storage)
+                    storage: inboxHeader(presentation: .storage),
+                    upright: usesUprightToolbar
                 )
             }
         }

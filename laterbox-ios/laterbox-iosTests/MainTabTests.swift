@@ -6,6 +6,15 @@ import UIKit
 
 @Suite("Main iOS navigation")
 struct MainTabTests {
+    @Test("Upright expanded Duo uses the native top toolbar")
+    func uprightExpandedDuoToolbar() {
+        #expect(DuoContentLayout.isUprightExpandedPhone(windowSize: CGSize(width: 670, height: 950), isPhone: true))
+        #expect(!DuoContentLayout.isUprightExpandedPhone(windowSize: CGSize(width: 950, height: 670), isPhone: true))
+        #expect(!DuoContentLayout.isUprightExpandedPhone(windowSize: CGSize(width: 468, height: 680), isPhone: true))
+        #expect(!DuoContentLayout.isUprightExpandedPhone(windowSize: CGSize(width: 430, height: 932), isPhone: true))
+        #expect(!DuoContentLayout.isUprightExpandedPhone(windowSize: CGSize(width: 834, height: 1194), isPhone: false))
+    }
+
     @Test("Folded Duo authentication mirrors the side rail without changing ordinary phones")
     func foldedDuoAuthInsets() {
         let folded = CGSize(width: 468, height: 680)
