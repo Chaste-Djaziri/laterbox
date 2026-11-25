@@ -144,6 +144,11 @@ struct AuthView: View {
         colorScheme == .dark ? Color.white.opacity(0.13) : Color(hex: "DCE0D6")
     }
 
+    private var supportsVerticalAuthToolbar: Bool {
+        if #available(iOS 27.1, *) { return true }
+        return false
+    }
+
     var body: some View {
         ZStack {
             canvas.ignoresSafeArea()
@@ -158,6 +163,8 @@ struct AuthView: View {
                     isPhone: UIDevice.current.userInterfaceIdiom == .phone
                 )
 
+                let usesSidebar = isSplit && supportsVerticalAuthToolbar
+
                 GeometryReader { contentGeometry in
                     if isSplit && contentGeometry.size.width >= 620 {
                         HStack(spacing: 20) {
@@ -165,16 +172,33 @@ struct AuthView: View {
                                 .frame(width: contentGeometry.size.width * 0.42)
                                 .frame(maxHeight: .infinity)
 
-                            authForm(availableHeight: contentGeometry.size.height, isSplit: true)
+                            authForm(availableHeight: contentGeometry.size.height, isSplit: true, showsInlineBack: !usesSidebar)
                                 .frame(maxWidth: .infinity)
                         }
                         .padding(.horizontal, 12)
                         .padding(.vertical, 12)
                     } else {
-                        authForm(availableHeight: contentGeometry.size.height, isSplit: false)
+                        authForm(availableHeight: contentGeometry.size.height, isSplit: false, showsInlineBack: !usesSidebar)
                     }
                 }
                 .balancedDuoContent()
+                .toolbar {
+                    if #available(iOS 27.1, *), usesSidebar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button(action: navigateBackWithFeedback) {
+                                Image(systemName: step == .enterEmail ? "xmark" : "chevron.left")
+                                    .font(.system(size: 16, weight: .semibold))
+                                    .foregroundStyle(primaryText)
+                                    .frame(width: 34, height: 34)
+                            }
+                            .accessibilityLabel(step == .enterEmail ? "Close sign in" : "Back")
+                            .accessibilityIdentifier("auth.navigationBack")
+                        }
+                        .axisBehavior(.verticalPreferred)
+                        .visibilityPriority(.high)
+                    }
+                }
+                .toolbarBackground(.hidden, for: .navigationBar)
             }
         }
         .navigationBarBackButtonHidden(true)
@@ -202,7 +226,12 @@ struct AuthView: View {
         .accessibilityHidden(true)
     }
 
-    private func authForm(availableHeight: CGFloat, isSplit: Bool) -> some View {
+    private func navigateBackWithFeedback() {
+        LBHaptic.light()
+        handleNavigationBack()
+    }
+
+    private func authForm(availableHeight: CGFloat, isSplit: Bool, showsInlineBack: Bool) -> some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 10) {
@@ -215,31 +244,31 @@ struct AuthView: View {
                         .foregroundStyle(primaryText)
                         .accessibilityLabel("LaterBox")
                     Spacer()
-                    Button {
-                        LBHaptic.light()
-                        handleNavigationBack()
-                    } label: {
-                        Image(systemName: step == .enterEmail ? "xmark" : "chevron.left")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(primaryText)
-                            .frame(width: 44, height: 44)
-                            .contentShape(Circle())
-                            .background {
-                                if #available(iOS 26.0, *) {
-                                    Circle()
-                                        .fill(.clear)
-                                        .glassEffect(.regular.interactive(), in: .circle)
-                                } else {
-                                    Circle()
-                                        .fill(.ultraThinMaterial)
-                                        .overlay {
-                                            Circle().strokeBorder(subtleBorder, lineWidth: 1)
-                                        }
+                    if showsInlineBack {
+                        Button(action: navigateBackWithFeedback) {
+                            Image(systemName: step == .enterEmail ? "xmark" : "chevron.left")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(primaryText)
+                                .frame(width: 44, height: 44)
+                                .contentShape(Circle())
+                                .background {
+                                    if #available(iOS 26.0, *) {
+                                        Circle()
+                                            .fill(.clear)
+                                            .glassEffect(.regular.interactive(), in: .circle)
+                                    } else {
+                                        Circle()
+                                            .fill(.ultraThinMaterial)
+                                            .overlay {
+                                                Circle().strokeBorder(subtleBorder, lineWidth: 1)
+                                            }
+                                    }
                                 }
-                            }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(step == .enterEmail ? "Close sign in" : "Back")
+                        .accessibilityIdentifier("auth.navigationBack")
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(step == .enterEmail ? "Close sign in" : "Back")
                 }
 
                 Spacer(minLength: isSplit ? 20 : 58)

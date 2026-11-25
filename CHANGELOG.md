@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Phone Duo]** Move the authentication close and back control from the form header into the native vertical toolbar while preserving step navigation and the regular phone layout.
+
 - **[iOS / Phone Duo]** Present authentication in two columns on expanded phones, with existing welcome photography on the left and a scrollable, compact sign-in form on the right. Keep the standard phone form unchanged.
 
 - **[iOS / Phone Duo]** Use a circular background and outline for compact Keep, Archive and Inbox sidebar actions while retaining the regular toolbar layout.
