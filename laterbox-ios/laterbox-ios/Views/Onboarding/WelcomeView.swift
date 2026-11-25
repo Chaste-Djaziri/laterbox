@@ -126,6 +126,7 @@ struct WelcomeView: View {
                     .padding(.horizontal, 24)
                     .padding(.bottom, 28)
                 }
+                .balancedDuoContent()
             }
             .sheet(isPresented: $showingPlans) {
                 PlansView(isLiquidGlass: true)

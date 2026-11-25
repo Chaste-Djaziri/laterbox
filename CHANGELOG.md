@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Phone Duo]** Balance expanded phone content against the native side rail across tabs, pushed pages, welcome and sign-in, while preserving the full-bleed background and standard phone layouts.
+
 - **[macOS / Authentication]** Simplify the native login and registration screens to email and Sign in with Apple; remove Google OAuth and the standalone passkey login entry point. Keep existing session restoration and cross-platform account credential management unchanged.
 
 - **[macOS / Apple authentication]** Replace browser-based Apple sign-in with the native Apple authorization button and nonce-protected Supabase identity-token exchange. Add required signing entitlement and fail App Store upload if the provisioning profile or archive signature lacks it. Release compilation verified without signing; signed authentication testing remains required.

@@ -543,6 +543,7 @@ struct AuthView: View {
                     .frame(maxWidth: .infinity)
                 }
                 .scrollDismissesKeyboard(.interactively)
+                .balancedDuoContent()
             }
         }
         .navigationBarBackButtonHidden(true)

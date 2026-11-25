@@ -6,6 +6,25 @@ import UIKit
 
 @Suite("Main iOS navigation")
 struct MainTabTests {
+    @Test("Expanded phone content mirrors the native side inset")
+    func duoContentInsets() {
+        let expanded = CGSize(width: 950, height: 670)
+        let right = DuoContentLayout.padding(windowSize: expanded, contentFrame: CGRect(x: 0, y: 0, width: 866, height: 670), isPhone: true)
+        #expect(right.left == 84 && right.right == 0)
+        let left = DuoContentLayout.padding(windowSize: expanded, contentFrame: CGRect(x: 84, y: 0, width: 866, height: 670), isPhone: true)
+        #expect(left.left == 0 && left.right == 84)
+        let centered = DuoContentLayout.padding(windowSize: expanded, contentFrame: CGRect(x: 84, y: 0, width: 782, height: 670), isPhone: true)
+        #expect(centered.left == 0 && centered.right == 0)
+        let regular = DuoContentLayout.padding(windowSize: CGSize(width: 852, height: 393), contentFrame: CGRect(x: 0, y: 0, width: 793, height: 393), isPhone: true)
+        #expect(regular.left == 0 && regular.right == 0)
+        let portrait = DuoContentLayout.padding(windowSize: CGSize(width: 393, height: 852), contentFrame: CGRect(x: 0, y: 0, width: 393, height: 852), isPhone: true)
+        #expect(portrait.left == 0 && portrait.right == 0)
+        let tablet = DuoContentLayout.padding(windowSize: expanded, contentFrame: CGRect(x: 0, y: 0, width: 866, height: 670), isPhone: false)
+        #expect(tablet.left == 0 && tablet.right == 0)
+        let sheet = DuoContentLayout.padding(windowSize: expanded, contentFrame: CGRect(x: 100, y: 0, width: 440, height: 600), isPhone: true)
+        #expect(sheet.left == 0 && sheet.right == 0)
+    }
+
     @Test("The five primary tabs are stable, distinct, and in daily-use order")
     func tabStructure() {
         #expect(MainTab.allCases.map(\.rawValue) == [

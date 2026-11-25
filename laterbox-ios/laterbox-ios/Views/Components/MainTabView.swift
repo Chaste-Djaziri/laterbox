@@ -1,5 +1,51 @@
 // laterbox-ios/laterbox-ios/Views/Components/MainTabView.swift
 import SwiftUI
+import UIKit
+
+/// Center expanded phone content in the physical window, accounting for the
+/// space already reserved by the native side controls.
+enum DuoContentLayout {
+    static func padding(windowSize: CGSize, contentFrame: CGRect, isPhone: Bool) -> (left: CGFloat, right: CGFloat) {
+        guard isPhone, windowSize.height > 0,
+              windowSize.width >= 700, windowSize.width > windowSize.height,
+              windowSize.width / windowSize.height < 1.8,
+              contentFrame.width >= windowSize.width * 0.65 else { return (0, 0) }
+
+        let left = max(0, contentFrame.minX)
+        let right = max(0, windowSize.width - contentFrame.maxX)
+        return (max(0, right - left), max(0, left - right))
+    }
+}
+
+private struct BalancedDuoContentModifier: ViewModifier {
+    @Environment(\.layoutDirection) private var layoutDirection
+
+    func body(content: Content) -> some View {
+        GeometryReader { geometry in
+            let window = UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .flatMap(\.windows)
+                .first(where: \.isKeyWindow)
+            let padding = DuoContentLayout.padding(
+                windowSize: window?.bounds.size ?? .zero,
+                contentFrame: geometry.frame(in: .global),
+                isPhone: UIDevice.current.userInterfaceIdiom == .phone
+            )
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.leading, layoutDirection == .leftToRight ? padding.left : padding.right)
+                .padding(.trailing, layoutDirection == .leftToRight ? padding.right : padding.left)
+        }
+    }
+}
+
+extension View {
+    /// Apply to tab destinations or foreground content, not the native tab rail.
+    func balancedDuoContent() -> some View {
+        modifier(BalancedDuoContentModifier())
+    }
+}
+
 
 /// Five primary destinations. Secondary mailboxes live inside the Library.
 enum MainTab: String, CaseIterable, Identifiable {
@@ -34,24 +80,29 @@ struct MainTabView: View {
     var body: some View {
         TabView(selection: $selectedTab) {
             InboxView(isTabRoot: true, quickCaptureRequested: $coordinator.showingQuickCapture)
+                .balancedDuoContent()
                 .tabItem { Label(MainTab.inbox.rawValue, systemImage: MainTab.inbox.symbol) }
                 .tag(MainTab.inbox)
 
             ReturnsView(initialSegment: .today, isTabRoot: true)
+                .balancedDuoContent()
                 .tabItem { Label(MainTab.today.rawValue, systemImage: MainTab.today.symbol) }
                 .tag(MainTab.today)
 
             LibraryView()
+                .balancedDuoContent()
                 .tabItem { Label(MainTab.library.rawValue, systemImage: MainTab.library.symbol) }
                 .tag(MainTab.library)
 
             EarnView()
+                .balancedDuoContent()
                 .tabItem { Label(MainTab.earn.rawValue, systemImage: MainTab.earn.symbol) }
                 .tag(MainTab.earn)
 
             NavigationStack {
                 SettingsView(isTabRoot: true)
             }
+            .balancedDuoContent()
             .tabItem { Label(MainTab.settings.rawValue, systemImage: MainTab.settings.symbol) }
             .tag(MainTab.settings)
         }
