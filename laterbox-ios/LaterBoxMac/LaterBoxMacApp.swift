@@ -325,9 +325,6 @@ private final class MacAuthModel: ObservableObject {
 
     private let base = "https://ltjisrgldssqskcylcbj.supabase.co"
     private let publicKey = "sb_publishable_Rc4e_ik2LE4SR0UrfX-OEQ_5Mu_lw9p"
-    private let callbackScheme = "laterbox-macos"
-    private let redirect = "laterbox-macos://auth-callback"
-    private var oauthSession: ASWebAuthenticationSession?
     private var appleNonce: String?
     private var appleAttemptRevision: Int?
     private var sessionRevision = 0
@@ -523,21 +520,6 @@ private final class MacAuthModel: ObservableObject {
         else { step = .email }
     }
 
-    func signInWithPasskey() {
-        Task {
-            await perform {
-                guard let window = NSApp.keyWindow ?? NSApp.windows.first else {
-                    throw NSError(domain: "LaterBoxPasskey", code: 4,
-                                  userInfo: [NSLocalizedDescriptionKey: "No active window for passkey sign-in."])
-                }
-                let session = try await MacPasskeyService.authenticate(anchor: window)
-                try storeSession(session)
-                password = ""
-                step = .authenticated
-            }
-        }
-    }
-
     func sendSignInCode() {
         Task {
             await perform {
@@ -699,68 +681,6 @@ private final class MacAuthModel: ObservableObject {
         }
     }
 
-    func signIn(provider: String) {
-        guard !busy, provider == "google" else { return }
-        error = nil
-        info = nil
-        guard var url = URLComponents(string: base + "/auth/v1/authorize") else { return }
-        url.queryItems = [
-            URLQueryItem(name: "provider", value: provider),
-            URLQueryItem(name: "redirect_to", value: redirect)
-        ]
-        guard let authorizationURL = url.url else { return }
-        busy = true
-        let session = ASWebAuthenticationSession(url: authorizationURL,
-                                                 callbackURLScheme: callbackScheme) { [weak self] callback, failure in
-            Task { @MainActor in
-                guard let self else { return }
-                self.busy = false
-                self.oauthSession = nil
-                if let failure {
-                    if (failure as NSError).code != ASWebAuthenticationSessionError.canceledLogin.rawValue {
-                        self.error = failure.localizedDescription
-                    }
-                    return
-                }
-                guard let callback else {
-                    self.error = "Sign in did not finish."
-                    return
-                }
-                do {
-                    try self.handleOAuthCallback(callback)
-                } catch {
-                    self.error = error.localizedDescription
-                }
-            }
-        }
-        session.presentationContextProvider = MacOAuthWindowProvider.shared
-        session.prefersEphemeralWebBrowserSession = false
-        oauthSession = session
-        if !session.start() {
-            busy = false
-            oauthSession = nil
-            error = "Could not open the sign-in window."
-        }
-    }
-
-    private func handleOAuthCallback(_ callback: URL) throws {
-        // Supabase browser OAuth returns session tokens in the redirect fragment.
-        // Never treat a callback without tokens as a successful login.
-        let fragment = URLComponents(string: "https://localhost/?" + (callback.fragment ?? ""))
-        let items = fragment?.queryItems ?? []
-        let values = Dictionary(items.map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { first, _ in first })
-        if let message = values["error_description"] ?? values["error"] {
-            throw NSError(domain: "LaterBoxOAuth", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
-        }
-        guard let token = values["access_token"], !token.isEmpty else {
-            throw NSError(domain: "LaterBoxOAuth", code: 2, userInfo: [
-                NSLocalizedDescriptionKey: "No session was returned. Check the macOS OAuth redirect URL in Supabase."
-            ])
-        }
-        try saveCredentials(access: token, refresh: values["refresh_token"])
-        step = .authenticated
-    }
-
     private func storeSession(_ data: Data) throws {
         let tokens = try JSONDecoder().decode(MacAuthResponse.self, from: data)
         guard let access = tokens.access_token, !access.isEmpty else {
@@ -799,8 +719,6 @@ private final class MacAuthModel: ObservableObject {
         sessionRevision += 1
         appleNonce = nil
         appleAttemptRevision = nil
-        oauthSession?.cancel()
-        oauthSession = nil
         busy = false
         clearSession()
         accountEmail = ""
@@ -810,14 +728,6 @@ private final class MacAuthModel: ObservableObject {
         showSignIn()
     }
 }
-
-private final class MacOAuthWindowProvider: NSObject, ASWebAuthenticationPresentationContextProviding {
-    static let shared = MacOAuthWindowProvider()
-    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
-        NSApp.keyWindow ?? NSApp.windows.first ?? ASPresentationAnchor()
-    }
-}
-
 
 private struct MacWindowChrome: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView {
@@ -1049,25 +959,11 @@ struct MacLoginView: View {
                             }
                             .padding(.vertical, 3)
 
-                            providerButton("Continue with Google", symbol: "g.circle.fill", provider: "google")
                             SignInWithAppleButton(.continue, onRequest: auth.prepareAppleSignIn, onCompletion: auth.completeAppleSignIn)
                                 .signInWithAppleButtonStyle(scheme == .dark ? .white : .black)
                                 .frame(height: 40)
                                 .disabled(auth.busy)
                                 .accessibilityIdentifier("mac.auth.apple")
-                            if auth.step == .email {
-                                Button(action: auth.signInWithPasskey) {
-                                    Label("Sign in with passkey", systemImage: "person.badge.key.fill")
-                                        .font(.system(size: 13, weight: .semibold))
-                                        .frame(maxWidth: .infinity)
-                                        .frame(height: 42)
-                                        .foregroundStyle(.black)
-                                        .background(MacColors.accent, in: RoundedRectangle(cornerRadius: 11))
-                                }
-                                .buttonStyle(.plain)
-                                .disabled(auth.busy)
-                                .accessibilityIdentifier("mac.auth.passkey")
-                            }
                         }
 
                         if auth.step == .email {
@@ -1120,21 +1016,6 @@ struct MacLoginView: View {
         }
     }
 
-    private func providerButton(_ title: String, symbol: String, provider: String) -> some View {
-        Button { auth.signIn(provider: provider) } label: {
-            HStack(spacing: 9) {
-                Image(systemName: symbol).font(.system(size: 16))
-                Text(title).font(.system(size: 13, weight: .medium))
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: 40)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .background(scheme == .dark ? Color(red: 41 / 255, green: 44 / 255, blue: 46 / 255) : .white, in: RoundedRectangle(cornerRadius: 11))
-        .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(scheme == .dark ? Color.white.opacity(0.13) : Color(red: 220 / 255, green: 224 / 255, blue: 214 / 255)))
-        .disabled(auth.busy)
-    }
 }
 
 #Preview {
