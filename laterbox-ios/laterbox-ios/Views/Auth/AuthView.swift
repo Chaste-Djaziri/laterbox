@@ -154,10 +154,13 @@ struct AuthView: View {
             canvas.ignoresSafeArea()
 
             GeometryReader { geometry in
-                let windowSize = CGSize(
-                    width: geometry.size.width + geometry.safeAreaInsets.leading + geometry.safeAreaInsets.trailing,
-                    height: geometry.size.height + geometry.safeAreaInsets.top + geometry.safeAreaInsets.bottom
-                )
+                let windowSize = UIApplication.shared.connectedScenes
+                    .compactMap { $0 as? UIWindowScene }
+                    .flatMap(\.windows)
+                    .first(where: \.isKeyWindow)?.bounds.size ?? CGSize(
+                        width: geometry.size.width + geometry.safeAreaInsets.leading + geometry.safeAreaInsets.trailing,
+                        height: geometry.size.height + geometry.safeAreaInsets.top + geometry.safeAreaInsets.bottom
+                    )
                 let isSplit = DuoContentLayout.isExpandedPhone(
                     windowSize: windowSize,
                     isPhone: UIDevice.current.userInterfaceIdiom == .phone
@@ -165,23 +168,14 @@ struct AuthView: View {
 
                 let usesSidebar = isSplit && supportsVerticalAuthToolbar
 
-                GeometryReader { contentGeometry in
-                    if isSplit && contentGeometry.size.width >= 620 {
-                        HStack(spacing: 20) {
-                            authImagePanel
-                                .frame(width: contentGeometry.size.width * 0.42)
-                                .frame(maxHeight: .infinity)
-
-                            authForm(availableHeight: contentGeometry.size.height, isSplit: true, showsInlineBack: !usesSidebar)
-                                .frame(maxWidth: .infinity)
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 12)
+                Group {
+                    if isSplit && geometry.size.width >= 620 {
+                        duoAuthLayout(windowSize: windowSize, showsInlineBack: !usesSidebar)
                     } else {
-                        authForm(availableHeight: contentGeometry.size.height, isSplit: false, showsInlineBack: !usesSidebar)
+                        authForm(availableHeight: geometry.size.height, isSplit: false, showsInlineBack: !usesSidebar)
+                            .balancedDuoContent()
                     }
                 }
-                .balancedDuoContent()
                 .toolbar {
                     if #available(iOS 27.1, *), usesSidebar {
                         ToolbarItem(placement: .topBarTrailing) {
@@ -212,6 +206,29 @@ struct AuthView: View {
             SFSafariViewWrapper(url: document.url, entersReaderIfAvailable: false)
                 .ignoresSafeArea()
         }
+    }
+
+    private func duoAuthLayout(windowSize: CGSize, showsInlineBack: Bool) -> some View {
+        GeometryReader { geometry in
+            let layout = DuoContentLayout.authColumns(windowSize: windowSize, contentFrame: geometry.frame(in: .global))
+            HStack(spacing: 0) {
+                authImagePanel
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(12)
+                    .frame(width: layout.leftWidth)
+
+                // The system reserves the outer right rail. Mirror that
+                // inset at the center seam, not at the far left of the image.
+                authForm(availableHeight: geometry.size.height, isSplit: true, showsInlineBack: showsInlineBack)
+                    .padding(.leading, layout.formLeadingPadding)
+                    .padding(.trailing, layout.formTrailingPadding)
+                    .frame(width: layout.rightWidth)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        }
+        // Only the image/split canvas reaches the physical edges. The native
+        // trailing toolbar and keyboard safe area remain reserved by SwiftUI.
+        .ignoresSafeArea(.container, edges: [.top, .bottom, .leading])
     }
 
     private var authImagePanel: some View {
@@ -622,7 +639,7 @@ struct AuthView: View {
                 .frame(maxWidth: .infinity)
             }
             .frame(maxWidth: isSplit ? 375 : 440)
-            .frame(minHeight: max(0, availableHeight - (isSplit ? 48 : 32)), alignment: .top)
+            .frame(minHeight: max(0, availableHeight - (isSplit ? 24 : 32)), alignment: .top)
             .padding(.horizontal, isSplit ? 12 : 24)
             .padding(.vertical, isSplit ? 12 : 16)
             .frame(maxWidth: .infinity)

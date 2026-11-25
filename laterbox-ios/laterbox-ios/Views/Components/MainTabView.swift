@@ -11,6 +11,19 @@ enum DuoContentLayout {
         windowSize.width / windowSize.height < 1.8
     }
 
+    /// Split at the physical center of the display. Balance only the form
+    /// around the right half's center, leaving the photo free to fill the left.
+    static func authColumns(windowSize: CGSize, contentFrame: CGRect) -> (
+        leftWidth: CGFloat, rightWidth: CGFloat, formLeadingPadding: CGFloat, formTrailingPadding: CGFloat
+    ) {
+        let leftWidth = min(max(0, windowSize.width / 2 - contentFrame.minX), contentFrame.width)
+        let rightWidth = max(0, contentFrame.width - leftWidth)
+        let rightInset = max(0, windowSize.width - contentFrame.maxX)
+        // Keep the form usable in constrained windows rather than exhausting its width.
+        let leading = min(rightInset, max(0, rightWidth - 240))
+        return (leftWidth, rightWidth, leading, 0)
+    }
+
     static func padding(windowSize: CGSize, contentFrame: CGRect, isPhone: Bool) -> (left: CGFloat, right: CGFloat) {
         guard isExpandedPhone(windowSize: windowSize, isPhone: isPhone),
               contentFrame.width >= windowSize.width * 0.65 else { return (0, 0) }

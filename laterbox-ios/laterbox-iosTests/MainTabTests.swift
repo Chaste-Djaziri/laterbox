@@ -6,6 +6,23 @@ import UIKit
 
 @Suite("Main iOS navigation")
 struct MainTabTests {
+    @Test("Duo authentication splits at the physical center and balances the right form")
+    func duoAuthColumns() {
+        let window = CGSize(width: 950, height: 670)
+        let layout = DuoContentLayout.authColumns(windowSize: window, contentFrame: CGRect(x: 0, y: 0, width: 866, height: 670))
+        #expect(layout.leftWidth == 475)
+        #expect(layout.rightWidth == 391)
+        #expect(layout.formLeadingPadding == 84)
+        #expect(layout.formTrailingPadding == 0)
+        let formMinX = layout.leftWidth + layout.formLeadingPadding
+        let formMaxX = layout.leftWidth + layout.rightWidth - layout.formTrailingPadding
+        #expect((formMinX + formMaxX) / 2 == 712.5)
+
+        let full = DuoContentLayout.authColumns(windowSize: window, contentFrame: CGRect(x: 0, y: 0, width: 950, height: 670))
+        #expect(full.leftWidth == 475 && full.rightWidth == 475)
+        #expect(full.formLeadingPadding == 0)
+    }
+
     @Test("Expanded phone content mirrors the native side inset")
     func duoContentInsets() {
         let expanded = CGSize(width: 950, height: 670)

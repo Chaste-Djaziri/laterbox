@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Phone Duo]** Align the authentication photograph to the physical left half with equal outer spacing and center the form in the right half independently of the native sidebar.
+
 - **[iOS / Phone Duo]** Move the authentication close and back control from the form header into the native vertical toolbar while preserving step navigation and the regular phone layout.
 
 - **[iOS / Phone Duo]** Present authentication in two columns on expanded phones, with existing welcome photography on the left and a scrollable, compact sign-in form on the right. Keep the standard phone form unchanged.
