@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Phone Duo]** Extend the adaptive grain background into mirrored side margins across the main tabs and item details, using window-aligned texture coordinates while keeping foreground content centered.
+
 - **[iOS / Phone Duo]** Align the upright Inbox toolbar to the top-left corner with the logo, storage and capture controls in left-to-right order.
 
 - **[iOS / Phone Duo]** Use the native top-right Inbox toolbar when the unfolded phone is upright, with the logo outermost, followed by storage and capture. Preserve the vertical rail in other Duo layouts.

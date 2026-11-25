@@ -175,7 +175,7 @@ struct ContentView: View {
         .sheet(item: $itemToPresent) { item in
             NavigationStack {
                 ItemDetailView(item: item, isModal: true)
-                    .balancedDuoContent()
+                    .balancedDuoContent(fillsGrainBackground: true)
             }
         }
         .task {

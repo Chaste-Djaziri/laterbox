@@ -56,6 +56,7 @@ enum DuoContentLayout {
 
 private struct BalancedDuoContentModifier: ViewModifier {
     @Environment(\.layoutDirection) private var layoutDirection
+    let fillsGrainBackground: Bool
 
     func body(content: Content) -> some View {
         GeometryReader { geometry in
@@ -68,18 +69,34 @@ private struct BalancedDuoContentModifier: ViewModifier {
                 contentFrame: geometry.frame(in: .global),
                 isPhone: UIDevice.current.userInterfaceIdiom == .phone
             )
-            content
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.leading, layoutDirection == .leftToRight ? padding.left : padding.right)
-                .padding(.trailing, layoutDirection == .leftToRight ? padding.right : padding.left)
+            let canvasSize = fillsGrainBackground && (padding.left > 0 || padding.right > 0)
+                ? window?.bounds.size : nil
+
+            // Keep the background outside the mirrored content padding. The
+            // native navigation view can clip its own backdrop to its bounds.
+            ZStack {
+                if canvasSize != nil {
+                    InboxGrainBackground()
+                        .ignoresSafeArea(.container)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+
+                content
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(.leading, layoutDirection == .leftToRight ? padding.left : padding.right)
+                    .padding(.trailing, layoutDirection == .leftToRight ? padding.right : padding.left)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .environment(\.duoGrainCanvasSize, canvasSize)
         }
     }
 }
 
 extension View {
     /// Apply to tab destinations or foreground content, not the native tab rail.
-    func balancedDuoContent() -> some View {
-        modifier(BalancedDuoContentModifier())
+    func balancedDuoContent(fillsGrainBackground: Bool = false) -> some View {
+        modifier(BalancedDuoContentModifier(fillsGrainBackground: fillsGrainBackground))
     }
 }
 
@@ -117,29 +134,29 @@ struct MainTabView: View {
     var body: some View {
         TabView(selection: $selectedTab) {
             InboxView(isTabRoot: true, quickCaptureRequested: $coordinator.showingQuickCapture)
-                .balancedDuoContent()
+                .balancedDuoContent(fillsGrainBackground: true)
                 .tabItem { Label(MainTab.inbox.rawValue, systemImage: MainTab.inbox.symbol) }
                 .tag(MainTab.inbox)
 
             ReturnsView(initialSegment: .today, isTabRoot: true)
-                .balancedDuoContent()
+                .balancedDuoContent(fillsGrainBackground: true)
                 .tabItem { Label(MainTab.today.rawValue, systemImage: MainTab.today.symbol) }
                 .tag(MainTab.today)
 
             LibraryView()
-                .balancedDuoContent()
+                .balancedDuoContent(fillsGrainBackground: true)
                 .tabItem { Label(MainTab.library.rawValue, systemImage: MainTab.library.symbol) }
                 .tag(MainTab.library)
 
             EarnView()
-                .balancedDuoContent()
+                .balancedDuoContent(fillsGrainBackground: true)
                 .tabItem { Label(MainTab.earn.rawValue, systemImage: MainTab.earn.symbol) }
                 .tag(MainTab.earn)
 
             NavigationStack {
                 SettingsView(isTabRoot: true)
             }
-            .balancedDuoContent()
+            .balancedDuoContent(fillsGrainBackground: true)
             .tabItem { Label(MainTab.settings.rawValue, systemImage: MainTab.settings.symbol) }
             .tag(MainTab.settings)
         }

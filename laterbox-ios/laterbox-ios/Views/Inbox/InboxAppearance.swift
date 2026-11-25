@@ -29,13 +29,43 @@ enum InboxAppearance {
     }
 }
 
+// A common window-sized coordinate system prevents the gradient and grain
+// from restarting at the edge of a padded Duo navigation destination.
+private struct DuoGrainCanvasSizeKey: EnvironmentKey {
+    static let defaultValue: CGSize? = nil
+}
+
+extension EnvironmentValues {
+    var duoGrainCanvasSize: CGSize? {
+        get { self[DuoGrainCanvasSizeKey.self] }
+        set { self[DuoGrainCanvasSizeKey.self] = newValue }
+    }
+}
+
 /// A restrained, static graphite grain for the Inbox canvas, visible behind its transparent header.
 /// Drawing two compound paths makes the texture inexpensive to render;
 /// positions are seeded, not randomized per redraw, so nothing flickers.
 struct InboxGrainBackground: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.duoGrainCanvasSize) private var duoCanvasSize
 
     var body: some View {
+        if let size = duoCanvasSize, size.width > 0, size.height > 0, colorScheme == .dark {
+            GeometryReader { geometry in
+                let origin = geometry.frame(in: .global).origin
+                grainSurface
+                    .frame(width: size.width, height: size.height)
+                    .offset(x: -origin.x, y: -origin.y)
+            }
+            .clipped()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        } else {
+            grainSurface
+        }
+    }
+
+    private var grainSurface: some View {
         ZStack {
             if colorScheme == .dark {
                 LinearGradient(
