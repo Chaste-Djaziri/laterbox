@@ -307,6 +307,8 @@ Review status is not an access certification. Paths below are relative to `later
 
 | 2026-11-25 | macOS Apple authentication rejection | Native Sign in with Apple, entitlement and upload checks; unsigned and signed Release builds exit 0; App Store distribution profile/signature and real-account validation pending | cc9e8bf6 |
 
+| 2026-11-25 | macOS authentication options | Removed Google browser OAuth and standalone passkey login from macOS; email and native Apple remain. Existing sessions and shared account settings retained. Signed Release build exit 0; real Apple authentication pending | 3e330315 |
+
 ## Blockers and open decisions
 
 - Local Deno CLI (`deno`) is not installed in this environment; Edge Function changes were verified using Node runtime checks, TypeScript transpile diagnostics, and wired into GitHub Actions (`.github/workflows/release.yml`).
