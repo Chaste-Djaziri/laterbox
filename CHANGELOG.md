@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Inbox]** Isolate Duo toolbar items into dedicated ToolbarContent and render the header controls as mounted views. Separate the root layout from navigation modifiers to address the remaining compiler type-check timeout.
+
 - **[iOS / Inbox]** Split the Inbox scroll, search, and mailbox view builders into independent type-checking boundaries to resolve the Swift compiler timeout introduced by the Duo toolbar integration.
 
 - **[iOS / Phone Duo]** Move Inbox logo, capture and storage actions to the native vertical toolbar in folded and unfolded layouts. Preserve pull-to-refresh and storage details; keep the standard phone header.

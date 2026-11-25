@@ -14,7 +14,30 @@ struct InboxHeaderView: View {
     @Binding var showingCapture: Bool
     @Binding var logoReplayToken: Int
 
-    var body: some View { appHeader }
+    enum Presentation {
+        case horizontal, logo, capture, storage
+    }
+
+    var presentation: Presentation = .horizontal
+
+    @ViewBuilder
+    var body: some View {
+        switch presentation {
+        case .horizontal:
+            appHeader
+        case .logo:
+            logoButton
+                .scaleEffect(0.68)
+                .frame(width: 34, height: 34)
+        case .capture:
+            captureButtonContent
+                .frame(width: 34, height: 34)
+        case .storage:
+            storageButton
+                .scaleEffect(0.7)
+                .frame(width: 34, height: 34)
+        }
+    }
 
     @ViewBuilder
     private var captureButton: some View {
@@ -39,7 +62,7 @@ struct InboxHeaderView: View {
         }
     }
 
-    var captureButtonContent: some View {
+    private var captureButtonContent: some View {
         Button {
             LBHaptic.medium()
             showingCapture = true
@@ -55,7 +78,7 @@ struct InboxHeaderView: View {
         .accessibilityIdentifier("Capture Item")
     }
 
-    var logoButton: some View {
+    private var logoButton: some View {
         Button {
             LBHaptic.light()
             logoReplayToken += 1
@@ -74,7 +97,7 @@ struct InboxHeaderView: View {
         )
     }
 
-    var storageButton: some View {
+    private var storageButton: some View {
         Button {
             LBHaptic.light()
             showingCloudUsage = true
@@ -109,5 +132,32 @@ struct InboxHeaderView: View {
         }
         .frame(height: 58)
         .padding(.horizontal, 16)
+    }
+}
+
+@available(iOS 27.1, *)
+struct InboxDuoToolbar: ToolbarContent {
+    let logo: InboxHeaderView
+    let capture: InboxHeaderView
+    let storage: InboxHeaderView
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            logo
+        }
+        .axisBehavior(.verticalPreferred)
+        .visibilityPriority(.high)
+
+        ToolbarItem(placement: .topBarTrailing) {
+            capture
+        }
+        .axisBehavior(.verticalPreferred)
+        .visibilityPriority(.high)
+
+        ToolbarItem(placement: .topBarTrailing) {
+            storage
+        }
+        .axisBehavior(.verticalPreferred)
+        .visibilityPriority(.high)
     }
 }

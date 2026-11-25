@@ -439,13 +439,14 @@ public struct InboxView: View {
         }
     }
 
-    private var inboxHeader: InboxHeaderView {
+    private func inboxHeader(presentation: InboxHeaderView.Presentation = .horizontal) -> InboxHeaderView {
         InboxHeaderView(
             refreshPull: $refreshPull,
             refreshIsRunning: $refreshIsRunning,
             showingCloudUsage: $showingCloudUsage,
             showingCapture: $navigateToCapture,
-            logoReplayToken: $logoReplayToken
+            logoReplayToken: $logoReplayToken,
+            presentation: presentation
         )
     }
 
@@ -477,177 +478,13 @@ public struct InboxView: View {
 
     private func inboxNavigation(usesSideToolbar: Bool) -> some View {
         NavigationStack(path: $itemPath) {
-            ZStack {
-                InboxGrainBackground().ignoresSafeArea()
-
-                VStack(spacing: 0) {
-                    // The header is part of this navigation root, not the outer
-                    // TabView. A push removes it without resizing the Inbox shell.
-                    if usesHeaderRefreshLogo && !isSearchActive && !usesSideToolbar {
-                        inboxHeader
-                    }
-
-                    if isSearchActive {
-                        expandedSearchControls
-                    }
-
-                    GeometryReader { availableSpace in
-                        inboxScroll(availableHeight: availableSpace.size.height)
-                    }
-
-                if isRefreshingInbox && !isTabRoot {
-                    HStack(spacing: 8) {
-                        ProgressView()
-                            .progressViewStyle(.circular)
-                            .tint(Color(hex: "2563EB"))
-                        Text("Syncing…")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(InboxAppearance.textPrimary(for: colorScheme))
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(.regularMaterial, in: Capsule())
-                    .transition(.move(edge: .top).combined(with: .opacity))
-                }
-
-                if !isTabRoot {
-                    bottomStatusBar
-                }
-            }
-            .ignoresSafeArea(edges: isTabRoot ? [] : .bottom)
-
-            // The main five-tab shell owns Quick Save in its top-left header.
-            if !isTabRoot {
-            // Floating Action Button (+) for standalone navigation.
-            VStack {
-                Spacer()
-                HStack {
-                    Spacer()
-                    Button {
-                        navigateToCapture = true
-                        LBHaptic.medium()
-                    } label: {
-                        Image(systemName: "plus")
-                            .font(.system(size: 24, weight: .medium))
-                            .foregroundStyle(AppTheme.accent)
-                            .frame(width: 56, height: 56)
-                            .background(AppTheme.darkSurface, in: Circle())
-                            .shadow(color: .black.opacity(0.18), radius: 8, y: 4)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Capture Item")
-                    .accessibilityIdentifier("Open Later AI")
-                    .padding(.trailing, 20)
-                    .padding(.bottom, max(10, bottomSafeAreaInset) + 56)
-                }
-            }
-            .ignoresSafeArea(edges: .bottom)
-            .zIndex(95)
-            .transaction { $0.animation = nil }
-            }
-
-                // Dimming backdrop
-                if showingSidebar {
-                    Color.black.opacity(0.35)
-                        .ignoresSafeArea()
-                        .transition(.opacity)
-                        .onTapGesture {
-                            withAnimation(.spring(response: 0.32, dampingFraction: 0.85)) {
-                                showingSidebar = false
-                            }
-                            LBHaptic.light()
-                        }
-                        .zIndex(90)
-                }
-
-                // Slide-in Left Drawer (physical horizontal slide in/out from left without fade)
-                let drawerWidth = min(UIScreen.main.bounds.width * 0.82, 310)
-                HStack(spacing: 0) {
-                    MobileSidebarDrawer(
-                        isPresented: $showingSidebar,
-                        activeMailbox: selectedMailbox,
-                        activeCollection: selectedCollection,
-                        onSelectMailbox: { mailbox in
-                            selectedMailbox = mailbox
-                            selectedCollection = nil
-                        },
-                        onSelectCollection: { colName in
-                            selectedCollection = colName
-                        },
-                        onOpenReturns: { segment in
-                            switch segment {
-                            case .today:
-                                selectedMailbox = .today
-                            case .upcoming:
-                                selectedMailbox = .scheduled
-                            case .someday:
-                                selectedMailbox = .someday
-                            }
-                            selectedCollection = nil
-                        },
-                        onOpenPlans: {
-                            showingPlans = true
-                        },
-                        onOpenSettings: {
-                            navigateToSettings = true
-                        }
-                    )
-                    .frame(width: drawerWidth)
-
-                    Spacer()
-                }
-                .ignoresSafeArea()
-                .offset(x: showingSidebar ? 0 : -drawerWidth - 30)
-                .animation(.spring(response: 0.32, dampingFraction: 0.85), value: showingSidebar)
-                .allowsHitTesting(showingSidebar)
-                .gesture(
-                    DragGesture()
-                        .onEnded { value in
-                            if value.translation.width < -40 {
-                                withAnimation(.spring(response: 0.32, dampingFraction: 0.85)) {
-                                    showingSidebar = false
-                                }
-                                LBHaptic.light()
-                            }
-                        }
-                )
-                .zIndex(100)
-            }
+            inboxRootWithToolbar(usesSideToolbar: usesSideToolbar)
             .task(id: searchQuery + "|" + allItems.map { $0.id + String($0.updatedAt.timeIntervalSince1970) + $0.status }.joined(separator: ",")) {
                 intelligentSearch.update(searchQuery, items: allItems.deduplicatedForDisplay())
             }
             .task(id: "\(showLinkPreviews):" + allItems.filter { $0.previewImageUrl?.isEmpty != false && $0.url != nil }.map(\.id).joined(separator: ",")) {
                 if showLinkPreviews {
                     await coordinator.recoverMissingPreviewImages(items: allItems, context: modelContext)
-                }
-            }
-            .toolbar(usesSideToolbar && !isSearchActive ? .visible : .hidden, for: .navigationBar)
-            .toolbarBackground(.hidden, for: .navigationBar)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                if #available(iOS 27.1, *), usesSideToolbar && !isSearchActive {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        inboxHeader.logoButton
-                            .scaleEffect(0.68)
-                            .frame(width: 34, height: 34)
-                    }
-                    .axisBehavior(.verticalPreferred)
-                    .visibilityPriority(.high)
-
-                    ToolbarItem(placement: .topBarTrailing) {
-                        inboxHeader.captureButtonContent
-                            .frame(width: 34, height: 34)
-                    }
-                    .axisBehavior(.verticalPreferred)
-                    .visibilityPriority(.high)
-
-                    ToolbarItem(placement: .topBarTrailing) {
-                        inboxHeader.storageButton
-                            .scaleEffect(0.7)
-                            .frame(width: 34, height: 34)
-                    }
-                    .axisBehavior(.verticalPreferred)
-                    .visibilityPriority(.high)
                 }
             }
             .sheet(isPresented: $showingCloudUsage) {
@@ -764,6 +601,161 @@ public struct InboxView: View {
                 LBItem.cleanupDuplicatesInStore(context: modelContext)
                 coordinator.refreshPendingCounts(context: modelContext)
             }
+        }
+    }
+
+    private func inboxRootWithToolbar(usesSideToolbar: Bool) -> some View {
+        inboxRootContent(usesSideToolbar: usesSideToolbar)
+        .toolbar(usesSideToolbar && !isSearchActive ? .visible : .hidden, for: .navigationBar)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if #available(iOS 27.1, *), usesSideToolbar && !isSearchActive {
+                InboxDuoToolbar(
+                    logo: inboxHeader(presentation: .logo),
+                    capture: inboxHeader(presentation: .capture),
+                    storage: inboxHeader(presentation: .storage)
+                )
+            }
+        }
+    }
+
+    private func inboxRootContent(usesSideToolbar: Bool) -> some View {
+        ZStack {
+            InboxGrainBackground().ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                // The header is part of this navigation root, not the outer
+                // TabView. A push removes it without resizing the Inbox shell.
+                if usesHeaderRefreshLogo && !isSearchActive && !usesSideToolbar {
+                    inboxHeader()
+                }
+
+                if isSearchActive {
+                    expandedSearchControls
+                }
+
+                GeometryReader { availableSpace in
+                    inboxScroll(availableHeight: availableSpace.size.height)
+                }
+
+            if isRefreshingInbox && !isTabRoot {
+                HStack(spacing: 8) {
+                    ProgressView()
+                        .progressViewStyle(.circular)
+                        .tint(Color(hex: "2563EB"))
+                    Text("Syncing…")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(InboxAppearance.textPrimary(for: colorScheme))
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(.regularMaterial, in: Capsule())
+                .transition(.move(edge: .top).combined(with: .opacity))
+            }
+
+            if !isTabRoot {
+                bottomStatusBar
+            }
+        }
+        .ignoresSafeArea(edges: isTabRoot ? [] : .bottom)
+
+        // The main five-tab shell owns Quick Save in its top-left header.
+        if !isTabRoot {
+        // Floating Action Button (+) for standalone navigation.
+        VStack {
+            Spacer()
+            HStack {
+                Spacer()
+                Button {
+                    navigateToCapture = true
+                    LBHaptic.medium()
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 24, weight: .medium))
+                        .foregroundStyle(AppTheme.accent)
+                        .frame(width: 56, height: 56)
+                        .background(AppTheme.darkSurface, in: Circle())
+                        .shadow(color: .black.opacity(0.18), radius: 8, y: 4)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Capture Item")
+                .accessibilityIdentifier("Open Later AI")
+                .padding(.trailing, 20)
+                .padding(.bottom, max(10, bottomSafeAreaInset) + 56)
+            }
+        }
+        .ignoresSafeArea(edges: .bottom)
+        .zIndex(95)
+        .transaction { $0.animation = nil }
+        }
+
+            // Dimming backdrop
+            if showingSidebar {
+                Color.black.opacity(0.35)
+                    .ignoresSafeArea()
+                    .transition(.opacity)
+                    .onTapGesture {
+                        withAnimation(.spring(response: 0.32, dampingFraction: 0.85)) {
+                            showingSidebar = false
+                        }
+                        LBHaptic.light()
+                    }
+                    .zIndex(90)
+            }
+
+            // Slide-in Left Drawer (physical horizontal slide in/out from left without fade)
+            let drawerWidth = min(UIScreen.main.bounds.width * 0.82, 310)
+            HStack(spacing: 0) {
+                MobileSidebarDrawer(
+                    isPresented: $showingSidebar,
+                    activeMailbox: selectedMailbox,
+                    activeCollection: selectedCollection,
+                    onSelectMailbox: { mailbox in
+                        selectedMailbox = mailbox
+                        selectedCollection = nil
+                    },
+                    onSelectCollection: { colName in
+                        selectedCollection = colName
+                    },
+                    onOpenReturns: { segment in
+                        switch segment {
+                        case .today:
+                            selectedMailbox = .today
+                        case .upcoming:
+                            selectedMailbox = .scheduled
+                        case .someday:
+                            selectedMailbox = .someday
+                        }
+                        selectedCollection = nil
+                    },
+                    onOpenPlans: {
+                        showingPlans = true
+                    },
+                    onOpenSettings: {
+                        navigateToSettings = true
+                    }
+                )
+                .frame(width: drawerWidth)
+
+                Spacer()
+            }
+            .ignoresSafeArea()
+            .offset(x: showingSidebar ? 0 : -drawerWidth - 30)
+            .animation(.spring(response: 0.32, dampingFraction: 0.85), value: showingSidebar)
+            .allowsHitTesting(showingSidebar)
+            .gesture(
+                DragGesture()
+                    .onEnded { value in
+                        if value.translation.width < -40 {
+                            withAnimation(.spring(response: 0.32, dampingFraction: 0.85)) {
+                                showingSidebar = false
+                            }
+                            LBHaptic.light()
+                        }
+                    }
+            )
+            .zIndex(100)
         }
     }
 
