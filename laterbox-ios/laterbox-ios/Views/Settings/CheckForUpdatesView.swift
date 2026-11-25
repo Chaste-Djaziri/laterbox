@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import StoreKit
 
 public struct CheckForUpdatesView: View {
     @Environment(\.colorScheme) private var colorScheme
@@ -18,46 +19,12 @@ public struct CheckForUpdatesView: View {
         case idle
         case checking
         case upToDate
-        case updateAvailable(version: String, build: String)
+        case updateAvailable(version: String)
+        case aheadOfStore
         case error(message: String)
     }
 
-    private struct RemoteVersionResponse: Codable {
-        let version: String?
-        let buildNumber: AnyCodableNumber?
-        let buildTime: String?
-    }
-
-    private enum AnyCodableNumber: Codable, Equatable {
-        case int(Int)
-        case string(String)
-
-        init(from decoder: Decoder) throws {
-            let container = try decoder.singleValueContainer()
-            if let intVal = try? container.decode(Int.self) {
-                self = .int(intVal)
-            } else if let strVal = try? container.decode(String.self) {
-                self = .string(strVal)
-            } else {
-                self = .string("")
-            }
-        }
-
-        func encode(to encoder: Encoder) throws {
-            var container = encoder.singleValueContainer()
-            switch self {
-            case .int(let v): try container.encode(v)
-            case .string(let v): try container.encode(v)
-            }
-        }
-
-        var stringValue: String {
-            switch self {
-            case .int(let v): return "\(v)"
-            case .string(let v): return v
-            }
-        }
-    }
+    @State private var latestRelease: AppStoreRelease?
 
     public init() {}
 
@@ -173,7 +140,7 @@ public struct CheckForUpdatesView: View {
                         if case .updateAvailable = status {
                             Button(action: {
                                 LBHaptic.medium()
-                                if let url = URL(string: "https://apps.apple.com/app/laterbox/id6738023192") {
+                                if let url = URL(string: "https://apps.apple.com/app/id6804139119") {
                                     openURL(url)
                                 }
                             }) {
@@ -221,34 +188,28 @@ public struct CheckForUpdatesView: View {
                         .disabled(isChecking)
 
                         if let lastChecked = lastCheckedDate {
-                            Text("Last checked: \(lastChecked.formatted(date: .omitted, time: .shortened))")
+                            Text("Last successful check: \(lastChecked.formatted(date: .omitted, time: .shortened))")
                                 .font(.caption2)
                                 .foregroundColor(SettingsAppearance.textSecondary(for: colorScheme))
                                 .frame(maxWidth: .infinity, alignment: .center)
                         }
                     }
 
-                    // Recent Highlights / Release Notes
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("What’s New in This Release")
-                            .font(.headline)
-                            .foregroundStyle(SettingsAppearance.textPrimary(for: colorScheme))
-
+                    if let release = latestRelease {
                         VStack(alignment: .leading, spacing: 10) {
-                            highlightRow(icon: "sparkles", text: "Streamlined settings directory with dedicated sub-pages")
-                            highlightRow(icon: "bolt.fill", text: "Inbuilt deterministic media & web link enrichment")
-                            highlightRow(icon: "icloud.fill", text: "Optimized queued cloud synchronization engine")
-                            highlightRow(icon: "moon.stars.fill", text: "Enhanced high-contrast dark mode across Capture & Share")
+                            Text("Latest App Store Release")
+                                .font(.headline)
+                            Text("Version \(release.version)")
+                                .font(.subheadline.weight(.semibold))
+                            if let notes = release.releaseNotes, !notes.isEmpty {
+                                Text(notes)
+                                    .font(.subheadline)
+                                    .foregroundStyle(SettingsAppearance.textSecondary(for: colorScheme))
+                            }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(16)
-                        .background(
-                            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .fill(SettingsAppearance.surface(for: colorScheme))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .strokeBorder(SettingsAppearance.border(for: colorScheme), lineWidth: 1)
-                        )
+                        .settingsCard(for: colorScheme, cornerRadius: 18)
                     }
 
                     // Automatic Updates Note
@@ -293,23 +254,27 @@ public struct CheckForUpdatesView: View {
             return "Checking for Updates…"
         case .upToDate:
             return "LaterBox is Up to Date"
-        case .updateAvailable(let version, _):
+        case .updateAvailable(let version):
             return "Version \(version) Available"
+        case .aheadOfStore:
+            return "Newer Than App Store Release"
         case .error:
-            return "Check Complete"
+            return "Unable to Check for Updates"
         }
     }
 
     private var statusSubtitle: String {
         switch status {
         case .idle:
-            return "Tap check now to query the update server"
+            return "Tap check now to check the App Store"
         case .checking:
-            return "Connecting to LaterBox release service…"
+            return "Checking the published App Store release…"
         case .upToDate:
-            return "You have the latest version with all recent improvements and fixes."
-        case .updateAvailable(let version, let build):
-            return "A newer build is ready in the App Store: Version \(version) (Build \(build))."
+            return "Your installed version matches the latest published version."
+        case .updateAvailable(let version):
+            return "Version \(version) is available in the App Store."
+        case .aheadOfStore:
+            return "This installed version is newer than the public App Store release."
         case .error(let message):
             return message
         }
@@ -325,8 +290,10 @@ public struct CheckForUpdatesView: View {
             return "checkmark"
         case .updateAvailable:
             return "arrow.down.circle.fill"
+        case .aheadOfStore:
+            return "checkmark.circle"
         case .error:
-            return "checkmark.shield"
+            return "exclamationmark.circle"
         }
     }
 
@@ -340,19 +307,21 @@ public struct CheckForUpdatesView: View {
             return SettingsAppearance.textPrimary(for: colorScheme)
         case .updateAvailable:
             return Color.blue
+        case .aheadOfStore:
+            return SettingsAppearance.textPrimary(for: colorScheme)
         case .error:
-            return SettingsAppearance.textSecondary(for: colorScheme)
+            return .orange
         }
     }
 
     private var statusCircleColor: Color {
         switch status {
-        case .idle, .checking, .upToDate:
+        case .idle, .checking, .upToDate, .aheadOfStore:
             return AppTheme.accent
         case .updateAvailable:
             return Color.blue.opacity(0.15)
         case .error:
-            return Color.black.opacity(0.04)
+            return Color.orange.opacity(0.12)
         }
     }
 
@@ -366,76 +335,120 @@ public struct CheckForUpdatesView: View {
         return iso.prefix(10).description
     }
 
-    private func highlightRow(icon: String, text: String) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon)
-                .font(.caption)
-                .foregroundColor(SettingsAppearance.textPrimary(for: colorScheme))
-                .frame(width: 18)
-            Text(text)
-                .font(.caption)
-                .foregroundColor(SettingsAppearance.textSecondary(for: colorScheme))
+    @MainActor
+    private func performCheck() async {
+        guard !isChecking else { return }
+        isChecking = true
+        status = .checking
+        defer { isChecking = false }
+        LBHaptic.light()
+        do {
+            let release = try await AppStoreUpdate.fetch()
+            let comparison = try AppStoreUpdate.compare(AppVersion.currentVersion, release.version)
+            latestRelease = release
+            lastCheckedDate = Date()
+            switch comparison {
+            case .orderedAscending:
+                status = .updateAvailable(version: release.version)
+                LBHaptic.medium()
+            case .orderedSame:
+                status = .upToDate
+                LBHaptic.success()
+            case .orderedDescending:
+                status = .aheadOfStore
+            }
+        } catch {
+            if Task.isCancelled {
+                status = .idle
+            } else {
+                status = .error(message: "Could not verify the latest App Store version. \(error.localizedDescription) Try again.")
+                LBHaptic.warning()
+            }
+        }
+    }
+}
+
+struct AppStoreRelease: Decodable {
+    let trackId: Int
+    let bundleId: String
+    let version: String
+    let releaseNotes: String?
+}
+
+enum AppStoreUpdate {
+    static let appID = 6804139119
+
+    private struct Lookup: Decodable {
+        let results: [AppStoreRelease]
+    }
+
+    enum CheckError: LocalizedError {
+        case invalidVersion, invalidResponse, unavailable, unknownStorefront
+        var errorDescription: String? {
+            switch self {
+            case .invalidVersion: return "Invalid version metadata."
+            case .invalidResponse: return "Unexpected App Store response."
+            case .unavailable: return "LaterBox was not found in this App Store region."
+            case .unknownStorefront: return "Unable to determine the App Store region."
+            }
         }
     }
 
-    private func performCheck() async {
-        await MainActor.run {
-            isChecking = true
-            status = .checking
+    static func compare(_ lhs: String, _ rhs: String) throws -> ComparisonResult {
+        func components(_ value: String) throws -> [Int] {
+            let parts = value.split(separator: ".", omittingEmptySubsequences: false)
+            let numbers = parts.compactMap { Int($0) }
+            guard !parts.isEmpty, numbers.count == parts.count,
+                  parts.allSatisfy({ !$0.isEmpty && $0.allSatisfy { $0.isASCII && $0.isNumber } }) else {
+                throw CheckError.invalidVersion
+            }
+            return numbers
         }
-
-        LBHaptic.light()
-
-        guard let url = URL(string: "https://app.laterbox.dev/api/version?_t=\(Int(Date().timeIntervalSince1970))") else {
-            await MainActor.run {
-                isChecking = false
-                status = .upToDate
-                lastCheckedDate = Date()
-            }
-            return
+        let a = try components(lhs), b = try components(rhs)
+        for i in 0..<max(a.count, b.count) {
+            let x = i < a.count ? a[i] : 0
+            let y = i < b.count ? b[i] : 0
+            if x < y { return .orderedAscending }
+            if x > y { return .orderedDescending }
         }
+        return .orderedSame
+    }
 
-        var request = URLRequest(url: url)
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        request.timeoutInterval = 8.0
+    // StoreKit uses alpha-3, whereas the public lookup uses alpha-2.
+    static func regionCode(_ code: String) -> String? {
+        let upper = code.uppercased()
+        let pairs = "ABWAW AFGAF AGOAO AIAAI ALAAX ALBAL ANDAD AREAE ARGAR ARMAM ASMAS ATAAQ ATFTF ATGAG AUSAU AUTAT AZEAZ BDIBI BELBE BENBJ BESBQ BFABF BGDBD BGRBG BHRBH BHSBS BIHBA BLMBL BLRBY BLZBZ BMUBM BOLBO BRABR BRBBB BRNBN BTNBT BVTBV BWABW CAFCF CANCA CCKCC CHECH CHLCL CHNCN CIVCI CMRCM CODCD COGCG COKCK COLCO COMKM CPVCV CRICR CUBCU CUWCW CXRCX CYMKY CYPCY CZECZ DEUDE DJIDJ DMADM DNKDK DOMDO DZADZ ECUEC EGYEG ERIER ESHEH ESPES ESTEE ETHET FINFI FJIFJ FLKFK FRAFR FROFO FSMFM GABGA GBRGB GEOGE GGYGG GHAGH GIBGI GINGN GLPGP GMBGM GNBGW GNQGQ GRCGR GRDGD GRLGL GTMGT GUFGF GUMGU GUYGY HKGHK HMDHM HNDHN HRVHR HTIHT HUNHU IDNID IMNIM INDIN IOTIO IRLIE IRNIR IRQIQ ISLIS ISRIL ITAIT JAMJM JEYJE JORJO JPNJP KAZKZ KENKE KGZKG KHMKH KIRKI KNAKN KORKR KWTKW LAOLA LBNLB LBRLR LBYLY LCALC LIELI LKALK LSOLS LTULT LUXLU LVALV MACMO MAFMF MARMA MCOMC MDAMD MDGMG MDVMV MEXMX MHLMH MKDMK MLIML MLTMT MMRMM MNEME MNGMN MNPMP MOZMZ MRTMR MSRMS MTQMQ MUSMU MWIMW MYSMY MYTYT NAMNA NCLNC NERNE NFKNF NGANG NICNI NIUNU NLDNL NORNO NPLNP NRUNR NZLNZ OMNOM PAKPK PANPA PCNPN PERPE PHLPH PLWPW PNGPG POLPL PRIPR PRKKP PRTPT PRYPY PSEPS PYFPF QATQA REURE ROURO RUSRU RWARW SAUSA SDNSD SENSN SGPSG SGSGS SHNSH SJMSJ SLBSB SLESL SLVSV SMRSM SOMSO SPMPM SRBRS SSDSS STPST SURSR SVKSK SVNSI SWESE SWZSZ SXMSX SYCSC SYRSY TCATC TCDTD TGOTG THATH TJKTJ TKLTK TKMTM TLSTL TONTO TTOTT TUNTN TURTR TUVTV TWNTW TZATZ UGAUG UKRUA UMIUM URYUY USAUS UZBUZ VATVA VCTVC VENVE VGBVG VIRVI VNMVN VUTVU WLFWF WSMWS YEMYE ZAFZA ZMBZM ZWEZW XKXXK"
+        return pairs.split(separator: " ").first {
+            upper.count == 3 ? $0.prefix(3) == upper : $0.suffix(2) == upper
+        }.map { String($0.suffix(2)).lowercased() }
+    }
 
-        do {
-            let (data, response) = try await URLSession.shared.data(for: request)
-            guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
-                await MainActor.run {
-                    isChecking = false
-                    status = .upToDate
-                    lastCheckedDate = Date()
-                }
-                return
-            }
+    static func decodeRelease(_ data: Data) throws -> AppStoreRelease {
+        let lookup = try JSONDecoder().decode(Lookup.self, from: data)
+        guard let release = lookup.results.first(where: {
+            $0.trackId == appID && $0.bundleId == "pro.micorp.laterbox"
+        }) else { throw CheckError.unavailable }
+        _ = try compare(release.version, release.version)
+        return release
+    }
 
-            let remote = try JSONDecoder().decode(RemoteVersionResponse.self, from: data)
-            let remoteVersion = remote.version ?? AppVersion.currentVersion
-            let remoteBuildStr = remote.buildNumber?.stringValue ?? AppVersion.currentBuild
-
-            let currentBuildInt = Int(AppVersion.currentBuild) ?? 0
-            let remoteBuildInt = Int(remoteBuildStr) ?? 0
-
-            await MainActor.run {
-                isChecking = false
-                lastCheckedDate = Date()
-                if remoteBuildInt > currentBuildInt {
-                    status = .updateAvailable(version: remoteVersion, build: remoteBuildStr)
-                    LBHaptic.medium()
-                } else {
-                    status = .upToDate
-                    LBHaptic.success()
-                }
-            }
-        } catch {
-            await MainActor.run {
-                isChecking = false
-                lastCheckedDate = Date()
-                // If offline or network check fails, fallback safely to upToDate
-                status = .upToDate
-                LBHaptic.light()
-            }
+    static func fetch() async throws -> AppStoreRelease {
+        let storefront = await Storefront.current
+        guard let country = regionCode(storefront?.countryCode ?? Locale.current.region?.identifier ?? "") else {
+            throw CheckError.unknownStorefront
         }
+        var components = URLComponents(string: "https://itunes.apple.com/lookup")!
+        components.queryItems = [
+            URLQueryItem(name: "id", value: String(appID)),
+            URLQueryItem(name: "country", value: country),
+            URLQueryItem(name: "entity", value: "software")
+        ]
+        guard let url = components.url else { throw CheckError.invalidResponse }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+        request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
+        let (data, response) = try await URLSession.shared.data(for: request)
+        try Task.checkCancellation()
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else { throw CheckError.invalidResponse }
+        return try decodeRelease(data)
     }
 }

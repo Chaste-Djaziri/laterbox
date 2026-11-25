@@ -6,6 +6,19 @@ import UIKit
 
 @Suite("Main iOS navigation")
 struct MainTabTests {
+    @Test func appStoreUpdateVersions() throws {
+        #expect(try AppStoreUpdate.compare("1.1.3", "1.1.10") == .orderedAscending)
+        #expect(try AppStoreUpdate.compare("1.2", "1.2.0") == .orderedSame)
+        #expect(try AppStoreUpdate.compare("2.0", "1.9.99") == .orderedDescending)
+        #expect(throws: AppStoreUpdate.CheckError.self) { try AppStoreUpdate.compare("1.bad", "1.2") }
+        #expect(AppStoreUpdate.regionCode("DEU") == "de")
+        #expect(AppStoreUpdate.regionCode("RWA") == "rw")
+        #expect(AppStoreUpdate.regionCode("XXX") == nil)
+        #expect(throws: AppStoreUpdate.CheckError.self) {
+            try AppStoreUpdate.decodeRelease(Data(#"{"results":[]}"#.utf8))
+        }
+    }
+
     @Test("Upright expanded Duo uses the native top toolbar")
     func uprightExpandedDuoToolbar() {
         #expect(DuoContentLayout.isUprightExpandedPhone(windowSize: CGSize(width: 670, height: 950), isPhone: true))
