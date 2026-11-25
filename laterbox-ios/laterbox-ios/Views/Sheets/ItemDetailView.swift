@@ -123,8 +123,10 @@ public struct ItemDetailView: View {
                             }
 
                             webStyleItemCard
-                            notesAndFollowUpsCard
-                                .id("item-notes-end")
+                            if !threadData.entries.isEmpty {
+                                notesAndFollowUpsCard
+                                    .id("item-notes-end")
+                            }
                         }
                         .frame(maxWidth: 660)
                         .frame(maxWidth: .infinity)
@@ -1315,20 +1317,13 @@ public struct ItemDetailView: View {
                     .tracking(0.6)
             }
 
-            // Existing entries list
-            if !threadData.entries.isEmpty {
-                VStack(spacing: 8) {
-                    ForEach(threadData.entries) { entry in
-                        followUpEntryCard(entry: entry)
-                    }
+            VStack(spacing: 8) {
+                ForEach(threadData.entries) { entry in
+                    followUpEntryCard(entry: entry)
                 }
-            } else {
-                Text("No notes or follow-ups yet. Use the prompt below to add thoughts anytime.")
-                    .font(.system(size: 12))
-                    .foregroundColor(.secondary)
-                    .padding(.vertical, 4)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
         .background(detailSurface)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -1474,6 +1469,7 @@ public struct ItemDetailView: View {
                 .lineSpacing(2)
                 .textSelection(.enabled)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .background(insetSurface)
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))

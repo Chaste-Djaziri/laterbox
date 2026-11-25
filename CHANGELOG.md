@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Item details]** Hide empty Notes & Follow-ups and align populated notes and their entries to the full detail card width on all iPhone layouts.
+
 - **[iOS / Phone Duo]** Move welcome Sign In into the native vertical toolbar on expanded phones, retaining the inline button on other layouts.
 
 - **[iOS / Phone Duo]** Move Star and Keep (or Archive / Inbox) into the native vertical item-detail toolbar, using compact accessible actions alongside Back and More.
