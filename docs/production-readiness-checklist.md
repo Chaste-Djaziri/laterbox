@@ -309,6 +309,8 @@ Review status is not an access certification. Paths below are relative to `later
 
 | 2026-11-25 | macOS authentication options | Removed Google browser OAuth and standalone passkey login from macOS; email and native Apple remain. Existing sessions and shared account settings retained. Signed Release build exit 0; real Apple authentication pending | 3e330315 |
 
+| 2026-11-25 | CI admin security test loader failure | GitHub job 139071518136: 235/236 tests passed; admin route test failed with ENOENT opening node:assert under Node 22/tsx. Replace builtin substitution with real test-only CJS fixture; local npm test and npx tsc --noEmit exit 0. CI rerun pending | 02db002e |
+
 ## Blockers and open decisions
 
 - Local Deno CLI (`deno`) is not installed in this environment; Edge Function changes were verified using Node runtime checks, TypeScript transpile diagnostics, and wired into GitHub Actions (`.github/workflows/release.yml`).
