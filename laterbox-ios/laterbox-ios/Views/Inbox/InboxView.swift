@@ -8,6 +8,7 @@
 import SwiftUI
 import SwiftData
 import UIKit
+import UniformTypeIdentifiers
 
 public struct InboxView: View {
     @Environment(\.modelContext) private var modelContext
@@ -33,6 +34,12 @@ public struct InboxView: View {
     private let isTabRoot: Bool
     private var usesHeaderRefreshLogo: Bool { isTabRoot && initialMailbox == .inbox }
     // Refresh feedback is local to the Inbox root. It no longer changes the tab shell's height.
+    @State private var dropTargeted = false
+    @State private var dropPending = 0
+    @State private var dropSaved = 0
+    @State private var dropFailed = 0
+    @State private var dropMessage: String?
+    @State private var dropFeedbackToken = UUID()
     @State private var refreshPull: CGFloat = 0
     @State private var refreshIsRunning = false
     @State private var showingCloudUsage = false
@@ -611,7 +618,7 @@ public struct InboxView: View {
     }
 
     private func inboxRootWithToolbar(usesSideToolbar: Bool, usesUprightToolbar: Bool) -> some View {
-        inboxRootContent(usesSideToolbar: usesSideToolbar)
+        inboxDropSurface(usesSideToolbar: usesSideToolbar)
         .toolbar(usesSideToolbar && !isSearchActive ? .visible : .hidden, for: .navigationBar)
         .toolbarBackground(.hidden, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
@@ -624,6 +631,117 @@ public struct InboxView: View {
                     upright: usesUprightToolbar
                 )
             }
+        }
+    }
+
+    @ViewBuilder
+    private func inboxDropSurface(usesSideToolbar: Bool) -> some View {
+        if isTabRoot && initialMailbox == .inbox {
+            inboxRootContent(usesSideToolbar: usesSideToolbar)
+                .onDrop(of: InboxDropCapture.supportedTypes, isTargeted: $dropTargeted, perform: acceptInboxDrop)
+                .overlay {
+                    if dropTargeted && dropPending == 0 {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 20)
+                                .fill(AppTheme.accent.opacity(0.12))
+                            RoundedRectangle(cornerRadius: 20)
+                                .strokeBorder(AppTheme.accent, style: StrokeStyle(lineWidth: 2, dash: [7, 5]))
+                            Label("Drop to save to Inbox", systemImage: "tray.and.arrow.down.fill")
+                                .font(.headline)
+                                .padding(16)
+                                .background(.regularMaterial, in: Capsule())
+                        }
+                        .padding(8)
+                        .allowsHitTesting(false)
+                    }
+                }
+                .overlay(alignment: .top) {
+                    if dropPending > 0 || dropMessage != nil {
+                        HStack(spacing: 8) {
+                            if dropPending > 0 { ProgressView() }
+                            else { Image(systemName: dropFailed > 0 ? "exclamationmark.circle" : "checkmark.circle.fill") }
+                            Text(dropPending > 0 ? "Saving dropped items…" : (dropMessage ?? ""))
+                                .font(.subheadline.weight(.medium))
+                        }
+                        .padding(12)
+                        .background(.regularMaterial, in: Capsule())
+                        .padding(.top, 8)
+                        .allowsHitTesting(false)
+                        .accessibilityIdentifier("Inbox Drop Feedback")
+                    }
+                }
+        } else {
+            inboxRootContent(usesSideToolbar: usesSideToolbar)
+        }
+    }
+
+    private func acceptInboxDrop(_ providers: [NSItemProvider]) -> Bool {
+        guard dropPending == 0, coordinator.hasAccess, !providers.isEmpty else { return false }
+        do { try coordinator.ensureStorageWritable() }
+        catch {
+            dropFailed = 1
+            showDropFeedback(error.localizedDescription)
+            LBHaptic.warning()
+            return false
+        }
+
+        let owner = coordinator.currentUserId
+        let guest = coordinator.isGuestMode
+        let accepted = providers.filter(InboxDropCapture.supports)
+        guard !accepted.isEmpty else { return false }
+        dropPending = accepted.count
+        dropSaved = 0
+        dropFailed = 0
+        dropMessage = nil
+        dropFeedbackToken = UUID()
+
+        // Begin each provider request synchronously while the drop grant is valid.
+        // The callbacks deliver only copied file references or value payloads.
+        for provider in accepted {
+            InboxDropCapture.load(provider) { result in
+                Task { @MainActor in
+                    switch result {
+                    case .success(let capture):
+                        if coordinator.hasAccess && coordinator.currentUserId == owner && coordinator.isGuestMode == guest {
+                            do {
+                                var draft = CaptureDraft.fromShared(capture)
+                                if draft.title.isEmpty {
+                                    draft.title = draft.attachments.first?.name ?? CaptureDraft.manual(draft.content).title
+                                }
+                                _ = try coordinator.saveDraft(draft, context: modelContext, status: .inbox)
+                                dropSaved += 1
+                            } catch {
+                                InboxDropCapture.discardAttachments(capture)
+                                dropFailed += 1
+                            }
+                        } else {
+                            InboxDropCapture.discardAttachments(capture)
+                            dropFailed += 1
+                        }
+                    case .failure:
+                        dropFailed += 1
+                    }
+                    dropPending -= 1
+                    if dropPending == 0 {
+                        let message = dropFailed == 0
+                            ? (dropSaved == 1 ? "Saved to Inbox" : "Saved \(dropSaved) items to Inbox")
+                            : "Saved \(dropSaved); couldn't save \(dropFailed)."
+                        showDropFeedback(message)
+                        if dropFailed > 0 { LBHaptic.warning() } else { LBHaptic.success() }
+                    }
+                }
+            }
+        }
+        return true
+    }
+
+    private func showDropFeedback(_ message: String) {
+        dropMessage = message
+        let token = UUID()
+        dropFeedbackToken = token
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(4))
+            if dropFeedbackToken == token { dropMessage = nil }
         }
     }
 
@@ -1760,4 +1878,95 @@ public struct InboxView: View {
 #Preview("Inbox Empty State") {
     InboxView()
         .modelContainer(for: [LBItem.self, LBCollection.self], inMemory: true)
+}
+
+// MARK: - External drag and drop
+// Read provider representations while the system drop grant is active. Copy
+// temporary file representations before their completion handler returns.
+nonisolated enum InboxDropCapture {
+    static let supportedTypes: [UTType] = [.url, .plainText, .fileURL, .image, .movie, .audio, .pdf, .data]
+
+    enum DropError: LocalizedError {
+        case unsupported
+        var errorDescription: String? { "This dropped content couldn't be imported." }
+    }
+
+    static func supports(_ provider: NSItemProvider) -> Bool {
+        provider.canLoadObject(ofClass: URL.self) ||
+        provider.canLoadObject(ofClass: String.self) ||
+        fileType(for: provider) != nil
+    }
+
+    private static func fileType(for provider: NSItemProvider) -> String? {
+        provider.registeredTypeIdentifiers.first { identifier in
+            guard let type = UTType(identifier) else { return false }
+            return type.conforms(to: .data) && !type.conforms(to: .text) && !type.conforms(to: .url)
+        }
+    }
+
+    static func textCapture(_ text: String, title: String? = nil) throws -> SharedCapture {
+        let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { throw DropError.unsupported }
+        var capture = SharedCapture()
+        capture.content = clean
+        capture.title = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return capture
+    }
+
+    static func load(_ provider: NSItemProvider, completion: @escaping @Sendable (Result<SharedCapture, any Error>) -> Void) {
+        let title = provider.suggestedName
+        if provider.canLoadObject(ofClass: URL.self) {
+            _ = provider.loadObject(ofClass: URL.self) { url, error in
+                do {
+                    if let error { throw error }
+                    guard let url else { throw DropError.unsupported }
+                    if url.isFileURL {
+                        let type = UTType(filenameExtension: url.pathExtension)?.identifier ?? UTType.data.identifier
+                        completion(.success(try fileCapture(url, type: type)))
+                    } else {
+                        guard ["http", "https"].contains(url.scheme?.lowercased() ?? ""), url.host != nil else { throw DropError.unsupported }
+                        completion(.success(try textCapture(url.absoluteString, title: title)))
+                    }
+                } catch { completion(.failure(error)) }
+            }
+        } else if let type = fileType(for: provider) {
+            _ = provider.loadFileRepresentation(forTypeIdentifier: type) { url, error in
+                do {
+                    if let error { throw error }
+                    guard let url else { throw DropError.unsupported }
+                    completion(.success(try fileCapture(url, type: type)))
+                } catch { completion(.failure(error)) }
+            }
+        } else if provider.canLoadObject(ofClass: String.self) {
+            _ = provider.loadObject(ofClass: String.self) { text, error in
+                do {
+                    if let error { throw error }
+                    guard let text else { throw DropError.unsupported }
+                    completion(.success(try textCapture(text)))
+                } catch { completion(.failure(error)) }
+            }
+        } else {
+            completion(.failure(DropError.unsupported))
+        }
+    }
+
+    private static func fileCapture(_ url: URL, type: String) throws -> SharedCapture {
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+        guard values.isRegularFile == true, values.isSymbolicLink != true else { throw DropError.unsupported }
+        let attachment = try SharedCaptureStore.copyFile(url, type: type)
+        var capture = SharedCapture()
+        capture.title = attachment.name
+        capture.attachments = [attachment]
+        return capture
+    }
+
+    static func discardAttachments(_ capture: SharedCapture) {
+        for attachment in capture.attachments {
+            if let file = try? SharedCaptureStore.fileURL(attachment) {
+                try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
+            }
+        }
+    }
 }

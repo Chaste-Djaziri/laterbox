@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Multitasking]** Accept external drag-and-drop links, text, images and files into the Inbox with drop feedback, local-first saves and existing metadata enrichment and sync.
+
 - **[iOS / Phone Duo]** Extend the adaptive grain background into mirrored side margins across the main tabs and item details, using window-aligned texture coordinates while keeping foreground content centered.
 
 - **[iOS / Phone Duo]** Align the upright Inbox toolbar to the top-left corner with the logo, storage and capture controls in left-to-right order.
