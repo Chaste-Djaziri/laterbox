@@ -11,6 +11,12 @@ final class ShareViewController: UIViewController {
         super.viewDidLoad()
         let model = ShareCaptureModel(context: extensionContext)
         let host = UIHostingController(rootView: ShareChatCaptureScreen(model: model))
+        if #available(iOS 26.0, *) {
+            // Let the extension's system presentation supply the backdrop.
+            view.backgroundColor = .clear
+            host.view.backgroundColor = .clear
+            host.view.isOpaque = false
+        }
         addChild(host)
         view.addSubview(host.view)
         host.view.translatesAutoresizingMaskIntoConstraints = false
@@ -1481,6 +1487,11 @@ private struct ShareChatCaptureScreen: View {
     @ObservedObject var model: ShareCaptureModel
     @Environment(\.colorScheme) private var colorScheme
 
+    private var usesLiquidGlass: Bool {
+        if #available(iOS 26.0, *) { return true }
+        return false
+    }
+
     var body: some View {
         Group {
             if model.loading && model.capture.content.isEmpty && model.capture.attachments.isEmpty {
@@ -1488,7 +1499,13 @@ private struct ShareChatCaptureScreen: View {
                     .tint(LaterAIStyle.accent)
                     .foregroundStyle(LaterAIStyle.textPrimary(for: colorScheme))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(LaterAIStyle.canvas(for: colorScheme).ignoresSafeArea())
+                    .background {
+                        if usesLiquidGlass {
+                            Rectangle().fill(.regularMaterial).ignoresSafeArea()
+                        } else {
+                            LaterAIStyle.canvas(for: colorScheme).ignoresSafeArea()
+                        }
+                    }
             } else {
                 ChatCaptureComposer(
                     capture: $model.capture,
@@ -1519,5 +1536,6 @@ private struct ShareChatCaptureScreen: View {
                 )
             }
         }
+        .environment(\.shareCaptureGlass, usesLiquidGlass)
     }
 }

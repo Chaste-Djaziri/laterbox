@@ -10,6 +10,7 @@ import UniformTypeIdentifiers
 struct ChatCaptureComposer: View {
     @Binding var capture: SharedCapture
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.shareCaptureGlass) private var shareGlass
 
     var title = "Capture"
     var saved = false
@@ -118,16 +119,10 @@ struct ChatCaptureComposer: View {
                 }
             }
 
-            Divider().background(border)
-            if saved {
-                savedActions
-            } else if reviewing {
-                reviewActions
-            } else {
-                composeBar
-            }
+            if !shareGlass { Divider().background(border) }
+            actionDock
         }
-        .background(canvas.ignoresSafeArea())
+        .background { captureCanvas }
         .foregroundStyle(textPrimary)
         .onAppear {
             reviewing = canSave
@@ -202,7 +197,7 @@ struct ChatCaptureComposer: View {
                     .disabled(!canSave || isSaving)
                     .padding()
                 }
-                .background(canvas.ignoresSafeArea())
+                .background { captureCanvas }
                 .navigationTitle("Choose return date")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -213,6 +208,27 @@ struct ChatCaptureComposer: View {
                 }
             }
             .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
+    }
+
+    @ViewBuilder
+    private var captureCanvas: some View {
+        if shareGlass {
+            Rectangle().fill(.regularMaterial).ignoresSafeArea()
+        } else {
+            canvas.ignoresSafeArea()
+        }
+    }
+
+    @ViewBuilder
+    private var actionDock: some View {
+        if saved {
+            savedActions
+        } else if reviewing {
+            reviewActions
+        } else {
+            composeBar
         }
     }
 
@@ -402,8 +418,10 @@ struct ChatCaptureComposer: View {
                 .font(.title3.weight(.medium))
                 .foregroundStyle(textPrimary)
                 .frame(width: 44, height: 44)
-                .background(surface, in: RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(border, lineWidth: 1))
+                .shareCaptureGlassSurface(
+                    in: RoundedRectangle(cornerRadius: 14, style: .continuous),
+                    fill: surface, border: border, interactive: true
+                )
         }
         .accessibilityLabel("Add attachment")
     }
@@ -417,8 +435,10 @@ struct ChatCaptureComposer: View {
                 .foregroundStyle(textPrimary)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
-                .background(LaterAIStyle.fieldBackground(for: colorScheme), in: RoundedRectangle(cornerRadius: 18))
-                .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(border, lineWidth: 1))
+                .shareCaptureGlassSurface(
+                    in: RoundedRectangle(cornerRadius: 22, style: .continuous),
+                    fill: LaterAIStyle.fieldBackground(for: colorScheme), border: border, interactive: true
+                )
                 .accessibilityIdentifier("capture.message")
             Button {
                 let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -432,7 +452,7 @@ struct ChatCaptureComposer: View {
                     .font(.headline.weight(.bold))
                     .foregroundStyle(Color(red: 23.0 / 255, green: 23.0 / 255, blue: 17.0 / 255))
                     .frame(width: 44, height: 44)
-                    .background(accent, in: Circle())
+                    .modifier(ShareCaptureSendSurface(accent: accent))
             }
             .buttonStyle(.plain)
             .disabled(input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
@@ -441,6 +461,7 @@ struct ChatCaptureComposer: View {
             .accessibilityIdentifier("capture.send")
         }
         .padding(14)
+        .padding(.bottom, shareGlass ? 4 : 0)
     }
 
     private var reviewActions: some View {
@@ -527,9 +548,24 @@ struct ChatCaptureComposer: View {
     }
 }
 
+private struct ShareCaptureSendSurface: ViewModifier {
+    @Environment(\.shareCaptureGlass) private var shareGlass
+    let accent: Color
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), shareGlass {
+            content.glassEffect(.regular.tint(accent).interactive(), in: .circle)
+        } else {
+            content.background(accent, in: Circle())
+        }
+    }
+}
+
 private struct ChatCaptureDetails: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.shareCaptureGlass) private var shareGlass
     @Binding var capture: SharedCapture
     @State private var tagsText = ""
 
@@ -573,7 +609,13 @@ private struct ChatCaptureDetails: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(canvas.ignoresSafeArea())
+            .background {
+                if shareGlass {
+                    Rectangle().fill(.regularMaterial).ignoresSafeArea()
+                } else {
+                    canvas.ignoresSafeArea()
+                }
+            }
             .navigationTitle("Edit capture")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

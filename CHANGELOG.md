@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Share extension]** Adopt native Liquid Glass for share capture header, attachment and message controls, save and scheduling actions; use a translucent material canvas and preserve the existing capture flow and older iOS appearance.
+
 - **[iOS / Authentication]** Present sign-in as a full-screen cover from Settings, Account, cloud storage and global app entry points, matching Welcome and preserving the adaptive Duo layout.
 
 - **[iOS / Inbox]** Isolate Duo toolbar items into dedicated ToolbarContent and render the header controls as mounted views. Separate the root layout from navigation modifiers to address the remaining compiler type-check timeout.

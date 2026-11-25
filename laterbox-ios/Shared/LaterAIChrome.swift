@@ -1,5 +1,57 @@
 import SwiftUI
 
+// The share extension opts in explicitly; other capture surfaces keep their
+// existing appearance. No application-only UIKit APIs are needed.
+private struct ShareCaptureGlassKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var shareCaptureGlass: Bool {
+        get { self[ShareCaptureGlassKey.self] }
+        set { self[ShareCaptureGlassKey.self] = newValue }
+    }
+}
+
+private struct ShareCaptureGlassSurface<S: Shape>: ViewModifier {
+    @Environment(\.shareCaptureGlass) private var enabled
+    let shape: S
+    let fill: Color
+    let border: Color
+    let interactive: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), enabled {
+            if interactive {
+                content.glassEffect(.regular.interactive(), in: shape)
+            } else {
+                content.glassEffect(.regular, in: shape)
+            }
+        } else {
+            content
+                .background(fill, in: shape)
+                .overlay(shape.strokeBorderFallback(border))
+        }
+    }
+}
+
+private extension Shape {
+    func strokeBorderFallback(_ color: Color) -> some View {
+        stroke(color, lineWidth: 1)
+            .clipShape(self)
+            .allowsHitTesting(false)
+    }
+}
+
+extension View {
+    func shareCaptureGlassSurface<S: Shape>(
+        in shape: S, fill: Color, border: Color, interactive: Bool = false
+    ) -> some View {
+        modifier(ShareCaptureGlassSurface(shape: shape, fill: fill, border: border, interactive: interactive))
+    }
+}
+
 /// Shared chrome prevents the host and share extension from drifting visually.
 /// Dynamically adapts to both Light and Dark mode using LaterBox's warm canvas
 /// background (#F7F5EE), clean surface cards, and signature pastel lime accent (#E6EDB0).
@@ -43,6 +95,7 @@ enum LaterAIStyle {
 }
 
 struct LaterAIHeader: View {
+    @Environment(\.shareCaptureGlass) private var shareGlass
     @Environment(\.colorScheme) private var colorScheme
     var title: String = "Save to LaterBox"
     var canReset: Bool
@@ -57,7 +110,7 @@ struct LaterAIHeader: View {
                 .padding(.top, 6)
             HStack {
                 Button(action: close) {
-                    icon("chevron.down", enabled: true)
+                    icon(shareGlass ? "xmark" : "chevron.down", enabled: true)
                 }
                 .accessibilityLabel("Close")
 
@@ -83,7 +136,7 @@ struct LaterAIHeader: View {
             .padding(.horizontal, 18)
             .padding(.bottom, 8)
 
-            Divider().background(LaterAIStyle.border(for: colorScheme))
+            if !shareGlass { Divider().background(LaterAIStyle.border(for: colorScheme)) }
         }
         .buttonStyle(.plain)
     }
@@ -93,8 +146,10 @@ struct LaterAIHeader: View {
             .font(.system(size: 15, weight: .semibold))
             .foregroundStyle(LaterAIStyle.textPrimary(for: colorScheme).opacity(enabled ? 1 : 0.3))
             .frame(width: 36, height: 36)
-            .background(LaterAIStyle.surface(for: colorScheme), in: Circle())
-            .overlay(Circle().strokeBorder(LaterAIStyle.border(for: colorScheme), lineWidth: 1))
+            .shareCaptureGlassSurface(
+                in: Circle(), fill: LaterAIStyle.surface(for: colorScheme),
+                border: LaterAIStyle.border(for: colorScheme), interactive: true
+            )
     }
 }
 
@@ -277,6 +332,7 @@ public struct LaterAIOptionItem: Identifiable, Equatable {
 }
 
 struct LaterAIOptionsDock: View {
+    @Environment(\.shareCaptureGlass) private var shareGlass
     @Environment(\.colorScheme) private var colorScheme
     var title: String? = nil
     var options: [LaterAIOptionItem]
@@ -333,15 +389,10 @@ struct LaterAIOptionsDock: View {
                             }
                             .padding(.horizontal, 16)
                             .padding(.vertical, 12)
-                            .background(
-                                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                    .fill(opt.isPrimary ? AnyShapeStyle(LaterAIStyle.accent) : AnyShapeStyle(LaterAIStyle.surface(for: colorScheme)))
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                    .strokeBorder(opt.isPrimary ? Color.black.opacity(0.12) : LaterAIStyle.border(for: colorScheme), lineWidth: 1)
-                            )
-                            .shadow(color: opt.isPrimary ? LaterAIStyle.accent.opacity(0.3) : Color.black.opacity(colorScheme == .dark ? 0.25 : 0.05), radius: 6, y: 2)
+                            .modifier(ShareCaptureOptionSurface(
+                                primary: opt.isPrimary,
+                                colorScheme: colorScheme
+                            ))
                         }
                         .buttonStyle(.plain)
                     }
@@ -353,6 +404,31 @@ struct LaterAIOptionsDock: View {
         }
         .padding(.top, 8)
         .padding(.bottom, 6)
-        .background(LaterAIStyle.canvas(for: colorScheme))
+        .background {
+            if !shareGlass { LaterAIStyle.canvas(for: colorScheme) }
+        }
+    }
+}
+
+private struct ShareCaptureOptionSurface: ViewModifier {
+    @Environment(\.shareCaptureGlass) private var shareGlass
+    let primary: Bool
+    let colorScheme: ColorScheme
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        if #available(iOS 26.0, *), shareGlass {
+            if primary {
+                content.glassEffect(.regular.tint(LaterAIStyle.accent).interactive(), in: shape)
+            } else {
+                content.glassEffect(.regular.interactive(), in: shape)
+            }
+        } else {
+            content
+                .background(primary ? LaterAIStyle.accent : LaterAIStyle.surface(for: colorScheme), in: shape)
+                .overlay(shape.strokeBorder(primary ? Color.black.opacity(0.12) : LaterAIStyle.border(for: colorScheme), lineWidth: 1))
+                .shadow(color: primary ? LaterAIStyle.accent.opacity(0.3) : Color.black.opacity(colorScheme == .dark ? 0.25 : 0.05), radius: 6, y: 2)
+        }
     }
 }
