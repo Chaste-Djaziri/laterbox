@@ -311,9 +311,13 @@ Review status is not an access certification. Paths below are relative to `later
 
 | 2026-11-25 | CI admin security test loader failure | GitHub job 139071518136: 235/236 tests passed; admin route test failed with ENOENT opening node:assert under Node 22/tsx. Replace builtin substitution with real test-only CJS fixture; local npm test and npx tsc --noEmit exit 0. CI rerun pending | 02db002e |
 
+| 2026-11-25 | CI Edge Function type errors | Accept Request and Response in bounded reader; constrain DNS injection to A/AAAA. All five Edge Function entry points pass Deno check; full configured Deno test suite passes 58/58 via temporary npx runtime | bcce1494, 1bae0ae2 |
+| 2026-11-25 | CI native sync regression | Isolate two remote-count tests from app-host coordinator; surface Swift Testing assertion failures in CI logs. Signed iPhone 18 Pro simulator unit suite exit 0; Python native preflight 22/22 | a080deda |
+| 2026-11-25 | Independent platform build routing | Separate path-filtered automatic web, iOS, macOS and extension workflows; complete release assembly is explicitly dispatched. Platform routing 15/15 passed; broader local release tests require PyJWT, now explicitly installed in release planner CI | 6c795190 |
+
 ## Blockers and open decisions
 
-- Local Deno CLI (`deno`) is not installed in this environment; Edge Function changes were verified using Node runtime checks, TypeScript transpile diagnostics, and wired into GitHub Actions (`.github/workflows/release.yml`).
+- Edge Functions now verified locally through `npx --yes deno`: all five entry points type-check and all 58 configured Deno tests pass. Standalone Deno CLI is not installed; live deployment smoke tests remain pending.
 - No Java Runtime (JDK 17) is installed in this environment; Android Gradle builds and unit tests (`./gradlew testDebugUnitTest`) are blocked locally and must run in Android Studio or CI before release.
 - New local defense-in-depth migration `supabase/migrations/20261124224000_revoke_unused_client_grants_and_retired_rpc.sql` (`96cfbee9`) is verified in PGlite and awaits explicit user authorization before remote push. Authorized migrations `20261124220000` and `20261124220500` are already applied to the live database.
 - `laterbox-web` dev-inclusive `npm audit` retains 3 moderate build-time advisories (`glob`/`minimatch` in the `@opennextjs/cloudflare` chain where `--force` would install incompatible `0.3.0`); 0 critical and 0 high findings remain. `laterbox-extension` `npm audit` is 0 vulnerabilities.
