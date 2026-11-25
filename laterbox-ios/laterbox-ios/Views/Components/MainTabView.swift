@@ -11,6 +11,18 @@ enum DuoContentLayout {
         windowSize.width / windowSize.height < 1.8
     }
 
+    /// Folded Duo phones retain a horizontal system rail even in portrait.
+    /// Ordinary portrait phones have symmetric horizontal safe areas.
+    static func foldedAuthInsets(windowSize: CGSize, contentFrame: CGRect, isPhone: Bool) -> (left: CGFloat, right: CGFloat)? {
+        guard isPhone, windowSize.width > 0, windowSize.height > windowSize.width,
+              contentFrame.width >= windowSize.width * 0.65 else { return nil }
+        let left = max(0, contentFrame.minX)
+        let right = max(0, windowSize.width - contentFrame.maxX)
+        guard abs(right - left) >= 32 else { return nil }
+        let available = max(0, contentFrame.width - 240)
+        return (min(max(0, right - left), available), min(max(0, left - right), available))
+    }
+
     /// Split at the physical center of the display. Balance only the form
     /// around the right half's center, leaving the photo free to fill the left.
     static func authColumns(windowSize: CGSize, contentFrame: CGRect) -> (

@@ -6,6 +6,19 @@ import UIKit
 
 @Suite("Main iOS navigation")
 struct MainTabTests {
+    @Test("Folded Duo authentication mirrors the side rail without changing ordinary phones")
+    func foldedDuoAuthInsets() {
+        let folded = CGSize(width: 468, height: 680)
+        let rightRail = DuoContentLayout.foldedAuthInsets(windowSize: folded, contentFrame: CGRect(x: 0, y: 0, width: 384, height: 680), isPhone: true)
+        #expect(rightRail?.left == 84 && rightRail?.right == 0)
+        let leftRail = DuoContentLayout.foldedAuthInsets(windowSize: folded, contentFrame: CGRect(x: 84, y: 0, width: 384, height: 680), isPhone: true)
+        #expect(leftRail?.left == 0 && leftRail?.right == 84)
+        let ordinary = DuoContentLayout.foldedAuthInsets(windowSize: CGSize(width: 393, height: 852), contentFrame: CGRect(x: 0, y: 0, width: 393, height: 852), isPhone: true)
+        #expect(ordinary == nil)
+        let tablet = DuoContentLayout.foldedAuthInsets(windowSize: folded, contentFrame: CGRect(x: 0, y: 0, width: 384, height: 680), isPhone: false)
+        #expect(tablet == nil)
+    }
+
     @Test("Duo authentication splits at the physical center and balances the right form")
     func duoAuthColumns() {
         let window = CGSize(width: 950, height: 670)

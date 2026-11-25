@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Phone Duo]** Balance the folded authentication form around its native side rail, move Close/Back to that rail, and round only the unfolded image's outer left corners to follow the enclosure.
+
 - **[iOS / Phone Duo]** Align the authentication photograph to the physical left half with equal outer spacing and center the form in the right half independently of the native sidebar.
 
 - **[iOS / Phone Duo]** Move the authentication close and back control from the form header into the native vertical toolbar while preserving step navigation and the regular phone layout.

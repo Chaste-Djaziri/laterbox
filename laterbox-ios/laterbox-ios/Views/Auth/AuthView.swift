@@ -166,11 +166,21 @@ struct AuthView: View {
                     isPhone: UIDevice.current.userInterfaceIdiom == .phone
                 )
 
-                let usesSidebar = isSplit && supportsVerticalAuthToolbar
+                let foldedRail = DuoContentLayout.foldedAuthInsets(
+                    windowSize: windowSize,
+                    contentFrame: geometry.frame(in: .global),
+                    isPhone: UIDevice.current.userInterfaceIdiom == .phone
+                )
+                let usesSidebar = (isSplit || foldedRail != nil) && supportsVerticalAuthToolbar
 
                 Group {
                     if isSplit && geometry.size.width >= 620 {
                         duoAuthLayout(windowSize: windowSize, showsInlineBack: !usesSidebar)
+                    } else if let foldedRail {
+                        authForm(availableHeight: geometry.size.height, isSplit: false, showsInlineBack: !usesSidebar, isFolded: true)
+                            .padding(.leading, foldedRail.left)
+                            .padding(.trailing, foldedRail.right)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else {
                         authForm(availableHeight: geometry.size.height, isSplit: false, showsInlineBack: !usesSidebar)
                             .balancedDuoContent()
@@ -239,7 +249,17 @@ struct AuthView: View {
                 .frame(width: geometry.size.width, height: geometry.size.height)
                 .clipped()
         }
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        // The outside corners follow the Duo enclosure; the seam-side
+        // corners retain the original, smaller card radius.
+        .clipShape(
+            UnevenRoundedRectangle(
+                topLeadingRadius: 40,
+                bottomLeadingRadius: 40,
+                bottomTrailingRadius: 26,
+                topTrailingRadius: 26,
+                style: .continuous
+            )
+        )
         .accessibilityHidden(true)
     }
 
@@ -248,8 +268,9 @@ struct AuthView: View {
         handleNavigationBack()
     }
 
-    private func authForm(availableHeight: CGFloat, isSplit: Bool, showsInlineBack: Bool) -> some View {
-        ScrollView(showsIndicators: false) {
+    private func authForm(availableHeight: CGFloat, isSplit: Bool, showsInlineBack: Bool, isFolded: Bool = false) -> some View {
+        let compact = isSplit || isFolded
+        return ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 10) {
                     LaterBoxVectorMark(size: 42, appearance: .automatic, animates: false)
@@ -288,12 +309,12 @@ struct AuthView: View {
                     }
                 }
 
-                Spacer(minLength: isSplit ? 20 : 58)
+                Spacer(minLength: compact ? 20 : 58)
 
                 VStack(alignment: .leading, spacing: 7) {
                     Text(headerTitle)
                         // Match the Welcome screen's San Francisco heading.
-                        .font(.system(size: isSplit ? 30 : 38, weight: .bold))
+                        .font(.system(size: compact ? 30 : 38, weight: .bold))
                         .lineSpacing(-3)
                         .foregroundStyle(primaryText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -303,7 +324,7 @@ struct AuthView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .lineSpacing(3)
                 }
-                .padding(.bottom, isSplit ? 20 : 28)
+                .padding(.bottom, compact ? 20 : 28)
 
                 #if DEBUG
                 if isPreviewSimulatorEnabled {
@@ -533,7 +554,7 @@ struct AuthView: View {
                             .foregroundStyle(secondaryText)
                         Rectangle().fill(subtleBorder).frame(height: 1)
                     }
-                    .padding(.vertical, isSplit ? 14 : 21)
+                    .padding(.vertical, compact ? 14 : 21)
 
                     SignInWithAppleButton(.signIn, onRequest: { request in
                         request.requestedScopes = [.fullName, .email]
@@ -567,7 +588,7 @@ struct AuthView: View {
                     .buttonStyle(.plain)
                     .disabled(isLoading)
                     .accessibilityIdentifier("auth.passkeyButton")
-                    .padding(.top, isSplit ? 10 : 0)
+                    .padding(.top, compact ? 10 : 0)
 
                     Button {
                         LBHaptic.light()
@@ -620,7 +641,7 @@ struct AuthView: View {
                     .padding(.top, 18)
                 }
 
-                Spacer(minLength: isSplit ? 20 : 38)
+                Spacer(minLength: compact ? 20 : 38)
 
                 VStack(spacing: 5) {
                     Text("By continuing, you agree to our")
@@ -638,10 +659,10 @@ struct AuthView: View {
                 .font(.caption2)
                 .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: isSplit ? 375 : 440)
-            .frame(minHeight: max(0, availableHeight - (isSplit ? 24 : 32)), alignment: .top)
-            .padding(.horizontal, isSplit ? 12 : 24)
-            .padding(.vertical, isSplit ? 12 : 16)
+            .frame(maxWidth: compact ? 375 : 440)
+            .frame(minHeight: max(0, availableHeight - (compact ? 24 : 32)), alignment: .top)
+            .padding(.horizontal, compact ? 12 : 24)
+            .padding(.vertical, compact ? 12 : 16)
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
