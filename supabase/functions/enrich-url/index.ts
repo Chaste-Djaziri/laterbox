@@ -605,7 +605,11 @@ function isPrivateIp(ip: string): boolean {
     (a === 203 && b === 0 && c === 113);
 }
 
-export async function resolveAndValidateHost(rawHost: string, resolver = Deno.resolveDns): Promise<void> {
+// Only address records are used for SSRF checks; do not require test
+// resolvers to implement Deno's unrelated DNS record overloads.
+type AddressResolver = (host: string, family: "A" | "AAAA") => Promise<string[]>;
+
+export async function resolveAndValidateHost(rawHost: string, resolver: AddressResolver = Deno.resolveDns): Promise<void> {
   const host = rawHost.toLowerCase().replace(/\.$/, "").replace(/^\[|\]$/g, "");
   if (isBlockedHostname(host)) throw new UnsupportedError("Blocked host");
   if (isIp(host)) {
