@@ -695,10 +695,10 @@ async function fetchHtml(url: URL, signal: AbortSignal): Promise<{ html: string;
 }
 
 async function readBodyLimited(
-  response: Response,
+  message: Request | Response,
   maxBytes: number,
 ): Promise<string> {
-  const reader = response.body?.getReader();
+  const reader = message.body?.getReader();
   if (!reader) throw new FetchError("Empty response body");
   const chunks: Uint8Array[] = [];
   let total = 0;

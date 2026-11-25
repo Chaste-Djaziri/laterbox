@@ -94,3 +94,22 @@ Deno.test("edge enrichment enforces per-IP rate limits", async () => {
     globalThis.fetch = original;
   }
 });
+
+Deno.test("enrichment rejects oversized request bodies before upstream fetch", async () => {
+  resetEnrichRateLimitForTests();
+  const original = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; throw new Error("Unexpected upstream fetch"); };
+  try {
+    const response = await handler(new Request("https://example.test/enrich-url", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ url: "https://example.com", padding: "x".repeat(8192) }),
+    }));
+    assertEquals(response.status, 413);
+    assertEquals(calls, 0);
+  } finally {
+    resetEnrichRateLimitForTests();
+    globalThis.fetch = original;
+  }
+});
