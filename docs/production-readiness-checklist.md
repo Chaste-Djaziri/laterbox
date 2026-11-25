@@ -71,6 +71,8 @@
 
 ### In progress / not verified
 
+- **P0 App Store rejection (2026-11-25, macOS 1.0 build 12, guideline 2.1(a): Apple sign-in/sign-up fails).** Native Apple authentication implemented locally with nonce and Supabase id-token exchange, Mac entitlement and upload profile/signature checks. Commit `cc9e8bf6`. Unsigned arm64 Release build passed; signed Release build blocked by local Mac team provisioning profile lacking Associated Domains and Sign in with Apple. Live Supabase auth logs showed 3 Apple authorization redirects without matching Apple callback in the filtered results; original cause not conclusively established. Verify Apple capability, provider Client IDs and regenerated Mac App Store distribution profile; exercise new and returning Apple users, Hide My Email, cancellation, logout/relaunch on a signed release before submission. No remote push/deploy.
+
 - iOS session credentials moved to one device-only Keychain record, legacy preferences removed, account/endpoint binding enforced, and stale refresh completions rejected (`f986e73a`). Signed iPhone 18 Pro simulator unit-test command exited 0 on 2026-11-24; real-device behavior and overlapping refreshes remain to be verified.
 
 - AI Organizer is authenticated and quota-protected in local code. Web tests exit 0; confirm frontend entitlement behavior and error feedback on real clients.
@@ -90,6 +92,8 @@
 3. No GitHub push or application deployment until all launch gates pass and the user explicitly authorizes release.
 
 ## P0 — Launch blockers
+
+- [ ] Resolve macOS App Store 2.1(a) rejection: validate signed native Apple signup/sign-in on real hardware and archive with correct entitlements (see checkpoint above).
 
 ### Remote AI
 
@@ -300,6 +304,8 @@ Review status is not an access certification. Paths below are relative to `later
 | 2026-11-24 | Native Android/iOS/macOS audits & fixes | Enforced `http`/`https` in Android links/previews (`1e92c5ba`); restored Bearer header in iOS `deleteAccount` + test (`c5262035`); disabled webpage JS & validated embeds in iOS WebViews (`8641d0a5`). `LaterBoxMac` builds cleanly; `laterbox-iosTests` 107/107 passed on `iPhone 18 Pro` | 1e92c5ba, c5262035, 8641d0a5 |
 
 | 2026-11-24 | iOS session Keychain migration | Local implementation and regression fixtures committed; signed iPhone 18 Pro simulator unit-test run exit 0 after unsigned run exit 65 | f986e73a |
+
+| 2026-11-25 | macOS Apple authentication rejection | Native Sign in with Apple, entitlement and upload checks; unsigned Release build exit 0; signed profile and real-account validation pending | cc9e8bf6 |
 
 ## Blockers and open decisions
 
