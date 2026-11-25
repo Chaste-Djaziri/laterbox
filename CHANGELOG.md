@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Inbox]** Split the Inbox scroll, search, and mailbox view builders into independent type-checking boundaries to resolve the Swift compiler timeout introduced by the Duo toolbar integration.
+
 - **[iOS / Phone Duo]** Move Inbox logo, capture and storage actions to the native vertical toolbar in folded and unfolded layouts. Preserve pull-to-refresh and storage details; keep the standard phone header.
 
 - **[iOS / Phone Duo]** Balance the folded authentication form around its native side rail, move Close/Back to that rail, and round only the unfolded image's outer left corners to follow the enclosure.

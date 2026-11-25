@@ -492,420 +492,7 @@ public struct InboxView: View {
                     }
 
                     GeometryReader { availableSpace in
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 0) {
-                        if usesHeaderRefreshLogo && !isSearchActive {
-                            LaterBoxPullRefreshMarker(
-                                distance: $refreshPull,
-                                enabled: !refreshIsRunning
-                            )
-                            .frame(height: 1)
-                        }
-                        // 1. Mobile Top Search Bar (Inactive vs Active Expanding state)
-                        if !isSearchActive {
-                            if isTabRoot {
-                                tabbedSearchHeader
-                            } else {
-                            // Standard Top Bar
-                            HStack(spacing: 10) {
-                                Button {
-                                    LBHaptic.light()
-                                    withAnimation(.spring(response: 0.32, dampingFraction: 0.85)) {
-                                        showingSidebar = true
-                                    }
-                                } label: {
-                                    Image(systemName: "line.3.horizontal")
-                                        .font(.system(size: 20, weight: .regular))
-                                        .foregroundColor(InboxAppearance.textPrimary(for: colorScheme))
-                                        .frame(width: 36, height: 36)
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel("Open sidebar")
-
-                                Button {
-                                    withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
-                                        isSearchActive = true
-                                    }
-                                    isSearchFocused = true
-                                    LBHaptic.light()
-                                } label: {
-                                    HStack(spacing: 8) {
-                                        Text("Ask LaterBox")
-                                            .font(.system(size: 16, weight: .regular))
-                                            .foregroundColor(Color.secondary)
-
-                                        Spacer()
-
-                                        Image(systemName: "sparkles")
-                                            .font(.system(size: 15, weight: .medium))
-                                            .foregroundColor(Color(hex: "1A73E8"))
-                                    }
-                                    .padding(.horizontal, 16)
-                                    .frame(height: 48)
-                                .background { inboxSearchGlassBackground }
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel("Search inbox")
-
-                                Button {
-                                    showingProfileMenu = true
-                                } label: {
-                                    ZStack {
-                                        Circle()
-                                            .fill(Color(hex: "171711"))
-                                            .frame(width: 36, height: 36)
-                                        Text(userInitial)
-                                            .font(.system(size: 14, weight: .bold))
-                                            .foregroundColor(.white)
-                                    }
-                                    .overlay(
-                                        Circle().stroke(Color(hex: "1A73E8"), lineWidth: 2)
-                                    )
-                                }
-                                .buttonStyle(.plain)
-                                .popover(isPresented: $showingProfileMenu, arrowEdge: .top) {
-                                    VStack(alignment: .leading, spacing: 0) {
-                                        profileMenuRow("Settings", icon: "gearshape.fill") {
-                                            showingProfileMenu = false
-                                            navigateToSettings = true
-                                        }
-
-                                        Divider().padding(.vertical, 6)
-
-                                        if let email = coordinator.currentUserEmail, !email.isEmpty {
-                                            Text(email)
-                                                .font(.caption)
-                                                .foregroundStyle(.secondary)
-                                                .lineLimit(1)
-                                                .padding(.horizontal, 16)
-                                                .padding(.bottom, 6)
-                                            profileMenuRow("Log Out", icon: "rectangle.portrait.and.arrow.right", destructive: true) {
-                                                showingProfileMenu = false
-                                                showingSignOutConfirm = true
-                                            }
-                                        } else {
-                                            Text("Guest Mode")
-                                                .font(.caption.weight(.semibold))
-                                                .foregroundStyle(.secondary)
-                                                .padding(.horizontal, 16)
-                                                .padding(.bottom, 6)
-                                            profileMenuRow("Log In", icon: "person.crop.circle.badge.plus") {
-                                                showingProfileMenu = false
-                                                coordinator.showingAuthSheet = true
-                                                LBHaptic.medium()
-                                            }
-                                            profileMenuRow("Exit Guest & Clear Data", icon: "rectangle.portrait.and.arrow.right", destructive: true) {
-                                                showingProfileMenu = false
-                                                showingExitGuestConfirm = true
-                                            }
-                                        }
-                                    }
-                                    .padding(.vertical, 10)
-                                    .frame(width: 285)
-                                    .presentationCompactAdaptation(.popover)
-                                }
-                                .accessibilityLabel("Profile menu")
-                            }
-                            .padding(.horizontal, 14)
-                            .padding(.top, 10)
-                            .padding(.bottom, 8)
-                            }
-                        }
-
-                        // 2. Main Content Area
-                        if isSearchActive {
-                            if searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !searchStarredOnly && !searchHasAttachmentOnly && selectedSearchFormat == nil {
-                                // Recent Searches (Matching Image 2 layout with our theme)
-                                VStack(alignment: .leading, spacing: 10) {
-                                    Text("Recent searches")
-                                        .font(.system(size: 13, weight: .bold))
-                                        .foregroundColor(Color.secondary)
-                                        .padding(.horizontal, 18)
-                                        .padding(.top, 12)
-
-                                    VStack(spacing: 1.5) {
-                                        ForEach(defaultRecentSearches, id: \.self) { search in
-                                            Button {
-                                                searchQuery = search
-                                                LBHaptic.light()
-                                            } label: {
-                                                HStack(spacing: 14) {
-                                                    Image(systemName: "clock.arrow.circlepath")
-                                                        .font(.system(size: 15))
-                                                        .foregroundColor(Color.secondary)
-
-                                                    Text(search)
-                                                        .font(.system(size: 15, weight: .regular))
-                                                        .foregroundColor(InboxAppearance.textPrimary(for: colorScheme))
-
-                                                    Spacer()
-
-                                                    Image(systemName: "arrow.up.left")
-                                                        .font(.system(size: 12))
-                                                        .foregroundColor(Color.secondary.opacity(0.6))
-                                                }
-                                                .padding(.horizontal, 16)
-                                                .padding(.vertical, 14)
-                                                .background(InboxAppearance.surface(for: colorScheme))
-                                            }
-                                            .buttonStyle(.plain)
-                                        }
-                                    }
-                                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                            .strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1)
-                                    )
-                                    .padding(.horizontal, 12)
-                                }
-                            } else {
-                                // Search Quick Results (Matching Image 1 layout with our segmented email cards)
-                                VStack(alignment: .leading, spacing: 8) {
-                                    HStack(spacing: 8) {
-                                        Text("Quick results (\(searchResults.count))")
-                                        Spacer()
-                                        if intelligentSearch.indexedItemCount > 0 {
-                                            Label("\(intelligentSearch.indexedItemCount) indexed", systemImage: "sparkle.magnifyingglass")
-                                                .font(.system(size: 11, weight: .medium))
-                                        }
-                                    }
-                                        .font(.system(size: 13, weight: .bold))
-                                        .foregroundColor(Color.secondary)
-                                        .padding(.horizontal, 18)
-                                        .padding(.top, 10)
-
-                                    if let correction = intelligentSearch.correctedQuery {
-                                        Button {
-                                            searchQuery = correction
-                                            LBHaptic.light()
-                                        } label: {
-                                            HStack(spacing: 6) {
-                                                Image(systemName: "sparkles")
-                                                Text("Search instead for “\(correction)”")
-                                            }
-                                            .font(.caption.weight(.medium))
-                                            .foregroundColor(InboxAppearance.textPrimary(for: colorScheme))
-                                            .padding(.horizontal, 18)
-                                            .padding(.vertical, 6)
-                                        }
-                                        .buttonStyle(.plain)
-                                        .accessibilityIdentifier("home.search.correction")
-                                    }
-                                    if !intelligentSearch.suggestions.isEmpty {
-                                        ScrollView(.horizontal, showsIndicators: false) {
-                                            HStack(spacing: 8) {
-                                                ForEach(intelligentSearch.suggestions, id: \.self) { suggestion in
-                                                    Button {
-                                                        searchQuery = suggestion
-                                                        LBHaptic.light()
-                                                    } label: {
-                                                        Text(suggestion)
-                                                            .font(.system(size: 12, weight: .medium))
-                                                            .foregroundStyle(InboxAppearance.textPrimary(for: colorScheme))
-                                                            .lineLimit(1)
-                                                            .padding(.horizontal, 12)
-                                                            .padding(.vertical, 8)
-                                                            .background(InboxAppearance.surface(for: colorScheme), in: Capsule())
-                                                            .overlay(Capsule().strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1))
-                                                    }
-                                                    .buttonStyle(.plain)
-                                                }
-                                            }
-                                            .padding(.horizontal, 18)
-                                        }
-                                        .accessibilityIdentifier("home.search.suggestions")
-                                    }
-
-                                    if searchResults.isEmpty {
-                                        VStack(spacing: 12) {
-                                            Image(systemName: "magnifyingglass")
-                                                .font(.system(size: 36))
-                                                .foregroundColor(.secondary.opacity(0.4))
-                                            Text(searchQuery.isEmpty ? "No items matching filters" : "No results for \"\(searchQuery)\"")
-                                                .font(.headline)
-                                                .foregroundColor(InboxAppearance.textPrimary(for: colorScheme))
-                                            Text("Try adjusting your keywords or clearing active filters.")
-                                                .font(.caption)
-                                                .foregroundColor(InboxAppearance.textSecondary(for: colorScheme))
-                                        }
-                                        .frame(maxWidth: .infinity)
-                                        .padding(40)
-                                        .background(InboxAppearance.surface(for: colorScheme))
-                                        .cornerRadius(16)
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: 16)
-                                                .strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1)
-                                        )
-                                        .padding(.horizontal, 12)
-                                        .padding(.top, 10)
-                                    } else {
-                                        LazyVStack(spacing: 2.5) {
-                                            ForEach(Array(searchResults.enumerated()), id: \.element.id) { index, item in
-                                                let isFirst = index == 0
-                                                let isLast = index == searchResults.count - 1
-                                                let topRadius: CGFloat = isFirst ? 12 : 4
-                                                let bottomRadius: CGFloat = isLast ? 12 : 4
-
-                                                NavigationLink(value: item.id) {
-                                                    EmailInboxRowView(
-                                                        item: item,
-                                                        topRadius: topRadius,
-                                                        bottomRadius: bottomRadius,
-                                                        onToggleFavorite: { coordinator.toggleFavorite(item: item, context: modelContext) },
-                                                        onMarkDone: { coordinator.markDone(item: item, context: modelContext) },
-                                                        onSchedule: { date in coordinator.scheduleItem(item: item, date: date, context: modelContext) },
-                                                        onOpenSchedule: { snoozeTargetItem = item },
-                                                        onDelete: { coordinator.deleteItem(item: item, context: modelContext) },
-                                                        onDeletePermanently: { deletePermanently(item: item) },
-                                                        onRestore: { restoreItem(item: item) },
-                                                        onAddToCollection: { collectionTargetItem = item }
-                                                    )
-                                                }
-                                                .buttonStyle(.plain)
-                                                .accessibilityIdentifier("Inbox Item Row \(item.id)")
-                                        // Reset UIKit swipe state when an item moves between mailboxes.
-                                        .id("\(item.status)-search-\(item.id)")
-                                            }
-                                        }
-                                        .padding(.horizontal, 12)
-                                    }
-                                }
-                            }
-                        } else {
-                            // Inactive State: Section Title + Standard Inbox Segmented Cards
-                            HStack {
-                                Text(selectedCollection != nil ? "#\(selectedCollection!)" : selectedMailbox.rawValue)
-                                    .font(.system(size: 13, weight: .bold))
-                                    .foregroundColor(Color.secondary)
-
-                                if selectedCollection != nil || (selectedMailbox != .inbox && selectedMailbox != .kept) {
-                                    Button {
-                                        selectedMailbox = .inbox
-                                        selectedCollection = nil
-                                        LBHaptic.light()
-                                    } label: {
-                                        HStack(spacing: 3) {
-                                            Image(systemName: "xmark")
-                                                .font(.system(size: 9, weight: .bold))
-                                            Text("Show Inbox")
-                                                .font(.system(size: 11, weight: .semibold))
-                                        }
-                                        .foregroundColor(Color(hex: "171711"))
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 3)
-                                        .background(AppTheme.accent, in: Capsule())
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-
-                                Spacer()
-
-                                if selectedMailbox == .trash && !rawInboxItems.isEmpty {
-                                    Button(role: .destructive) {
-                                        showingEmptyTrashConfirm = true
-                                    } label: {
-                                        HStack(spacing: 4) {
-                                            Image(systemName: "trash")
-                                                .font(.system(size: 11, weight: .bold))
-                                            Text("Delete All")
-                                                .font(.system(size: 11, weight: .bold))
-                                        }
-                                        .foregroundColor(Color.red)
-                                        .padding(.horizontal, 9)
-                                        .padding(.vertical, 4)
-                                        .background(Color.red.opacity(0.12), in: Capsule())
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                            .padding(.horizontal, 18)
-                            .padding(.top, 14)
-                            .padding(.bottom, 8)
-
-                            if selectedCollection == nil && selectedMailbox == .today {
-                                TodayFocusList(
-                                    items: rawInboxItems,
-                                    onKeep: { coordinator.markDone(item: $0, context: modelContext) },
-                                    onReschedule: { snoozeTargetItem = $0 },
-                                    onDismiss: { coordinator.dismissReturn(item: $0, context: modelContext) }
-                                )
-                            } else if rawInboxItems.isEmpty {
-                                VStack(spacing: 14) {
-                                    Image(systemName: selectedCollection != nil ? "tag.fill" : selectedMailbox.systemIcon)
-                                        .font(.system(size: 40))
-                                        .foregroundColor(.secondary.opacity(0.35))
-                                    Text(emptyTitleText)
-                                        .font(.headline)
-                                        .foregroundColor(InboxAppearance.textPrimary(for: colorScheme))
-                                    Text(emptySubtitleText)
-                                        .font(.caption)
-                                        .foregroundColor(InboxAppearance.textSecondary(for: colorScheme))
-                                        .multilineTextAlignment(.center)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                                .frame(maxWidth: .infinity)
-                                // Reserve the space occupied by the search bar and
-                                // section heading; center within the rest of the
-                                // visible scroll area rather than near the top.
-                                .frame(minHeight: max(250, availableSpace.size.height - 155))
-                                .padding(.horizontal, 30)
-                                .accessibilityElement(children: .combine)
-                            } else {
-                                LazyVStack(spacing: 2.5) {
-                                    ForEach(Array(rawInboxItems.enumerated()), id: \.element.id) { index, item in
-                                        let isFirst = index == 0
-                                        let isLast = index == rawInboxItems.count - 1
-                                        let topRadius: CGFloat = isFirst ? 12 : 4
-                                        let bottomRadius: CGFloat = isLast ? 12 : 4
-
-                                        NavigationLink(value: item.id) {
-                                            EmailInboxRowView(
-                                                item: item,
-                                                topRadius: topRadius,
-                                                bottomRadius: bottomRadius,
-                                                onToggleFavorite: { coordinator.toggleFavorite(item: item, context: modelContext) },
-                                                onMarkDone: { coordinator.markDone(item: item, context: modelContext) },
-                                                onSchedule: { date in coordinator.scheduleItem(item: item, date: date, context: modelContext) },
-                                                onOpenSchedule: { snoozeTargetItem = item },
-                                                onDelete: { coordinator.deleteItem(item: item, context: modelContext) },
-                                                onDeletePermanently: { deletePermanently(item: item) },
-                                                onRestore: { restoreItem(item: item) },
-                                                onAddToCollection: { collectionTargetItem = item }
-                                            )
-                                        }
-                                        .buttonStyle(.plain)
-                                        .accessibilityIdentifier("Inbox Item Row \(item.id)")
-                                        // Reset UIKit swipe state when an item moves between mailboxes.
-                                        .id("\(selectedMailbox.rawValue)-\(selectedCollection ?? "")-\(item.id)")
-                                    }
-                                }
-                                .padding(.horizontal, 12)
-                            }
-                        }
-                    }
-                    .padding(.bottom, 24)
-                }
-                .refreshable {
-                    let started = Date()
-                    LBHaptic.medium()
-                    await MainActor.run {
-                        isRefreshingInbox = true
-                        if usesHeaderRefreshLogo { refreshIsRunning = true }
-                    }
-                    await coordinator.syncPendingItems(context: modelContext, announceFailure: false)
-                    if usesHeaderRefreshLogo {
-                        await LaterBoxPullRefresh.holdVisible(since: started)
-                    }
-                    await MainActor.run {
-                        isRefreshingInbox = false
-                        if usesHeaderRefreshLogo {
-                            refreshIsRunning = false
-                            refreshPull = 0
-                        }
-                    }
-                }
-                .scrollBounceBehavior(.always)
-                .tint(usesHeaderRefreshLogo ? Color.clear : Color.primary)
+                        inboxScroll(availableHeight: availableSpace.size.height)
                     }
 
                 if isRefreshingInbox && !isTabRoot {
@@ -1177,6 +764,442 @@ public struct InboxView: View {
                 LBItem.cleanupDuplicatesInStore(context: modelContext)
                 coordinator.refreshPendingCounts(context: modelContext)
             }
+        }
+    }
+
+    // Separate view-builder boundaries keep Swift's constraint solver from
+    // inferring the entire Inbox navigation, search and mailbox tree at once.
+    private func inboxScroll(availableHeight: CGFloat) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+            if usesHeaderRefreshLogo && !isSearchActive {
+                LaterBoxPullRefreshMarker(
+                    distance: $refreshPull,
+                    enabled: !refreshIsRunning
+                )
+                .frame(height: 1)
+            }
+            // 1. Mobile Top Search Bar (Inactive vs Active Expanding state)
+            if !isSearchActive {
+                if isTabRoot {
+                    tabbedSearchHeader
+                } else {
+                // Standard Top Bar
+                    standaloneSearchHeader
+                }
+            }
+
+            // 2. Main Content Area
+            if isSearchActive {
+                if searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !searchStarredOnly && !searchHasAttachmentOnly && selectedSearchFormat == nil {
+                    // Recent Searches (Matching Image 2 layout with our theme)
+                    recentSearchContent
+                } else {
+                    // Search Quick Results (Matching Image 1 layout with our segmented email cards)
+                    quickSearchResults
+                }
+            } else {
+                // Inactive State: Section Title + Standard Inbox Segmented Cards
+                mailboxContent(availableHeight: availableHeight)
+            }
+        }
+        .padding(.bottom, 24)
+    }
+    .refreshable {
+        let started = Date()
+        LBHaptic.medium()
+        await MainActor.run {
+            isRefreshingInbox = true
+            if usesHeaderRefreshLogo { refreshIsRunning = true }
+        }
+        await coordinator.syncPendingItems(context: modelContext, announceFailure: false)
+        if usesHeaderRefreshLogo {
+            await LaterBoxPullRefresh.holdVisible(since: started)
+        }
+        await MainActor.run {
+            isRefreshingInbox = false
+            if usesHeaderRefreshLogo {
+                refreshIsRunning = false
+                refreshPull = 0
+            }
+        }
+    }
+    .scrollBounceBehavior(.always)
+    .tint(usesHeaderRefreshLogo ? Color.clear : Color.primary)
+    }
+
+    private var standaloneSearchHeader: some View {
+        HStack(spacing: 10) {
+            Button {
+                LBHaptic.light()
+                withAnimation(.spring(response: 0.32, dampingFraction: 0.85)) {
+                    showingSidebar = true
+                }
+            } label: {
+                Image(systemName: "line.3.horizontal")
+                    .font(.system(size: 20, weight: .regular))
+                    .foregroundColor(InboxAppearance.textPrimary(for: colorScheme))
+                    .frame(width: 36, height: 36)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Open sidebar")
+
+            Button {
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
+                    isSearchActive = true
+                }
+                isSearchFocused = true
+                LBHaptic.light()
+            } label: {
+                HStack(spacing: 8) {
+                    Text("Ask LaterBox")
+                        .font(.system(size: 16, weight: .regular))
+                        .foregroundColor(Color.secondary)
+
+                    Spacer()
+
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundColor(Color(hex: "1A73E8"))
+                }
+                .padding(.horizontal, 16)
+                .frame(height: 48)
+            .background { inboxSearchGlassBackground }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Search inbox")
+
+            Button {
+                showingProfileMenu = true
+            } label: {
+                ZStack {
+                    Circle()
+                        .fill(Color(hex: "171711"))
+                        .frame(width: 36, height: 36)
+                    Text(userInitial)
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundColor(.white)
+                }
+                .overlay(
+                    Circle().stroke(Color(hex: "1A73E8"), lineWidth: 2)
+                )
+            }
+            .buttonStyle(.plain)
+            .popover(isPresented: $showingProfileMenu, arrowEdge: .top) {
+                VStack(alignment: .leading, spacing: 0) {
+                    profileMenuRow("Settings", icon: "gearshape.fill") {
+                        showingProfileMenu = false
+                        navigateToSettings = true
+                    }
+
+                    Divider().padding(.vertical, 6)
+
+                    if let email = coordinator.currentUserEmail, !email.isEmpty {
+                        Text(email)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 6)
+                        profileMenuRow("Log Out", icon: "rectangle.portrait.and.arrow.right", destructive: true) {
+                            showingProfileMenu = false
+                            showingSignOutConfirm = true
+                        }
+                    } else {
+                        Text("Guest Mode")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 6)
+                        profileMenuRow("Log In", icon: "person.crop.circle.badge.plus") {
+                            showingProfileMenu = false
+                            coordinator.showingAuthSheet = true
+                            LBHaptic.medium()
+                        }
+                        profileMenuRow("Exit Guest & Clear Data", icon: "rectangle.portrait.and.arrow.right", destructive: true) {
+                            showingProfileMenu = false
+                            showingExitGuestConfirm = true
+                        }
+                    }
+                }
+                .padding(.vertical, 10)
+                .frame(width: 285)
+                .presentationCompactAdaptation(.popover)
+            }
+            .accessibilityLabel("Profile menu")
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 10)
+        .padding(.bottom, 8)
+    }
+
+    private var recentSearchContent: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Recent searches")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundColor(Color.secondary)
+                .padding(.horizontal, 18)
+                .padding(.top, 12)
+
+            VStack(spacing: 1.5) {
+                ForEach(defaultRecentSearches, id: \.self) { search in
+                    Button {
+                        searchQuery = search
+                        LBHaptic.light()
+                    } label: {
+                        HStack(spacing: 14) {
+                            Image(systemName: "clock.arrow.circlepath")
+                                .font(.system(size: 15))
+                                .foregroundColor(Color.secondary)
+
+                            Text(search)
+                                .font(.system(size: 15, weight: .regular))
+                                .foregroundColor(InboxAppearance.textPrimary(for: colorScheme))
+
+                            Spacer()
+
+                            Image(systemName: "arrow.up.left")
+                                .font(.system(size: 12))
+                                .foregroundColor(Color.secondary.opacity(0.6))
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 14)
+                        .background(InboxAppearance.surface(for: colorScheme))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1)
+            )
+            .padding(.horizontal, 12)
+        }
+    }
+
+    private var quickSearchResults: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Text("Quick results (\(searchResults.count))")
+                Spacer()
+                if intelligentSearch.indexedItemCount > 0 {
+                    Label("\(intelligentSearch.indexedItemCount) indexed", systemImage: "sparkle.magnifyingglass")
+                        .font(.system(size: 11, weight: .medium))
+                }
+            }
+                .font(.system(size: 13, weight: .bold))
+                .foregroundColor(Color.secondary)
+                .padding(.horizontal, 18)
+                .padding(.top, 10)
+
+            if let correction = intelligentSearch.correctedQuery {
+                Button {
+                    searchQuery = correction
+                    LBHaptic.light()
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "sparkles")
+                        Text("Search instead for “\(correction)”")
+                    }
+                    .font(.caption.weight(.medium))
+                    .foregroundColor(InboxAppearance.textPrimary(for: colorScheme))
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 6)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("home.search.correction")
+            }
+            if !intelligentSearch.suggestions.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(intelligentSearch.suggestions, id: \.self) { suggestion in
+                            Button {
+                                searchQuery = suggestion
+                                LBHaptic.light()
+                            } label: {
+                                Text(suggestion)
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundStyle(InboxAppearance.textPrimary(for: colorScheme))
+                                    .lineLimit(1)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 8)
+                                    .background(InboxAppearance.surface(for: colorScheme), in: Capsule())
+                                    .overlay(Capsule().strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 18)
+                }
+                .accessibilityIdentifier("home.search.suggestions")
+            }
+
+            if searchResults.isEmpty {
+                VStack(spacing: 12) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 36))
+                        .foregroundColor(.secondary.opacity(0.4))
+                    Text(searchQuery.isEmpty ? "No items matching filters" : "No results for \"\(searchQuery)\"")
+                        .font(.headline)
+                        .foregroundColor(InboxAppearance.textPrimary(for: colorScheme))
+                    Text("Try adjusting your keywords or clearing active filters.")
+                        .font(.caption)
+                        .foregroundColor(InboxAppearance.textSecondary(for: colorScheme))
+                }
+                .frame(maxWidth: .infinity)
+                .padding(40)
+                .background(InboxAppearance.surface(for: colorScheme))
+                .cornerRadius(16)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16)
+                        .strokeBorder(InboxAppearance.border(for: colorScheme), lineWidth: 1)
+                )
+                .padding(.horizontal, 12)
+                .padding(.top, 10)
+            } else {
+                LazyVStack(spacing: 2.5) {
+                    ForEach(Array(searchResults.enumerated()), id: \.element.id) { index, item in
+                        let isFirst = index == 0
+                        let isLast = index == searchResults.count - 1
+                        let topRadius: CGFloat = isFirst ? 12 : 4
+                        let bottomRadius: CGFloat = isLast ? 12 : 4
+
+                        NavigationLink(value: item.id) {
+                            EmailInboxRowView(
+                                item: item,
+                                topRadius: topRadius,
+                                bottomRadius: bottomRadius,
+                                onToggleFavorite: { coordinator.toggleFavorite(item: item, context: modelContext) },
+                                onMarkDone: { coordinator.markDone(item: item, context: modelContext) },
+                                onSchedule: { date in coordinator.scheduleItem(item: item, date: date, context: modelContext) },
+                                onOpenSchedule: { snoozeTargetItem = item },
+                                onDelete: { coordinator.deleteItem(item: item, context: modelContext) },
+                                onDeletePermanently: { deletePermanently(item: item) },
+                                onRestore: { restoreItem(item: item) },
+                                onAddToCollection: { collectionTargetItem = item }
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("Inbox Item Row \(item.id)")
+                // Reset UIKit swipe state when an item moves between mailboxes.
+                .id("\(item.status)-search-\(item.id)")
+                    }
+                }
+                .padding(.horizontal, 12)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func mailboxContent(availableHeight: CGFloat) -> some View {
+        HStack {
+            Text(selectedCollection != nil ? "#\(selectedCollection!)" : selectedMailbox.rawValue)
+                .font(.system(size: 13, weight: .bold))
+                .foregroundColor(Color.secondary)
+
+            if selectedCollection != nil || (selectedMailbox != .inbox && selectedMailbox != .kept) {
+                Button {
+                    selectedMailbox = .inbox
+                    selectedCollection = nil
+                    LBHaptic.light()
+                } label: {
+                    HStack(spacing: 3) {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 9, weight: .bold))
+                        Text("Show Inbox")
+                            .font(.system(size: 11, weight: .semibold))
+                    }
+                    .foregroundColor(Color(hex: "171711"))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(AppTheme.accent, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+
+            Spacer()
+
+            if selectedMailbox == .trash && !rawInboxItems.isEmpty {
+                Button(role: .destructive) {
+                    showingEmptyTrashConfirm = true
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "trash")
+                            .font(.system(size: 11, weight: .bold))
+                        Text("Delete All")
+                            .font(.system(size: 11, weight: .bold))
+                    }
+                    .foregroundColor(Color.red)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(Color.red.opacity(0.12), in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 14)
+        .padding(.bottom, 8)
+
+        if selectedCollection == nil && selectedMailbox == .today {
+            TodayFocusList(
+                items: rawInboxItems,
+                onKeep: { coordinator.markDone(item: $0, context: modelContext) },
+                onReschedule: { snoozeTargetItem = $0 },
+                onDismiss: { coordinator.dismissReturn(item: $0, context: modelContext) }
+            )
+        } else if rawInboxItems.isEmpty {
+            VStack(spacing: 14) {
+                Image(systemName: selectedCollection != nil ? "tag.fill" : selectedMailbox.systemIcon)
+                    .font(.system(size: 40))
+                    .foregroundColor(.secondary.opacity(0.35))
+                Text(emptyTitleText)
+                    .font(.headline)
+                    .foregroundColor(InboxAppearance.textPrimary(for: colorScheme))
+                Text(emptySubtitleText)
+                    .font(.caption)
+                    .foregroundColor(InboxAppearance.textSecondary(for: colorScheme))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity)
+            // Reserve the space occupied by the search bar and
+            // section heading; center within the rest of the
+            // visible scroll area rather than near the top.
+            .frame(minHeight: max(250, availableHeight - 155))
+            .padding(.horizontal, 30)
+            .accessibilityElement(children: .combine)
+        } else {
+            LazyVStack(spacing: 2.5) {
+                ForEach(Array(rawInboxItems.enumerated()), id: \.element.id) { index, item in
+                    let isFirst = index == 0
+                    let isLast = index == rawInboxItems.count - 1
+                    let topRadius: CGFloat = isFirst ? 12 : 4
+                    let bottomRadius: CGFloat = isLast ? 12 : 4
+
+                    NavigationLink(value: item.id) {
+                        EmailInboxRowView(
+                            item: item,
+                            topRadius: topRadius,
+                            bottomRadius: bottomRadius,
+                            onToggleFavorite: { coordinator.toggleFavorite(item: item, context: modelContext) },
+                            onMarkDone: { coordinator.markDone(item: item, context: modelContext) },
+                            onSchedule: { date in coordinator.scheduleItem(item: item, date: date, context: modelContext) },
+                            onOpenSchedule: { snoozeTargetItem = item },
+                            onDelete: { coordinator.deleteItem(item: item, context: modelContext) },
+                            onDeletePermanently: { deletePermanently(item: item) },
+                            onRestore: { restoreItem(item: item) },
+                            onAddToCollection: { collectionTargetItem = item }
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("Inbox Item Row \(item.id)")
+                    // Reset UIKit swipe state when an item moves between mailboxes.
+                    .id("\(selectedMailbox.rawValue)-\(selectedCollection ?? "")-\(item.id)")
+                }
+            }
+            .padding(.horizontal, 12)
         }
     }
 
