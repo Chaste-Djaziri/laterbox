@@ -144,20 +144,13 @@ struct InboxDuoToolbar: ToolbarContent {
 
     var body: some ToolbarContent {
         if upright {
-            // Left to right: capture, storage, logo. The logo occupies the
-            // outermost trailing corner of the native horizontal toolbar.
-            ToolbarItem(placement: .topBarTrailing) {
-                capture
-            }
-            .visibilityPriority(.high)
-
-            ToolbarItem(placement: .topBarTrailing) {
-                storage
-            }
-            .visibilityPriority(.high)
-
-            ToolbarItem(placement: .topBarPinnedTrailing) {
-                logo
+            // Anchor the group to the upper left and preserve the visual order.
+            ToolbarItem(placement: .topBarLeading) {
+                HStack(spacing: 10) {
+                    logo
+                    storage
+                    capture
+                }
             }
             .visibilityPriority(.high)
         } else {
