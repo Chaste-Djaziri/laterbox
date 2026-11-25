@@ -140,10 +140,11 @@ public struct ItemDetailView: View {
                         }
                     }
                 }
-
-                // Always available, like a chat app. The list scrolls under
-                // this composer and the keyboard lifts it with the safe area.
-                bottomChatInputBar
+                // Keep the floating glass composer above the keyboard while
+                // allowing the scroll content to extend beneath its material.
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    bottomChatInputBar
+                }
             }
         }
         .toolbar(usesNativeNavigation ? .visible : .hidden, for: .navigationBar)
@@ -1334,8 +1335,31 @@ public struct ItemDetailView: View {
         .shadow(color: Color.black.opacity(0.02), radius: 4, y: 1)
     }
 
-    // Fixed chat-style composer, separate from the scrollable thread.
+    // Floating native glass composer with an accessible fallback on older iOS.
     private var bottomChatInputBar: some View {
+        noteComposerSurface
+            .frame(maxWidth: 660)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+    }
+
+    @ViewBuilder
+    private var noteComposerSurface: some View {
+        if #available(iOS 26.0, *), DeviceGlassSupport.isNativeLiquidGlassSupported {
+            noteComposerContent
+                .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26))
+        } else {
+            noteComposerContent
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 26, style: .continuous)
+                        .strokeBorder(detailBorder, lineWidth: 1)
+                }
+        }
+    }
+
+    private var noteComposerContent: some View {
         VStack(spacing: 8) {
             if let snippet = quotedSnippet {
                 HStack(spacing: 8) {
@@ -1379,26 +1403,10 @@ public struct ItemDetailView: View {
                 .disabled(!canSend)
                 .accessibilityLabel("Add note")
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(insetSurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(detailBorder, lineWidth: 1)
-            }
         }
         .padding(.horizontal, 14)
-        .padding(.top, 9)
-        .padding(.bottom, 8)
-        .background(
-            InboxAppearance.background(for: colorScheme)
-                .opacity(0.97)
-        )
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(detailBorder)
-                .frame(height: 1)
-        }
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: - Follow-up Entry Card
