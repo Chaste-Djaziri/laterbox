@@ -71,6 +71,17 @@ class SimulatorValidationTests(unittest.TestCase):
         )
         self.assertEqual(len(run_tests.extract_xcode_test_failures(output)), 2)
 
+    def test_build_compiler_errors_survive_large_logs(self):
+        compiler = "/repo/MainTabTests.swift:23:9: error: cannot find 'Example' in scope"
+        linker = "ld: symbol(s) not found for architecture arm64"
+        output = (compiler + "\n" + "build output\n" * 3000
+                  + linker + "\n"
+                  + "xcodebuild: error: Failed to build workspace\n")
+        failures = run_tests.extract_xcode_test_failures(output)
+        self.assertIn(compiler, failures)
+        self.assertIn(linker, failures)
+        self.assertIn("xcodebuild: error: Failed to build workspace", failures)
+
     def test_build_timeout_has_room_for_slow_xcode_runners(self):
         self.assertGreaterEqual(run_tests.BUILD_TIMEOUT, 1200)
 

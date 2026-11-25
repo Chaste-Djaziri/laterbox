@@ -14,7 +14,7 @@ root = Path(os.environ.get('RUNNER_TEMP', '/tmp/laterbox-native-ci'))
 root.mkdir(parents=True, exist_ok=True)
 
 def extract_xcode_test_failures(output):
-    """Return actionable XCTest failure details, even if they are far from EOF."""
+    """Return actionable compiler and XCTest diagnostics, even far from EOF."""
     failures = []
     in_failure_list = False
     for raw_line in output.splitlines():
@@ -24,7 +24,10 @@ def extract_xcode_test_failures(output):
             continue
         if in_failure_list and not line:
             in_failure_list = False
-        if (': error: -[' in line
+        if (': error:' in line
+                or line.startswith(('error:', 'fatal error:', 'xcodebuild: error:'))
+                or ': fatal error:' in line
+                or line.startswith(('Undefined symbols for architecture', 'ld: ', 'clang: error:'))
                 or (line.startswith("Test Case ") and "' failed" in line)
                 or ('recorded an issue at' in line and 'Expectation failed' in line)
                 or (line.startswith('✘ Test ') and 'failed' in line)
