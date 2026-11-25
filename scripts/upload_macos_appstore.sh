@@ -68,6 +68,9 @@ if profile_app_id != team + "." + bundle:
 platforms = profile.get("Platform") or []
 if not any(platform in ("OSX", "macOS") for platform in platforms):
     raise SystemExit("::error::Expected a Mac App Store provisioning profile for " + bundle + "; an iOS profile cannot sign the native macOS app (profile platform: " + ", ".join(platforms) + ")")
+# Native Sign in with Apple must be authorized by the Mac App Store profile.
+if "Default" not in (entitlements.get("com.apple.developer.applesignin") or []):
+    raise SystemExit("::error::Mac App Store provisioning profile lacks Sign in with Apple. Regenerate the macOS profile for pro.micorp.laterbox and update APPLE_MAC_PROVISIONING_PROFILE_BASE64.")
 # Passkey authentication requires the same Associated Domains entitlement
 # in the app signature and the macOS App Store provisioning profile.
 associated_domains = entitlements.get("com.apple.developer.associated-domains")
@@ -119,6 +122,16 @@ xcodebuild -project laterbox-ios/laterbox-ios.xcodeproj -scheme LaterBoxMac \
 APP="$ARCHIVE/Products/Applications/Laterbox.app"
 test -d "$APP"
 codesign --verify --deep --strict --verbose=2 "$APP"
+# Fail before upload if the actual signature is missing Apple authentication.
+codesign -d --entitlements :- "$APP" > "$RUNNER_TEMP/laterbox-mac-signed-entitlements.plist" 2>/dev/null
+python3 - "$RUNNER_TEMP/laterbox-mac-signed-entitlements.plist" <<'PY'
+import plistlib, sys
+with open(sys.argv[1], "rb") as file:
+    entitlements = plistlib.load(file)
+if "Default" not in (entitlements.get("com.apple.developer.applesignin") or []):
+    raise SystemExit("::error::Signed macOS app lacks native Sign in with Apple entitlement")
+PY
+rm -f "$RUNNER_TEMP/laterbox-mac-signed-entitlements.plist"
 test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist")" = 'pro.micorp.laterbox'
 codesign -dv --verbose=4 "$APP" 2>&1 | grep -F "TeamIdentifier=$TEAM_ID"
 

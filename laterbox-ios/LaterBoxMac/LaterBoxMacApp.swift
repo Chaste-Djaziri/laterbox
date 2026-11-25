@@ -2,6 +2,7 @@
 import SwiftUI
 import Security
 import AuthenticationServices
+import CryptoKit
 import AppKit
 
 import Carbon
@@ -327,6 +328,8 @@ private final class MacAuthModel: ObservableObject {
     private let callbackScheme = "laterbox-macos"
     private let redirect = "laterbox-macos://auth-callback"
     private var oauthSession: ASWebAuthenticationSession?
+    private var appleNonce: String?
+    private var appleAttemptRevision: Int?
     private var sessionRevision = 0
     private var restoringSession = false
     private var refreshingSession = false
@@ -552,6 +555,7 @@ private final class MacAuthModel: ObservableObject {
         request.setValue(publicKey, forHTTPHeaderField: "apikey")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        request.timeoutInterval = 30
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let response = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         guard (200...299).contains(response.statusCode) else {
@@ -623,8 +627,80 @@ private final class MacAuthModel: ObservableObject {
         }
     }
 
+    // Native Apple authorization avoids the browser Services ID/client-secret
+    // flow. Supabase validates the Apple identity token and the original nonce.
+    func prepareAppleSignIn(_ request: ASAuthorizationAppleIDRequest) {
+        error = nil
+        info = nil
+        appleNonce = nil
+        appleAttemptRevision = nil
+        guard !busy else { return }
+        var bytes = [UInt8](repeating: 0, count: 32)
+        let status = bytes.withUnsafeMutableBytes { buffer in
+            SecRandomCopyBytes(kSecRandomDefault, buffer.count, buffer.baseAddress!)
+        }
+        guard status == errSecSuccess else {
+            error = "Could not securely start Apple sign-in. Please try again."
+            return
+        }
+        let nonce = bytes.map { String(format: "%02x", $0) }.joined()
+        appleNonce = nonce
+        appleAttemptRevision = sessionRevision
+        request.requestedScopes = [.email, .fullName]
+        request.nonce = SHA256.hash(data: Data(nonce.utf8)).map { String(format: "%02x", $0) }.joined()
+        busy = true
+    }
+
+    func completeAppleSignIn(_ result: Result<ASAuthorization, Error>) {
+        let nonce = appleNonce
+        let revision = appleAttemptRevision
+        appleNonce = nil
+        appleAttemptRevision = nil
+        guard let nonce, let revision, revision == sessionRevision else { return }
+        switch result {
+        case .failure(let failure):
+            busy = false
+            if (failure as NSError).code != ASAuthorizationError.canceled.rawValue {
+                error = "Apple sign-in could not be completed. Please try again."
+            }
+        case .success(let authorization):
+            guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
+                  let data = credential.identityToken,
+                  let identityToken = String(data: data, encoding: .utf8), !identityToken.isEmpty else {
+                busy = false
+                error = "Apple did not return a valid identity token. Please try again."
+                return
+            }
+            Task { @MainActor in
+                defer { if revision == sessionRevision { busy = false } }
+                do {
+                    let response = try await post("/auth/v1/token?grant_type=id_token", body: [
+                        "provider": "apple",
+                        "id_token": identityToken,
+                        "nonce": nonce
+                    ])
+                    guard revision == sessionRevision else { return }
+                    // Supabase creates the account on first sign-in and returns
+                    // a session on subsequent sign-ins, including Hide My Email.
+                    try storeSession(response)
+                    password = ""
+                    confirmPassword = ""
+                    code = ""
+                    info = nil
+                    step = .authenticated
+                } catch {
+                    guard revision == sessionRevision else { return }
+                    let failure = error as NSError
+                    // Record only status/domain, never identity or session tokens.
+                    NSLog("LaterBox Apple sign-in failed: %@ (%ld)", failure.domain, failure.code)
+                    self.error = "Could not verify your Apple sign-in. Please try again."
+                }
+            }
+        }
+    }
+
     func signIn(provider: String) {
-        guard !busy, ["google", "apple"].contains(provider) else { return }
+        guard !busy, provider == "google" else { return }
         error = nil
         info = nil
         guard var url = URLComponents(string: base + "/auth/v1/authorize") else { return }
@@ -721,6 +797,11 @@ private final class MacAuthModel: ObservableObject {
 
     func signOut() {
         sessionRevision += 1
+        appleNonce = nil
+        appleAttemptRevision = nil
+        oauthSession?.cancel()
+        oauthSession = nil
+        busy = false
         clearSession()
         accountEmail = ""
         password = ""
@@ -969,7 +1050,11 @@ struct MacLoginView: View {
                             .padding(.vertical, 3)
 
                             providerButton("Continue with Google", symbol: "g.circle.fill", provider: "google")
-                            providerButton("Continue with Apple", symbol: "apple.logo", provider: "apple")
+                            SignInWithAppleButton(.continue, onRequest: auth.prepareAppleSignIn, onCompletion: auth.completeAppleSignIn)
+                                .signInWithAppleButtonStyle(scheme == .dark ? .white : .black)
+                                .frame(height: 40)
+                                .disabled(auth.busy)
+                                .accessibilityIdentifier("mac.auth.apple")
                             if auth.step == .email {
                                 Button(action: auth.signInWithPasskey) {
                                     Label("Sign in with passkey", systemImage: "person.badge.key.fill")

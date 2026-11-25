@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[macOS / Apple authentication]** Replace browser-based Apple sign-in with the native Apple authorization button and nonce-protected Supabase identity-token exchange. Add required signing entitlement and fail App Store upload if the provisioning profile or archive signature lacks it. Release compilation verified without signing; signed authentication testing remains required.
+
 - **[Security / iOS sessions]** Move access and refresh tokens into a device-only Keychain record, migrate legacy preferences, isolate account and endpoint credentials, and reject stale refresh completions after session changes.
 
 - **[Security / iOS WebViews]** Disable webpage JavaScript execution and untrusted navigations in HTML previews and restrict embedded web preview URLs to HTTP/HTTPS.
