@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Phone Duo]** Use a circular background and outline for compact Keep, Archive and Inbox sidebar actions while retaining the regular toolbar layout.
+
 - **[iOS / Item details]** Replace the solid note composer and divider with a floating native Liquid Glass surface, with a material fallback, aligned to the detail card and keyboard-safe on all iPhone layouts.
 
 - **[iOS / Item details]** Hide empty Notes & Follow-ups and align populated notes and their entries to the full detail card width on all iPhone layouts.

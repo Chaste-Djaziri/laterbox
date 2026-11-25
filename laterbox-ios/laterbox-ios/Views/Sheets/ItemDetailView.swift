@@ -604,17 +604,24 @@ public struct ItemDetailView: View {
             }
             .padding(.horizontal, compact ? 0 : 10)
             .frame(width: compact ? 34 : nil, height: 34)
-            .background(
-                (item.status == ItemStatus.inbox.rawValue || item.status == ItemStatus.deferred.rawValue)
-                    ? AppTheme.accent
-                    : detailSurface,
-                in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-            )
+            .background {
+                let fill = (item.status == ItemStatus.inbox.rawValue || item.status == ItemStatus.deferred.rawValue)
+                    ? AppTheme.accent : detailSurface
+                if compact {
+                    Circle().fill(fill)
+                } else {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous).fill(fill)
+                }
+            }
             .foregroundColor(colorScheme == .dark && item.status != ItemStatus.inbox.rawValue && item.status != ItemStatus.deferred.rawValue ? primaryInk : Color(hex: "171711"))
-            .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(detailBorder, lineWidth: 1)
-            )
+            .overlay {
+                if compact {
+                    Circle().strokeBorder(detailBorder, lineWidth: 1)
+                } else {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(detailBorder, lineWidth: 1)
+                }
+            }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(item.status == ItemStatus.inbox.rawValue || item.status == ItemStatus.deferred.rawValue
