@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import Module from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 
@@ -10,8 +11,12 @@ const memberId = '00000000-0000-4000-8000-000000000002';
 async function loadAdminRoutes() {
   const mod = Module as unknown as { _resolveFilename: (request: string, ...rest: unknown[]) => string };
   const origResolve = mod._resolveFilename;
+  // Node 22's loader hooks can interpret a substituted node: builtin as a
+  // file path. Resolve a real test-only CommonJS fixture instead, leaving
+  // the production server-only import and all authorization checks intact.
+  const serverOnlyStub = fileURLToPath(new URL('./server-only.test-stub.cjs', import.meta.url));
   mod._resolveFilename = function (request: string, ...rest: unknown[]) {
-    if (request === 'server-only') return origResolve.call(this, 'node:assert', ...rest);
+    if (request === 'server-only') return origResolve.call(this, serverOnlyStub, ...rest);
     return origResolve.call(this, request, ...rest);
   };
   try {
