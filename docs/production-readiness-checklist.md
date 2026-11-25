@@ -71,7 +71,7 @@
 
 ### In progress / not verified
 
-- **P0 App Store rejection (2026-11-25, macOS 1.0 build 12, guideline 2.1(a): Apple sign-in/sign-up fails).** Native Apple authentication implemented locally with nonce and Supabase id-token exchange, Mac entitlement and upload profile/signature checks. Commit `cc9e8bf6`. Unsigned arm64 Release build passed; signed Release build blocked by local Mac team provisioning profile lacking Associated Domains and Sign in with Apple. Live Supabase auth logs showed 3 Apple authorization redirects without matching Apple callback in the filtered results; original cause not conclusively established. Verify Apple capability, provider Client IDs and regenerated Mac App Store distribution profile; exercise new and returning Apple users, Hide My Email, cancellation, logout/relaunch on a signed release before submission. No remote push/deploy.
+- **P0 App Store rejection (2026-11-25, macOS 1.0 build 12, guideline 2.1(a): Apple sign-in/sign-up fails).** Native Apple authentication implemented locally with nonce and Supabase id-token exchange, Mac entitlement and upload profile/signature checks. Commit `cc9e8bf6`. Unsigned arm64 Release build passed; initial signed Release build failed due to missing profile capabilities, but the signed Release build retry on 2026-11-25 exited 0. App Store distribution profile/signature and real Apple account authentication still require verification. Live Supabase auth logs showed 3 Apple authorization redirects without matching Apple callback in the filtered results; original cause not conclusively established. Verify Apple capability, provider Client IDs and regenerated Mac App Store distribution profile; exercise new and returning Apple users, Hide My Email, cancellation, logout/relaunch on a signed release before submission. No remote push/deploy.
 
 - iOS session credentials moved to one device-only Keychain record, legacy preferences removed, account/endpoint binding enforced, and stale refresh completions rejected (`f986e73a`). Signed iPhone 18 Pro simulator unit-test command exited 0 on 2026-11-24; real-device behavior and overlapping refreshes remain to be verified.
 
@@ -305,7 +305,7 @@ Review status is not an access certification. Paths below are relative to `later
 
 | 2026-11-24 | iOS session Keychain migration | Local implementation and regression fixtures committed; signed iPhone 18 Pro simulator unit-test run exit 0 after unsigned run exit 65 | f986e73a |
 
-| 2026-11-25 | macOS Apple authentication rejection | Native Sign in with Apple, entitlement and upload checks; unsigned Release build exit 0; signed profile and real-account validation pending | cc9e8bf6 |
+| 2026-11-25 | macOS Apple authentication rejection | Native Sign in with Apple, entitlement and upload checks; unsigned and signed Release builds exit 0; App Store distribution profile/signature and real-account validation pending | cc9e8bf6 |
 
 ## Blockers and open decisions
 
