@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[macOS / Updates]** Replace the download-page shortcut with a native Mac App Store release checker, numeric version comparison, release notes, compatibility checks and honest unavailable/error states.
+
 - **[iOS / Updates]** Check the public App Store release in the user's storefront, compare marketing versions, fix the download link, show real release notes and report lookup failures accurately.
 
 - **[iOS / Multitasking]** Accept external drag-and-drop links, text, images and files into the Inbox with drop feedback, local-first saves and existing metadata enrichment and sync.

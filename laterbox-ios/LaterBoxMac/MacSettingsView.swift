@@ -550,10 +550,11 @@ struct MacSettingsView: View {
                             .font(.system(size: 11)).foregroundStyle(secondary)
                     }
                     Spacer()
-                    Button("Check for updates") { open("https://laterbox.dev/download") }
-                        .buttonStyle(.bordered)
                 }
                 .padding(15)
+                itemDivider
+                MacAppUpdateCard()
+                    .padding(15)
                 itemDivider
                 linkRow("Terms of service", icon: "doc.text",
                         detail: "LaterBox terms and conditions",
