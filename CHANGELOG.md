@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / CI]** Select an installed iOS 27.1+ SDK for both validation and TestFlight archiving, and preflight the actual SwiftUI Duo toolbar symbols before native compilation.
+
 - **[macOS / Updates]** Replace the download-page shortcut with a native Mac App Store release checker, numeric version comparison, release notes, compatibility checks and honest unavailable/error states.
 
 - **[iOS / Updates]** Check the public App Store release in the user's storefront, compare marketing versions, fix the download link, show real release notes and report lookup failures accurately.
