@@ -15,6 +15,17 @@ struct IdentifiableURL: Identifiable {
     let url: URL
 }
 
+/// Read the actual system toolbar axis rather than guessing from screen size.
+@available(iOS 27.1, *)
+private struct AdaptiveDetailToolbarAction<Content: View>: View {
+    @Environment(\.toolbarVerticalEdge) private var verticalEdge
+    @ViewBuilder var content: (Bool) -> Content
+
+    var body: some View {
+        content(verticalEdge != nil)
+    }
+}
+
 public struct ItemDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -140,10 +151,31 @@ public struct ItemDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if usesNativeNavigation {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    favoriteAction
-                    statusActionButton
-                    moreItemActionsMenu
+                if #available(iOS 27.1, *) {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        favoriteAction
+                    }
+                    .axisBehavior(.verticalPreferred)
+                    .visibilityPriority(.high)
+
+                    ToolbarItem(placement: .topBarTrailing) {
+                        AdaptiveDetailToolbarAction { compact in
+                            statusActionButton(compact: compact)
+                        }
+                    }
+                    .axisBehavior(.verticalPreferred)
+                    .visibilityPriority(.high)
+
+                    ToolbarItem(placement: .topBarTrailing) {
+                        moreItemActionsMenu
+                    }
+                    .axisBehavior(.verticalPreferred)
+                } else {
+                    ToolbarItemGroup(placement: .topBarTrailing) {
+                        favoriteAction
+                        statusActionButton()
+                        moreItemActionsMenu
+                    }
                 }
             }
         }
@@ -452,7 +484,7 @@ public struct ItemDetailView: View {
 
             Spacer(minLength: 0)
             favoriteAction
-            statusActionButton
+            statusActionButton()
             moreItemActionsMenu
         }
         .padding(.horizontal, 16)
@@ -539,7 +571,7 @@ public struct ItemDetailView: View {
         }
     }
 
-    private var statusActionButton: some View {
+    private func statusActionButton(compact: Bool = false) -> some View {
         Button {
             performStatusAction()
         } label: {
@@ -547,22 +579,28 @@ public struct ItemDetailView: View {
                 if item.status == ItemStatus.inbox.rawValue || item.status == ItemStatus.deferred.rawValue {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 12, weight: .bold))
-                    Text("Keep")
-                        .font(.system(size: 12, weight: .bold))
+                    if !compact {
+                        Text("Keep")
+                            .font(.system(size: 12, weight: .bold))
+                    }
                 } else if item.status == ItemStatus.saved.rawValue {
                     Image(systemName: "archivebox.fill")
                         .font(.system(size: 12, weight: .bold))
-                    Text("Archive")
-                        .font(.system(size: 12, weight: .bold))
+                    if !compact {
+                        Text("Archive")
+                            .font(.system(size: 12, weight: .bold))
+                    }
                 } else {
                     Image(systemName: "tray.fill")
                         .font(.system(size: 12, weight: .bold))
-                    Text("Inbox")
-                        .font(.system(size: 12, weight: .bold))
+                    if !compact {
+                        Text("Inbox")
+                            .font(.system(size: 12, weight: .bold))
+                    }
                 }
             }
-            .padding(.horizontal, 10)
-            .frame(height: 34)
+            .padding(.horizontal, compact ? 0 : 10)
+            .frame(width: compact ? 34 : nil, height: 34)
             .background(
                 (item.status == ItemStatus.inbox.rawValue || item.status == ItemStatus.deferred.rawValue)
                     ? AppTheme.accent
@@ -576,6 +614,8 @@ public struct ItemDetailView: View {
             )
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(item.status == ItemStatus.inbox.rawValue || item.status == ItemStatus.deferred.rawValue
+            ? "Keep" : item.status == ItemStatus.saved.rawValue ? "Archive" : "Move to Inbox")
     }
 
     // MARK: - 2. Return Schedule Banner
