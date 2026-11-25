@@ -8,6 +8,7 @@
 import SwiftUI
 import SwiftData
 import AuthenticationServices
+import UIKit
 
 struct AuthView: View {
     @Environment(\.dismiss) private var dismiss
@@ -148,401 +149,31 @@ struct AuthView: View {
             canvas.ignoresSafeArea()
 
             GeometryReader { geometry in
-                ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        HStack(spacing: 10) {
-                            LaterBoxVectorMark(size: 42, appearance: .automatic, animates: false)
-                                .frame(width: 42, height: 42)
-                                .accessibilityHidden(true)
-                            Text("laterbox")
-                                .font(.system(size: 22, weight: .bold))
-                                .tracking(-0.8)
-                                .foregroundStyle(primaryText)
-                                .accessibilityLabel("LaterBox")
-                            Spacer()
-                            Button {
-                                LBHaptic.light()
-                                handleNavigationBack()
-                            } label: {
-                                Image(systemName: step == .enterEmail ? "xmark" : "chevron.left")
-                                    .font(.system(size: 16, weight: .semibold))
-                                    .foregroundStyle(primaryText)
-                                    .frame(width: 44, height: 44)
-                                    .contentShape(Circle())
-                                    .background {
-                                        if #available(iOS 26.0, *) {
-                                            Circle()
-                                                .fill(.clear)
-                                                .glassEffect(.regular.interactive(), in: .circle)
-                                        } else {
-                                            Circle()
-                                                .fill(.ultraThinMaterial)
-                                                .overlay {
-                                                    Circle().strokeBorder(subtleBorder, lineWidth: 1)
-                                                }
-                                        }
-                                    }
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(step == .enterEmail ? "Close sign in" : "Back")
-                        }
+                let windowSize = CGSize(
+                    width: geometry.size.width + geometry.safeAreaInsets.leading + geometry.safeAreaInsets.trailing,
+                    height: geometry.size.height + geometry.safeAreaInsets.top + geometry.safeAreaInsets.bottom
+                )
+                let isSplit = DuoContentLayout.isExpandedPhone(
+                    windowSize: windowSize,
+                    isPhone: UIDevice.current.userInterfaceIdiom == .phone
+                )
 
-                        Spacer(minLength: 58)
+                GeometryReader { contentGeometry in
+                    if isSplit && contentGeometry.size.width >= 620 {
+                        HStack(spacing: 20) {
+                            authImagePanel
+                                .frame(width: contentGeometry.size.width * 0.42)
+                                .frame(maxHeight: .infinity)
 
-                        VStack(alignment: .leading, spacing: 7) {
-                            Text(headerTitle)
-                                // Match the Welcome screen's San Francisco heading.
-                                .font(.system(size: 38, weight: .bold))
-                                .lineSpacing(-3)
-                                .foregroundStyle(primaryText)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Text(headerSubtitle)
-                                .font(.system(size: 17, weight: .regular))
-                                .foregroundStyle(secondaryText)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .lineSpacing(3)
-                        }
-                        .padding(.bottom, 28)
-
-                        #if DEBUG
-                        if isPreviewSimulatorEnabled {
-                            Menu {
-                                Button("Email") { step = .enterEmail }
-                                Button("Create password") {
-                                    if email.isEmpty { email = "alex@example.com" }
-                                    step = .enterPassword(isSignUp: true)
-                                }
-                                Button("Sign in with password") {
-                                    if email.isEmpty { email = "alex@example.com" }
-                                    step = .enterPassword(isSignUp: false)
-                                }
-                                Button("Verify email code") {
-                                    if email.isEmpty { email = "alex@example.com" }
-                                    step = .verifyOTP(type: "signup")
-                                }
-                                Button("Sync local data") {
-                                    step = .resolveLocalData(
-                                        unassignedCount: 4,
-                                        token: "mock", refreshToken: "mock", userId: "mock"
-                                    )
-                                }
-                            } label: {
-                                Label("Preview authentication step", systemImage: "slider.horizontal.3")
-                                    .font(.caption.weight(.medium))
-                                    .foregroundStyle(secondaryText)
-                            }
-                            .padding(.bottom, 18)
-                        }
-                        #endif
-
-                        switch step {
-                        case .enterEmail:
-                            fieldLabel("Email address")
-                            inputSurface {
-                                Image(systemName: "envelope")
-                                    .foregroundStyle(secondaryText)
-                                TextField("", text: $email, prompt: Text("you@example.com").foregroundColor(secondaryText))
-                                    .font(.system(size: 16))
-                                    .foregroundStyle(primaryText)
-                                    .tint(primaryText)
-                                    .textContentType(.emailAddress)
-                                    .keyboardType(.emailAddress)
-                                    .textInputAutocapitalization(.never)
-                                    .autocorrectionDisabled()
-                                    .submitLabel(.continue)
-                                    .onSubmit(submitEmail)
-                                    .accessibilityIdentifier("auth.emailField")
-                                if !email.isEmpty {
-                                    Button { email = "" } label: {
-                                        Image(systemName: "xmark.circle.fill")
-                                            .foregroundStyle(secondaryText)
-                                    }
-                                    .accessibilityLabel("Clear email")
-                                }
-                            }
-
-                        case .enterPassword(let isSignUp):
-                            fieldLabel("Password")
-                            inputSurface {
-                                Image(systemName: "lock")
-                                    .foregroundStyle(secondaryText)
-                                Group {
-                                    if showPassword {
-                                        TextField("", text: $password, prompt: Text("At least 6 characters").foregroundColor(secondaryText))
-                                    } else {
-                                        SecureField("", text: $password, prompt: Text("At least 6 characters").foregroundColor(secondaryText))
-                                    }
-                                }
-                                .font(.system(size: 16))
-                                .foregroundStyle(primaryText)
-                                .tint(primaryText)
-                                .textContentType(isSignUp ? .newPassword : .password)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                                .submitLabel(.go)
-                                .onSubmit { submitPassword(isSignUp: isSignUp) }
-                                Button { showPassword.toggle() } label: {
-                                    Image(systemName: showPassword ? "eye.slash" : "eye")
-                                        .foregroundStyle(secondaryText)
-                                }
-                                .accessibilityLabel(showPassword ? "Hide password" : "Show password")
-                            }
-
-                        case .verifyOTP:
-                            fieldLabel("Verification code")
-                            inputSurface {
-                                Image(systemName: "number")
-                                    .foregroundStyle(secondaryText)
-                                TextField("", text: $otpCode, prompt: Text("8-digit code").foregroundColor(secondaryText))
-                                    .font(.system(size: 21, weight: .semibold, design: .monospaced))
-                                    .foregroundStyle(primaryText)
-                                    .tint(primaryText)
-                                    .keyboardType(.numberPad)
-                                    .textContentType(.oneTimeCode)
-                                    .onChange(of: otpCode) { _, next in
-                                        otpCode = String(next.filter { $0.isNumber }.prefix(8))
-                                        if otpCode.count == 8, case .verifyOTP(let type) = step {
-                                            verifyCode(type: type)
-                                        }
-                                    }
-                                if !otpCode.isEmpty {
-                                    Button { otpCode = "" } label: {
-                                        Image(systemName: "xmark.circle.fill")
-                                            .foregroundStyle(secondaryText)
-                                    }
-                                    .accessibilityLabel("Clear code")
-                                }
-                            }
-
-                            #if DEBUG
-                            if isPreviewSimulatorEnabled && !LaterBoxAPIService.shared.mailpitUrl.isEmpty {
-                                Button("Fetch test code from Mailpit") { fetchMailpitCode() }
-                                    .font(.caption.weight(.medium))
-                                    .foregroundStyle(secondaryText)
-                                    .disabled(isFetchingMailpit)
-                                    .padding(.top, 10)
-                            }
-                            #endif
-
-                        case .resolveLocalData(let count, let token, let refreshToken, let userId):
-                            HStack(spacing: 14) {
-                                Image(systemName: "arrow.triangle.2.circlepath.icloud")
-                                    .font(.system(size: 23))
-                                    .foregroundStyle(Color(hex: "171711"))
-                                    .frame(width: 52, height: 52)
-                                    .background(AppTheme.accent, in: RoundedRectangle(cornerRadius: 15))
-                                VStack(alignment: .leading, spacing: 5) {
-                                    Text("\(count) local item\(count == 1 ? "" : "s")")
-                                        .font(.headline)
-                                        .foregroundStyle(primaryText)
-                                    Text("Merge them with your cloud account, or remove the local copies.")
-                                        .font(.subheadline)
-                                        .foregroundStyle(secondaryText)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                            }
-                            .padding(16)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(fieldSurface, in: RoundedRectangle(cornerRadius: 17))
-                            .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(subtleBorder, lineWidth: 1))
-
-                            Button {
-                                resolveData(merge: true, token: token, refreshToken: refreshToken, userId: userId)
-                            } label: {
-                                HStack(spacing: 9) {
-                                    if isLoading {
-                                        ProgressView().tint(Color(hex: "171711"))
-                                    } else {
-                                        Image(systemName: "arrow.triangle.merge")
-                                        Text("Merge with account")
-                                    }
-                                }
-                                .font(.system(size: 16, weight: .bold))
-                                .foregroundStyle(Color(hex: "171711"))
+                            authForm(availableHeight: contentGeometry.size.height, isSplit: true)
                                 .frame(maxWidth: .infinity)
-                                .frame(height: 54)
-                                .background(AppTheme.accent, in: RoundedRectangle(cornerRadius: 15))
-                            }
-                            .disabled(isLoading)
-                            .padding(.top, 18)
-
-                            Button {
-                                resolveData(merge: false, token: token, refreshToken: refreshToken, userId: userId)
-                            } label: {
-                                Label("Remove local data", systemImage: "trash")
-                                    .font(.system(size: 15, weight: .semibold))
-                                    .foregroundStyle(Color.red)
-                                    .frame(maxWidth: .infinity)
-                                    .frame(height: 50)
-                                    .background(Color.red.opacity(0.09), in: RoundedRectangle(cornerRadius: 15))
-                            }
-                            .disabled(isLoading)
-                            .padding(.top, 10)
                         }
-
-                        if let errorMessage {
-                            Label(errorMessage, systemImage: "exclamationmark.circle.fill")
-                                .font(.footnote)
-                                .foregroundStyle(Color.red)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.top, 12)
-                                .accessibilityAddTraits(.updatesFrequently)
-                        } else if let infoMessage {
-                            Text(infoMessage)
-                                .font(.footnote)
-                                .foregroundStyle(secondaryText)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.top, 12)
-                        }
-
-                        if !isResolveStep {
-                            Button {
-                                switch step {
-                                case .enterEmail: submitEmail()
-                                case .enterPassword(let isSignUp): submitPassword(isSignUp: isSignUp)
-                                case .verifyOTP(let type): verifyCode(type: type)
-                                case .resolveLocalData: break
-                                }
-                            } label: {
-                                HStack(spacing: 10) {
-                                    if isLoading {
-                                        ProgressView().tint(Color(hex: "171711"))
-                                    } else {
-                                        Text(continueButtonTitle)
-                                    }
-                                }
-                                .font(.system(size: 16, weight: .bold))
-                                .foregroundStyle(Color(hex: "171711"))
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 54)
-                                .background(AppTheme.accent, in: RoundedRectangle(cornerRadius: 15))
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(isButtonDisabled)
-                            .opacity(isButtonDisabled ? 0.52 : 1)
-                            .padding(.top, 17)
-                        }
-
-                        if step == .enterEmail {
-                            HStack(spacing: 14) {
-                                Rectangle().fill(subtleBorder).frame(height: 1)
-                                Text("or")
-                                    .font(.caption.weight(.medium))
-                                    .foregroundStyle(secondaryText)
-                                Rectangle().fill(subtleBorder).frame(height: 1)
-                            }
-                            .padding(.vertical, 21)
-
-                            SignInWithAppleButton(.signIn, onRequest: { request in
-                                request.requestedScopes = [.fullName, .email]
-                            }, onCompletion: handleAppleResult)
-                            .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
-                            // Apple's native control enforces a 375pt maximum width.
-                            // Expand the container, not the UIKit button, on wide phones/iPads.
-                            .frame(maxWidth: 375)
-                            .frame(height: 54)
-                            // The native Apple control has its own smaller corner radius.
-                            // Fill behind it with the same approved button color, then
-                            // clip the complete shape to match Continue (15 pt).
-                            .background(
-                                colorScheme == .dark ? Color.white : Color.black,
-                                in: RoundedRectangle(cornerRadius: 15, style: .continuous)
-                            )
-                            .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
-                            .frame(maxWidth: .infinity)
-                            .disabled(isLoading)
-
-                            Button {
-                                Task { await signInWithPasskey() }
-                            } label: {
-                                Label("Sign in with passkey", systemImage: "person.badge.key.fill")
-                                    .font(.system(size: 15, weight: .semibold))
-                                    .foregroundStyle(SettingsAppearance.onAccent)
-                                    .frame(maxWidth: .infinity)
-                                    .frame(height: 54)
-                                    .background(AppTheme.accent, in: RoundedRectangle(cornerRadius: 15))
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(isLoading)
-                            .accessibilityIdentifier("auth.passkeyButton")
-
-                            Button {
-                                LBHaptic.light()
-                                coordinator.continueAsGuest()
-                                dismiss()
-                            } label: {
-                                Text("Continue without account")
-                                    .font(.system(size: 14, weight: .semibold))
-                                    .foregroundStyle(secondaryText)
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.top, 22)
-                            }
-                            .buttonStyle(.plain)
-                        } else if case .enterPassword = step {
-                            Button("Use a different email") {
-                                withAnimation(.easeInOut(duration: 0.2)) {
-                                    step = .enterEmail
-                                    password = ""
-                                    errorMessage = nil
-                                    infoMessage = nil
-                                }
-                            }
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(secondaryText)
-                            .frame(maxWidth: .infinity)
-                            .padding(.top, 18)
-                        } else if case .verifyOTP(let type) = step {
-                            HStack(spacing: 16) {
-                                Button("Resend code") {
-                                    if type == "signup" && !password.isEmpty {
-                                        submitPassword(isSignUp: true)
-                                    } else {
-                                        submitEmail()
-                                    }
-                                }
-                                Text("·").foregroundStyle(secondaryText)
-                                Button("Use a different email") {
-                                    withAnimation(.easeInOut(duration: 0.2)) {
-                                        step = .enterEmail
-                                        otpCode = ""
-                                        password = ""
-                                        errorMessage = nil
-                                        infoMessage = nil
-                                    }
-                                }
-                            }
-                            .font(.system(size: 14, weight: .medium))
-                            .foregroundStyle(secondaryText)
-                            .frame(maxWidth: .infinity)
-                            .padding(.top, 18)
-                        }
-
-                        Spacer(minLength: 38)
-
-                        VStack(spacing: 5) {
-                            Text("By continuing, you agree to our")
-                                .foregroundStyle(secondaryText)
-                            HStack(spacing: 6) {
-                                Button("Terms") { activeLegalDocument = .terms }
-                                    .underline()
-                                Text("and").foregroundStyle(secondaryText)
-                                Button("Privacy Policy") { activeLegalDocument = .privacy }
-                                    .underline()
-                            }
-                            .foregroundStyle(primaryText)
-                            .buttonStyle(.plain)
-                        }
-                        .font(.caption2)
-                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 12)
+                    } else {
+                        authForm(availableHeight: contentGeometry.size.height, isSplit: false)
                     }
-                    .frame(maxWidth: 440)
-                    .frame(minHeight: max(0, geometry.size.height - 32), alignment: .top)
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 16)
-                    .frame(maxWidth: .infinity)
                 }
-                .scrollDismissesKeyboard(.interactively)
                 .balancedDuoContent()
             }
         }
@@ -557,9 +188,417 @@ struct AuthView: View {
             SFSafariViewWrapper(url: document.url, entersReaderIfAvailable: false)
                 .ignoresSafeArea()
         }
-        // Follow the system color scheme. Do not override UIWindow appearance
-        // from colorScheme callbacks: it causes a light/dark feedback loop
-        // during navigation and can freeze the UI.
+    }
+
+    private var authImagePanel: some View {
+        GeometryReader { geometry in
+            Image("WelcomeBackground")
+                .resizable()
+                .scaledToFill()
+                .frame(width: geometry.size.width, height: geometry.size.height)
+                .clipped()
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .accessibilityHidden(true)
+    }
+
+    private func authForm(availableHeight: CGFloat, isSplit: Bool) -> some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 10) {
+                    LaterBoxVectorMark(size: 42, appearance: .automatic, animates: false)
+                        .frame(width: 42, height: 42)
+                        .accessibilityHidden(true)
+                    Text("laterbox")
+                        .font(.system(size: 22, weight: .bold))
+                        .tracking(-0.8)
+                        .foregroundStyle(primaryText)
+                        .accessibilityLabel("LaterBox")
+                    Spacer()
+                    Button {
+                        LBHaptic.light()
+                        handleNavigationBack()
+                    } label: {
+                        Image(systemName: step == .enterEmail ? "xmark" : "chevron.left")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(primaryText)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Circle())
+                            .background {
+                                if #available(iOS 26.0, *) {
+                                    Circle()
+                                        .fill(.clear)
+                                        .glassEffect(.regular.interactive(), in: .circle)
+                                } else {
+                                    Circle()
+                                        .fill(.ultraThinMaterial)
+                                        .overlay {
+                                            Circle().strokeBorder(subtleBorder, lineWidth: 1)
+                                        }
+                                }
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(step == .enterEmail ? "Close sign in" : "Back")
+                }
+
+                Spacer(minLength: isSplit ? 20 : 58)
+
+                VStack(alignment: .leading, spacing: 7) {
+                    Text(headerTitle)
+                        // Match the Welcome screen's San Francisco heading.
+                        .font(.system(size: isSplit ? 30 : 38, weight: .bold))
+                        .lineSpacing(-3)
+                        .foregroundStyle(primaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(headerSubtitle)
+                        .font(.system(size: 17, weight: .regular))
+                        .foregroundStyle(secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .lineSpacing(3)
+                }
+                .padding(.bottom, isSplit ? 20 : 28)
+
+                #if DEBUG
+                if isPreviewSimulatorEnabled {
+                    Menu {
+                        Button("Email") { step = .enterEmail }
+                        Button("Create password") {
+                            if email.isEmpty { email = "alex@example.com" }
+                            step = .enterPassword(isSignUp: true)
+                        }
+                        Button("Sign in with password") {
+                            if email.isEmpty { email = "alex@example.com" }
+                            step = .enterPassword(isSignUp: false)
+                        }
+                        Button("Verify email code") {
+                            if email.isEmpty { email = "alex@example.com" }
+                            step = .verifyOTP(type: "signup")
+                        }
+                        Button("Sync local data") {
+                            step = .resolveLocalData(
+                                unassignedCount: 4,
+                                token: "mock", refreshToken: "mock", userId: "mock"
+                            )
+                        }
+                    } label: {
+                        Label("Preview authentication step", systemImage: "slider.horizontal.3")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(secondaryText)
+                    }
+                    .padding(.bottom, 18)
+                }
+                #endif
+
+                switch step {
+                case .enterEmail:
+                    fieldLabel("Email address")
+                    inputSurface {
+                        Image(systemName: "envelope")
+                            .foregroundStyle(secondaryText)
+                        TextField("", text: $email, prompt: Text("you@example.com").foregroundColor(secondaryText))
+                            .font(.system(size: 16))
+                            .foregroundStyle(primaryText)
+                            .tint(primaryText)
+                            .textContentType(.emailAddress)
+                            .keyboardType(.emailAddress)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .submitLabel(.continue)
+                            .onSubmit(submitEmail)
+                            .accessibilityIdentifier("auth.emailField")
+                        if !email.isEmpty {
+                            Button { email = "" } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundStyle(secondaryText)
+                            }
+                            .accessibilityLabel("Clear email")
+                        }
+                    }
+
+                case .enterPassword(let isSignUp):
+                    fieldLabel("Password")
+                    inputSurface {
+                        Image(systemName: "lock")
+                            .foregroundStyle(secondaryText)
+                        Group {
+                            if showPassword {
+                                TextField("", text: $password, prompt: Text("At least 6 characters").foregroundColor(secondaryText))
+                            } else {
+                                SecureField("", text: $password, prompt: Text("At least 6 characters").foregroundColor(secondaryText))
+                            }
+                        }
+                        .font(.system(size: 16))
+                        .foregroundStyle(primaryText)
+                        .tint(primaryText)
+                        .textContentType(isSignUp ? .newPassword : .password)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .submitLabel(.go)
+                        .onSubmit { submitPassword(isSignUp: isSignUp) }
+                        Button { showPassword.toggle() } label: {
+                            Image(systemName: showPassword ? "eye.slash" : "eye")
+                                .foregroundStyle(secondaryText)
+                        }
+                        .accessibilityLabel(showPassword ? "Hide password" : "Show password")
+                    }
+
+                case .verifyOTP:
+                    fieldLabel("Verification code")
+                    inputSurface {
+                        Image(systemName: "number")
+                            .foregroundStyle(secondaryText)
+                        TextField("", text: $otpCode, prompt: Text("8-digit code").foregroundColor(secondaryText))
+                            .font(.system(size: 21, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(primaryText)
+                            .tint(primaryText)
+                            .keyboardType(.numberPad)
+                            .textContentType(.oneTimeCode)
+                            .onChange(of: otpCode) { _, next in
+                                otpCode = String(next.filter { $0.isNumber }.prefix(8))
+                                if otpCode.count == 8, case .verifyOTP(let type) = step {
+                                    verifyCode(type: type)
+                                }
+                            }
+                        if !otpCode.isEmpty {
+                            Button { otpCode = "" } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundStyle(secondaryText)
+                            }
+                            .accessibilityLabel("Clear code")
+                        }
+                    }
+
+                    #if DEBUG
+                    if isPreviewSimulatorEnabled && !LaterBoxAPIService.shared.mailpitUrl.isEmpty {
+                        Button("Fetch test code from Mailpit") { fetchMailpitCode() }
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(secondaryText)
+                            .disabled(isFetchingMailpit)
+                            .padding(.top, 10)
+                    }
+                    #endif
+
+                case .resolveLocalData(let count, let token, let refreshToken, let userId):
+                    HStack(spacing: 14) {
+                        Image(systemName: "arrow.triangle.2.circlepath.icloud")
+                            .font(.system(size: 23))
+                            .foregroundStyle(Color(hex: "171711"))
+                            .frame(width: 52, height: 52)
+                            .background(AppTheme.accent, in: RoundedRectangle(cornerRadius: 15))
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("\(count) local item\(count == 1 ? "" : "s")")
+                                .font(.headline)
+                                .foregroundStyle(primaryText)
+                            Text("Merge them with your cloud account, or remove the local copies.")
+                                .font(.subheadline)
+                                .foregroundStyle(secondaryText)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(fieldSurface, in: RoundedRectangle(cornerRadius: 17))
+                    .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(subtleBorder, lineWidth: 1))
+
+                    Button {
+                        resolveData(merge: true, token: token, refreshToken: refreshToken, userId: userId)
+                    } label: {
+                        HStack(spacing: 9) {
+                            if isLoading {
+                                ProgressView().tint(Color(hex: "171711"))
+                            } else {
+                                Image(systemName: "arrow.triangle.merge")
+                                Text("Merge with account")
+                            }
+                        }
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(Color(hex: "171711"))
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 54)
+                        .background(AppTheme.accent, in: RoundedRectangle(cornerRadius: 15))
+                    }
+                    .disabled(isLoading)
+                    .padding(.top, 18)
+
+                    Button {
+                        resolveData(merge: false, token: token, refreshToken: refreshToken, userId: userId)
+                    } label: {
+                        Label("Remove local data", systemImage: "trash")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(Color.red)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 50)
+                            .background(Color.red.opacity(0.09), in: RoundedRectangle(cornerRadius: 15))
+                    }
+                    .disabled(isLoading)
+                    .padding(.top, 10)
+                }
+
+                if let errorMessage {
+                    Label(errorMessage, systemImage: "exclamationmark.circle.fill")
+                        .font(.footnote)
+                        .foregroundStyle(Color.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, 12)
+                        .accessibilityAddTraits(.updatesFrequently)
+                } else if let infoMessage {
+                    Text(infoMessage)
+                        .font(.footnote)
+                        .foregroundStyle(secondaryText)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, 12)
+                }
+
+                if !isResolveStep {
+                    Button {
+                        switch step {
+                        case .enterEmail: submitEmail()
+                        case .enterPassword(let isSignUp): submitPassword(isSignUp: isSignUp)
+                        case .verifyOTP(let type): verifyCode(type: type)
+                        case .resolveLocalData: break
+                        }
+                    } label: {
+                        HStack(spacing: 10) {
+                            if isLoading {
+                                ProgressView().tint(Color(hex: "171711"))
+                            } else {
+                                Text(continueButtonTitle)
+                            }
+                        }
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(Color(hex: "171711"))
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 54)
+                        .background(AppTheme.accent, in: RoundedRectangle(cornerRadius: 15))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isButtonDisabled)
+                    .opacity(isButtonDisabled ? 0.52 : 1)
+                    .padding(.top, 17)
+                }
+
+                if step == .enterEmail {
+                    HStack(spacing: 14) {
+                        Rectangle().fill(subtleBorder).frame(height: 1)
+                        Text("or")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(secondaryText)
+                        Rectangle().fill(subtleBorder).frame(height: 1)
+                    }
+                    .padding(.vertical, isSplit ? 14 : 21)
+
+                    SignInWithAppleButton(.signIn, onRequest: { request in
+                        request.requestedScopes = [.fullName, .email]
+                    }, onCompletion: handleAppleResult)
+                    .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+                    // Apple's native control enforces a 375pt maximum width.
+                    // Expand the container, not the UIKit button, on wide phones/iPads.
+                    .frame(maxWidth: 375)
+                    .frame(height: 54)
+                    // The native Apple control has its own smaller corner radius.
+                    // Fill behind it with the same approved button color, then
+                    // clip the complete shape to match Continue (15 pt).
+                    .background(
+                        colorScheme == .dark ? Color.white : Color.black,
+                        in: RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                    .frame(maxWidth: .infinity)
+                    .disabled(isLoading)
+
+                    Button {
+                        Task { await signInWithPasskey() }
+                    } label: {
+                        Label("Sign in with passkey", systemImage: "person.badge.key.fill")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(SettingsAppearance.onAccent)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 54)
+                            .background(AppTheme.accent, in: RoundedRectangle(cornerRadius: 15))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isLoading)
+                    .accessibilityIdentifier("auth.passkeyButton")
+                    .padding(.top, isSplit ? 10 : 0)
+
+                    Button {
+                        LBHaptic.light()
+                        coordinator.continueAsGuest()
+                        dismiss()
+                    } label: {
+                        Text("Continue without account")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(secondaryText)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 22)
+                    }
+                    .buttonStyle(.plain)
+                } else if case .enterPassword = step {
+                    Button("Use a different email") {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            step = .enterEmail
+                            password = ""
+                            errorMessage = nil
+                            infoMessage = nil
+                        }
+                    }
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(secondaryText)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 18)
+                } else if case .verifyOTP(let type) = step {
+                    HStack(spacing: 16) {
+                        Button("Resend code") {
+                            if type == "signup" && !password.isEmpty {
+                                submitPassword(isSignUp: true)
+                            } else {
+                                submitEmail()
+                            }
+                        }
+                        Text("·").foregroundStyle(secondaryText)
+                        Button("Use a different email") {
+                            withAnimation(.easeInOut(duration: 0.2)) {
+                                step = .enterEmail
+                                otpCode = ""
+                                password = ""
+                                errorMessage = nil
+                                infoMessage = nil
+                            }
+                        }
+                    }
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(secondaryText)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 18)
+                }
+
+                Spacer(minLength: isSplit ? 20 : 38)
+
+                VStack(spacing: 5) {
+                    Text("By continuing, you agree to our")
+                        .foregroundStyle(secondaryText)
+                    HStack(spacing: 6) {
+                        Button("Terms") { activeLegalDocument = .terms }
+                            .underline()
+                        Text("and").foregroundStyle(secondaryText)
+                        Button("Privacy Policy") { activeLegalDocument = .privacy }
+                            .underline()
+                    }
+                    .foregroundStyle(primaryText)
+                    .buttonStyle(.plain)
+                }
+                .font(.caption2)
+                .frame(maxWidth: .infinity)
+            }
+            .frame(maxWidth: isSplit ? 375 : 440)
+            .frame(minHeight: max(0, availableHeight - (isSplit ? 48 : 32)), alignment: .top)
+            .padding(.horizontal, isSplit ? 12 : 24)
+            .padding(.vertical, isSplit ? 12 : 16)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollDismissesKeyboard(.interactively)
     }
 
     private func fieldLabel(_ title: String) -> some View {
