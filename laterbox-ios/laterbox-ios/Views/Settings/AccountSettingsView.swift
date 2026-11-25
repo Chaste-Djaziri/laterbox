@@ -90,7 +90,7 @@ public struct AccountSettingsView: View {
             await refreshIdentities()
             await refreshPasskeys()
         }
-        .sheet(isPresented: $showingAuthSheet) {
+        .fullScreenCover(isPresented: $showingAuthSheet) {
             NavigationStack { AuthView() }
         }
         .alert("Sign Out", isPresented: $showingSignOutAlert) {

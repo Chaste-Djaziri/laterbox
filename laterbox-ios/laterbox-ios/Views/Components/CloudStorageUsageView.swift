@@ -146,6 +146,7 @@ struct CloudStorageUsageRing: View {
 }
 
 struct CloudStorageUsageDetails: View {
+    @State private var showingFullScreenAuth = false
     @Environment(\.colorScheme) private var colorScheme
     @ObservedObject var coordinator = SyncCoordinator.shared
 
@@ -258,8 +259,8 @@ struct CloudStorageUsageDetails: View {
                 } else {
                     Text("Sign in to sync your library and see your cloud storage quota. On-device storage is separate.")
                         .foregroundStyle(.secondary)
-                    NavigationLink {
-                        AuthView()
+                    Button {
+                        showingFullScreenAuth = true
                     } label: {
                         Text("Sign in")
                             .font(.subheadline.weight(.semibold))
@@ -280,6 +281,9 @@ struct CloudStorageUsageDetails: View {
         // flat black scroll background on top of it.
         .background(Color.clear)
         .toolbarBackground(.hidden, for: .navigationBar)
+        .fullScreenCover(isPresented: $showingFullScreenAuth) {
+            NavigationStack { AuthView() }
+        }
         .navigationTitle("Cloud storage")
         .navigationBarTitleDisplayMode(.inline)
         .task {

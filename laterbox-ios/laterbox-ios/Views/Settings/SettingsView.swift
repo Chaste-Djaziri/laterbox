@@ -413,7 +413,7 @@ public struct SettingsView: View {
             iconManager.refreshCurrentIcon()
             storageManager.refreshBreakdown()
         }
-        .sheet(isPresented: $showingAuthSheet) {
+        .fullScreenCover(isPresented: $showingAuthSheet) {
             NavigationStack {
                 AuthView()
             }

@@ -33,7 +33,7 @@ struct ContentView: View {
                 WelcomeView()
             } else {
                 MainTabView()
-                    .sheet(isPresented: $coordinator.showingAuthSheet) {
+                    .fullScreenCover(isPresented: $coordinator.showingAuthSheet) {
                         NavigationStack {
                             AuthView()
                         }
