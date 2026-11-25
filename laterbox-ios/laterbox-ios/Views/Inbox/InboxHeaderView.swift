@@ -10,34 +10,11 @@ struct InboxHeaderView: View {
     @Binding var refreshPull: CGFloat
     @Binding var refreshIsRunning: Bool
 
-    @State private var showingCloudUsage = false
+    @Binding var showingCloudUsage: Bool
     @Binding var showingCapture: Bool
-    @State private var logoReplayToken = 0
+    @Binding var logoReplayToken: Int
 
-    var body: some View {
-        appHeader
-            .sheet(isPresented: $showingCloudUsage) {
-                NavigationStack {
-                    CloudStorageUsageDetails()
-                        .toolbar {
-                            ToolbarItem(placement: .topBarLeading) {
-                                Button("Done") { showingCloudUsage = false }
-                            }
-                        }
-                }
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
-                // One shared page-style background across the sheet and its safe areas.
-                .presentationBackground {
-                    InboxGrainBackground()
-                }
-            }
-            .onChange(of: refreshIsRunning) { _, isRefreshing in
-                if !isRefreshing && coordinator.isAuthenticated && !coordinator.isGuestMode {
-                    Task { await coordinator.refreshEntitlement() }
-                }
-            }
-    }
+    var body: some View { appHeader }
 
     @ViewBuilder
     private var captureButton: some View {
@@ -62,7 +39,7 @@ struct InboxHeaderView: View {
         }
     }
 
-    private var captureButtonContent: some View {
+    var captureButtonContent: some View {
         Button {
             LBHaptic.medium()
             showingCapture = true
@@ -78,52 +55,56 @@ struct InboxHeaderView: View {
         .accessibilityIdentifier("Capture Item")
     }
 
+    var logoButton: some View {
+        Button {
+            LBHaptic.light()
+            logoReplayToken += 1
+        } label: {
+            LaterBoxPullRefreshLogo(
+                distance: refreshPull,
+                refreshing: refreshIsRunning,
+                replayToken: logoReplayToken
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("LaterBox home")
+        .accessibilityValue(
+            refreshIsRunning ? "Refreshing" :
+                refreshPull > 2 ? "Pulling to refresh" : "Ready"
+        )
+    }
+
+    var storageButton: some View {
+        Button {
+            LBHaptic.light()
+            showingCloudUsage = true
+        } label: {
+            CloudStorageUsageRing(
+                quota: CloudStorageQuota.from(
+                    coordinator.isAuthenticated && !coordinator.isGuestMode
+                        ? coordinator.billingEntitlement : nil
+                ),
+                isSignedIn: coordinator.isAuthenticated && !coordinator.isGuestMode
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(
+            coordinator.isAuthenticated && !coordinator.isGuestMode
+                ? (CloudStorageQuota.from(coordinator.billingEntitlement).percent.map {
+                    "Cloud storage: \(Int($0.rounded())) percent of plan used. View cloud storage."
+                } ?? "Cloud storage usage unavailable. View cloud storage.")
+                : "Sign in to view cloud storage usage"
+        )
+        .accessibilityIdentifier("Inbox Storage Usage")
+    }
+
     private var appHeader: some View {
         ZStack {
-            Button {
-                LBHaptic.light()
-                logoReplayToken += 1
-            } label: {
-                LaterBoxPullRefreshLogo(
-                    distance: refreshPull,
-                    refreshing: refreshIsRunning,
-                    replayToken: logoReplayToken
-                )
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("LaterBox home")
-            .accessibilityValue(
-                refreshIsRunning ? "Refreshing" :
-                    refreshPull > 2 ? "Pulling to refresh" : "Ready"
-            )
-
+            logoButton
             HStack {
                 captureButton
-
                 Spacer()
-
-                Button {
-                    LBHaptic.light()
-                    showingCloudUsage = true
-                } label: {
-                    CloudStorageUsageRing(
-                        quota: CloudStorageQuota.from(
-                            coordinator.isAuthenticated && !coordinator.isGuestMode
-                                ? coordinator.billingEntitlement
-                                : nil
-                        ),
-                        isSignedIn: coordinator.isAuthenticated && !coordinator.isGuestMode
-                    )
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(
-                    coordinator.isAuthenticated && !coordinator.isGuestMode
-                        ? (CloudStorageQuota.from(coordinator.billingEntitlement).percent.map {
-                            "Cloud storage: \(Int($0.rounded())) percent of plan used. View cloud storage."
-                        } ?? "Cloud storage usage unavailable. View cloud storage.")
-                        : "Sign in to view cloud storage usage"
-                )
-                .accessibilityIdentifier("Inbox Storage Usage")
+                storageButton
             }
         }
         .frame(height: 58)

@@ -7,6 +7,7 @@
 
 import SwiftUI
 import SwiftData
+import UIKit
 
 public struct InboxView: View {
     @Environment(\.modelContext) private var modelContext
@@ -34,6 +35,8 @@ public struct InboxView: View {
     // Refresh feedback is local to the Inbox root. It no longer changes the tab shell's height.
     @State private var refreshPull: CGFloat = 0
     @State private var refreshIsRunning = false
+    @State private var showingCloudUsage = false
+    @State private var logoReplayToken = 0
     @State private var itemPath: [String] = []
     @State private var selectedCollection: String? = nil
     @State private var showingPlans: Bool = false
@@ -436,7 +439,43 @@ public struct InboxView: View {
         }
     }
 
+    private var inboxHeader: InboxHeaderView {
+        InboxHeaderView(
+            refreshPull: $refreshPull,
+            refreshIsRunning: $refreshIsRunning,
+            showingCloudUsage: $showingCloudUsage,
+            showingCapture: $navigateToCapture,
+            logoReplayToken: $logoReplayToken
+        )
+    }
+
     public var body: some View {
+        GeometryReader { geometry in
+            let window = UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .flatMap(\.windows)
+                .first(where: \.isKeyWindow)
+            let windowSize = window?.bounds.size ?? CGSize(
+                width: geometry.size.width + geometry.safeAreaInsets.leading + geometry.safeAreaInsets.trailing,
+                height: geometry.size.height + geometry.safeAreaInsets.top + geometry.safeAreaInsets.bottom
+            )
+            let isPhone = UIDevice.current.userInterfaceIdiom == .phone
+            let expanded = DuoContentLayout.isExpandedPhone(windowSize: windowSize, isPhone: isPhone)
+            let folded = DuoContentLayout.foldedAuthInsets(
+                windowSize: windowSize,
+                contentFrame: geometry.frame(in: .global),
+                isPhone: isPhone
+            ) != nil
+            let hasSideRail = expanded || folded
+            if #available(iOS 27.1, *) {
+                inboxNavigation(usesSideToolbar: usesHeaderRefreshLogo && hasSideRail)
+            } else {
+                inboxNavigation(usesSideToolbar: false)
+            }
+        }
+    }
+
+    private func inboxNavigation(usesSideToolbar: Bool) -> some View {
         NavigationStack(path: $itemPath) {
             ZStack {
                 InboxGrainBackground().ignoresSafeArea()
@@ -444,12 +483,8 @@ public struct InboxView: View {
                 VStack(spacing: 0) {
                     // The header is part of this navigation root, not the outer
                     // TabView. A push removes it without resizing the Inbox shell.
-                    if usesHeaderRefreshLogo && !isSearchActive {
-                        InboxHeaderView(
-                            refreshPull: $refreshPull,
-                            refreshIsRunning: $refreshIsRunning,
-                            showingCapture: $navigateToCapture
-                        )
+                    if usesHeaderRefreshLogo && !isSearchActive && !usesSideToolbar {
+                        inboxHeader
                     }
 
                     if isSearchActive {
@@ -999,7 +1034,53 @@ public struct InboxView: View {
                     await coordinator.recoverMissingPreviewImages(items: allItems, context: modelContext)
                 }
             }
-            .toolbar(.hidden, for: .navigationBar)
+            .toolbar(usesSideToolbar && !isSearchActive ? .visible : .hidden, for: .navigationBar)
+            .toolbarBackground(.hidden, for: .navigationBar)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if #available(iOS 27.1, *), usesSideToolbar && !isSearchActive {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        inboxHeader.logoButton
+                            .scaleEffect(0.68)
+                            .frame(width: 34, height: 34)
+                    }
+                    .axisBehavior(.verticalPreferred)
+                    .visibilityPriority(.high)
+
+                    ToolbarItem(placement: .topBarTrailing) {
+                        inboxHeader.captureButtonContent
+                            .frame(width: 34, height: 34)
+                    }
+                    .axisBehavior(.verticalPreferred)
+                    .visibilityPriority(.high)
+
+                    ToolbarItem(placement: .topBarTrailing) {
+                        inboxHeader.storageButton
+                            .scaleEffect(0.7)
+                            .frame(width: 34, height: 34)
+                    }
+                    .axisBehavior(.verticalPreferred)
+                    .visibilityPriority(.high)
+                }
+            }
+            .sheet(isPresented: $showingCloudUsage) {
+                NavigationStack {
+                    CloudStorageUsageDetails()
+                        .toolbar {
+                            ToolbarItem(placement: .topBarLeading) {
+                                Button("Done") { showingCloudUsage = false }
+                            }
+                        }
+                }
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+                .presentationBackground { InboxGrainBackground() }
+            }
+            .onChange(of: refreshIsRunning) { _, isRefreshing in
+                if usesHeaderRefreshLogo && !isRefreshing && coordinator.isAuthenticated && !coordinator.isGuestMode {
+                    Task { await coordinator.refreshEntitlement() }
+                }
+            }
             .navigationDestination(for: String.self) { id in
                 if let item = allItems.first(where: { $0.id == id }) {
                     ItemDetailView(item: item, usesNativeNavigation: true)
