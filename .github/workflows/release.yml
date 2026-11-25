@@ -1,6 +1,9 @@
 name: Web Build & Deploy
 on:
   workflow_call:
+  push:
+    branches: [main]
+    paths: ['laterbox-web/**', 'supabase/**', 'version.json', '.github/workflows/release.yml']
   pull_request:
     branches: [main]
     paths: ['laterbox-web/**', 'supabase/**', 'version.json', '.github/workflows/release.yml']

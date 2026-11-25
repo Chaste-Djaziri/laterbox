@@ -12,6 +12,26 @@ class PlatformChangeTests(unittest.TestCase):
     def setUp(self):
         self.assets = set(name for names in REQUIRED_ASSETS.values() for name in names)
 
+    def test_automatic_workflows_are_independent(self):
+        workflows = Path(__file__).resolve().parents[2] / ".github" / "workflows"
+        for filename in ("ios.yml", "release.yml", "macos.yml", "extensions.yml"):
+            with self.subTest(workflow=filename):
+                source = (workflows / filename).read_text()
+                push = source.split("\n  push:\n", 1)[1].split("\n  pull_request:\n", 1)[0]
+                self.assertIn("paths:", push)
+                self.assertIn("branches: [main]", push)
+                forbidden = {
+                    "ios.yml": ("laterbox-web/**", "laterbox-ios/LaterBoxMac/**", "laterbox-extension/**", "supabase/**"),
+                    "release.yml": ("laterbox-ios/**", "laterbox-extension/**"),
+                    "macos.yml": ("laterbox-web/**", "laterbox-ios/laterbox-ios/**", "laterbox-ios/ci/**", "supabase/**"),
+                    "extensions.yml": ("laterbox-web/**", "laterbox-ios/**", "supabase/**"),
+                }[filename]
+                for pattern in forbidden:
+                    self.assertNotIn(pattern, push)
+        complete = (workflows / "complete-release.yml").read_text()
+        self.assertNotIn("\n  push:\n", complete)
+        self.assertIn("\n  workflow_dispatch:", complete)
+
     def test_ios_only(self):
         self.assertEqual(affected_platforms(["laterbox-ios/ci/signing.py"]), {"ios"})
         self.assertEqual(affected_platforms(["laterbox-ios/laterbox-ios/ContentView.swift"]), {"ios"})

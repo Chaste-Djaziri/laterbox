@@ -1,6 +1,12 @@
 name: Web Extensions Build & Package
 on:
   workflow_call:
+  push:
+    branches: [main]
+    paths:
+      - 'laterbox-extension/**'
+      - 'safari_app/**'
+      - '.github/workflows/extensions.yml'
   pull_request:
     branches: [main]
     paths:

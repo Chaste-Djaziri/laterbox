@@ -1,34 +1,8 @@
 name: Complete GitHub Release
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'laterbox-ios/laterbox-ios/**'
-      - 'laterbox-ios/laterbox-iosTests/**'
-      - 'laterbox-ios/laterbox-iosUITests/**'
-      - 'laterbox-ios/LaterBoxShare/**'
-      - 'laterbox-ios/LaterBoxWidgets/**'
-      - 'laterbox-ios/Shared/**'
-      - 'laterbox-ios/laterbox-ios.xcodeproj/**'
-      - 'laterbox-ios/laterbox-ios.entitlements'
-      - 'laterbox-ios/LaterBoxShare.entitlements'
-      - 'laterbox-ios/LaterBoxWidgets.entitlements'
-      - 'laterbox-ios/ci/**'
-      - 'laterbox-ios/version.json'
-      - 'ci_scripts/**'
-      - 'scripts/apple-review-metadata.py'
-      - 'laterbox-web/**'
-      - 'supabase/**'
-      - 'version.json'
-      - 'laterbox-extension/**'
-      - 'safari_app/**'
-      - '.github/workflows/ios.yml'
-      - '.github/workflows/release.yml'
-      - '.github/workflows/extensions.yml'
-      - '.github/workflows/complete-release.yml'
-      - 'scripts/platform_changes.py'
-      - 'scripts/assemble_release.py'
+  # Independent platform workflows handle automatic pushes. Run this
+  # explicitly when a complete, checksum-verified GitHub Release is needed.
   workflow_dispatch:
 
 permissions:
@@ -55,6 +29,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install release test dependencies
+        run: python -m pip install -r laterbox-ios/ci/requirements.txt
       - name: Validate platform routing and release packaging
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
       - name: Select managed baseline and changed platforms
