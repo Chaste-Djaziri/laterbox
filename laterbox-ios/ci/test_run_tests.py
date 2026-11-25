@@ -63,6 +63,14 @@ class SimulatorValidationTests(unittest.TestCase):
         self.assertTrue(any("testGuestSubscriptionReviewWalkthrough()" in line for line in failures))
         self.assertGreater(len(log), 16000)
 
+    def test_swift_testing_assertions_are_reported(self):
+        output = (
+            "✘ Test checkRemoteChangesComputesPendingPullCount() recorded an issue at "
+            "laterbox_iosTests.swift:1465:9: Expectation failed: available == 2\n"
+            "✘ Test checkRemoteChangesComputesPendingPullCount() failed after 0.1 seconds\n"
+        )
+        self.assertEqual(len(run_tests.extract_xcode_test_failures(output)), 2)
+
     def test_build_timeout_has_room_for_slow_xcode_runners(self):
         self.assertGreaterEqual(run_tests.BUILD_TIMEOUT, 1200)
 

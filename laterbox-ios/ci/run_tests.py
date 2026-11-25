@@ -26,6 +26,8 @@ def extract_xcode_test_failures(output):
             in_failure_list = False
         if (': error: -[' in line
                 or (line.startswith("Test Case ") and "' failed" in line)
+                or ('recorded an issue at' in line and 'Expectation failed' in line)
+                or (line.startswith('✘ Test ') and 'failed' in line)
                 or (in_failure_list and '.' in line and not line.startswith('**'))):
             if line not in failures:
                 failures.append(line)

@@ -1430,18 +1430,19 @@ extension LaterAITests {
     }
 
     @Test func checkRemoteChangesComputesPendingPullCount() async throws {
-        try await Task.sleep(for: .milliseconds(50))
-        let coordinator = SyncCoordinator.shared
-        let prev = (coordinator.currentUserId, coordinator.currentUserEmail, coordinator.authToken, coordinator.isProUser, coordinator.isGuestMode)
+        // The app-host singleton can run foreground sync while the test is
+        // suspended. Use a private coordinator and preference domain so its
+        // in-flight flag and deletion queue cannot affect this fixture.
+        let suite = "test_remote_count_\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let coordinator = SyncCoordinator(defaults: defaults, api: LaterBoxAPIService(testSession: makeNativeTestURLSession()))
         let uid = "00000000-0000-4000-8000-000000000088"
-        coordinator.currentUserId = uid; coordinator.currentUserEmail = "user88@test.com"; coordinator.authToken = "tok88"
+        coordinator.currentUserId = uid
+        coordinator.currentUserEmail = "user88@test.com"
+        coordinator.authToken = "tok88"
         coordinator.isGuestMode = false
         coordinator.setProForTesting(true)
-        defer {
-            coordinator.currentUserId = prev.0; coordinator.currentUserEmail = prev.1; coordinator.authToken = prev.2
-            coordinator.setProForTesting(prev.3)
-            coordinator.isGuestMode = prev.4
-        }
 
         let container = try ModelContainer(for: LBItem.self, LBCollection.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let context = container.mainContext
@@ -1468,21 +1469,16 @@ extension LaterAITests {
 
     @Test
     func checkRemoteChangesIgnoresAlreadySyncedAndDuplicateRemoteRows() async throws {
-        let coordinator = SyncCoordinator.shared
-        let previous = (coordinator.currentUserId, coordinator.currentUserEmail, coordinator.authToken, coordinator.isProUser, coordinator.isGuestMode)
+        let suite = "test_remote_duplicate_\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let coordinator = SyncCoordinator(defaults: defaults, api: LaterBoxAPIService(testSession: makeNativeTestURLSession()))
         let uid = "00000000-0000-4000-8000-000000000089"
         coordinator.currentUserId = uid
         coordinator.currentUserEmail = "user89@test.com"
         coordinator.authToken = "tok89"
         coordinator.isGuestMode = false
         coordinator.setProForTesting(true)
-        defer {
-            coordinator.currentUserId = previous.0
-            coordinator.currentUserEmail = previous.1
-            coordinator.authToken = previous.2
-            coordinator.setProForTesting(previous.3)
-            coordinator.isGuestMode = previous.4
-        }
 
         let timestamp = Date(timeIntervalSince1970: 2000)
         let container = try ModelContainer(for: LBItem.self, LBCollection.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
