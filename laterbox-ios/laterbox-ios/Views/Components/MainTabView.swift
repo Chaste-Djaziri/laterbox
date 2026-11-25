@@ -5,10 +5,14 @@ import UIKit
 /// Center expanded phone content in the physical window, accounting for the
 /// space already reserved by the native side controls.
 enum DuoContentLayout {
+    static func isExpandedPhone(windowSize: CGSize, isPhone: Bool) -> Bool {
+        isPhone && windowSize.height > 0 &&
+        windowSize.width >= 700 && windowSize.width > windowSize.height &&
+        windowSize.width / windowSize.height < 1.8
+    }
+
     static func padding(windowSize: CGSize, contentFrame: CGRect, isPhone: Bool) -> (left: CGFloat, right: CGFloat) {
-        guard isPhone, windowSize.height > 0,
-              windowSize.width >= 700, windowSize.width > windowSize.height,
-              windowSize.width / windowSize.height < 1.8,
+        guard isExpandedPhone(windowSize: windowSize, isPhone: isPhone),
               contentFrame.width >= windowSize.width * 0.65 else { return (0, 0) }
 
         let left = max(0, contentFrame.minX)

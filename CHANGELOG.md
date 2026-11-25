@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Phone Duo]** Move welcome Sign In into the native vertical toolbar on expanded phones, retaining the inline button on other layouts.
+
 - **[iOS / Phone Duo]** Move Star and Keep (or Archive / Inbox) into the native vertical item-detail toolbar, using compact accessible actions alongside Back and More.
 
 - **[iOS / Phone Duo]** Balance expanded phone content against the native side rail across tabs, pushed pages, welcome and sign-in, while preserving the full-bleed background and standard phone layouts.

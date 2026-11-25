@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 struct WelcomeView: View {
     @StateObject private var coordinator = SyncCoordinator.shared
@@ -14,6 +15,59 @@ struct WelcomeView: View {
     @State private var showingRestore = false
 
     var body: some View {
+        GeometryReader { geometry in
+            let windowSize = CGSize(
+                width: geometry.size.width + geometry.safeAreaInsets.leading + geometry.safeAreaInsets.trailing,
+                height: geometry.size.height + geometry.safeAreaInsets.top + geometry.safeAreaInsets.bottom
+            )
+            if #available(iOS 27.1, *),
+               DuoContentLayout.isExpandedPhone(windowSize: windowSize, isPhone: UIDevice.current.userInterfaceIdiom == .phone) {
+                NavigationStack {
+                    welcomeContent(showsInlineSignIn: false)
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbarBackground(.hidden, for: .navigationBar)
+                        .toolbarColorScheme(.dark, for: .navigationBar)
+                        .toolbar {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button(action: openSignIn) {
+                                    Image(systemName: "person.crop.circle")
+                                        .font(.system(size: 19, weight: .semibold))
+                                        .foregroundStyle(.white)
+                                        .frame(width: 34, height: 34)
+                                }
+                                .accessibilityLabel("Sign In")
+                                .accessibilityIdentifier("welcome.signIn")
+                            }
+                            .axisBehavior(.verticalPreferred)
+                            .visibilityPriority(.high)
+                        }
+                }
+            } else {
+                welcomeContent(showsInlineSignIn: true)
+            }
+        }
+        .sheet(isPresented: $showingPlans) {
+            PlansView(isLiquidGlass: true)
+                .presentationBackground(
+                    DeviceGlassSupport.isNativeLiquidGlassSupported
+                        ? AnyShapeStyle(.ultraThinMaterial)
+                        : AnyShapeStyle(Color.black.opacity(0.92))
+                )
+        }
+        .sheet(isPresented: $showingRestore) {
+            NavigationStack { BackupRestoreView(recoveryOnly: true) }
+        }
+        .fullScreenCover(isPresented: $showingAuthView) {
+            NavigationStack { AuthView() }
+        }
+    }
+
+    private func openSignIn() {
+        LBHaptic.light()
+        showingAuthView = true
+    }
+
+    private func welcomeContent(showsInlineSignIn: Bool) -> some View {
         ZStack {
                 // Full Page Background Image
                 GeometryReader { proxy in
@@ -49,24 +103,23 @@ struct WelcomeView: View {
 
                         Spacer()
 
-                        Button(action: {
-                            LBHaptic.light()
-                            showingAuthView = true
-                        }) {
-                            Text("Sign In")
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundColor(.white)
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 8)
-                                .background(Color.white.opacity(0.2))
-                                .clipShape(Capsule())
-                                .overlay(
-                                    Capsule()
-                                        .stroke(Color.white.opacity(0.4), lineWidth: 1)
-                                )
-                                .shadow(color: Color.black.opacity(0.3), radius: 6, x: 0, y: 2)
+                        if showsInlineSignIn {
+                            Button(action: openSignIn) {
+                                Text("Sign In")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundColor(.white)
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 8)
+                                    .background(Color.white.opacity(0.2))
+                                    .clipShape(Capsule())
+                                    .overlay(
+                                        Capsule()
+                                            .stroke(Color.white.opacity(0.4), lineWidth: 1)
+                                    )
+                                    .shadow(color: Color.black.opacity(0.3), radius: 6, x: 0, y: 2)
+                            }
+                            .accessibilityIdentifier("welcome.signIn")
                         }
-                        .accessibilityIdentifier("welcome.signIn")
                     }
                     .padding(.horizontal, 24)
                     .padding(.top, 12)
@@ -128,25 +181,6 @@ struct WelcomeView: View {
                 }
                 .balancedDuoContent()
             }
-            .sheet(isPresented: $showingPlans) {
-                PlansView(isLiquidGlass: true)
-                    .presentationBackground(
-                        DeviceGlassSupport.isNativeLiquidGlassSupported
-                            ? AnyShapeStyle(.ultraThinMaterial)
-                            : AnyShapeStyle(Color.black.opacity(0.92))
-                    )
-            }
-            .sheet(isPresented: $showingRestore) {
-                NavigationStack { BackupRestoreView(recoveryOnly: true) }
-            }
-            // Present authentication in its own full-screen coordinator instead
-            // of mutating a NavigationStack path while the app changes sessions.
-            .fullScreenCover(isPresented: $showingAuthView) {
-                NavigationStack {
-                    AuthView()
-                }
-            }
-        // The root ContentView controls appearance for the welcome screen.
     }
 }
 
