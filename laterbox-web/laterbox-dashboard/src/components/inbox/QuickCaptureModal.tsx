@@ -334,8 +334,8 @@ export function QuickCaptureModal({
     >
       {/* Signature One Shortcut Away Card Container */}
       <div
-        className={`relative w-full max-w-[560px] max-h-[calc(100dvh-2rem)] flex flex-col rounded-[28px] sm:rounded-[34px] bg-white border-2 border-[#171711] shadow-[0_24px_70px_rgba(0,0,0,0.22),0_8px_24px_rgba(230,237,176,0.35)] overflow-hidden transition-all duration-200 ${
-          isDragging ? 'ring-4 ring-[#171711]/20 bg-[#f7f5ee]' : 'bg-white'
+        className={`relative w-full max-w-[560px] max-h-[calc(100dvh-2rem)] flex flex-col rounded-[28px] sm:rounded-[34px] bg-[var(--card)] text-[var(--foreground)] border-2 border-[var(--border)] shadow-[0_24px_70px_rgba(0,0,0,0.24),0_8px_28px_color-mix(in_srgb,var(--accent)_35%,transparent)] overflow-hidden transition-all duration-200 ${
+          isDragging ? 'ring-4 ring-[var(--accent)]/40 bg-[var(--subtle)]' : ''
         }`}
         onClick={(e) => e.stopPropagation()}
       >
@@ -354,7 +354,7 @@ export function QuickCaptureModal({
         />
 
         {/* Top Header: Step Indicators & Close Button */}
-        <div className="flex items-center justify-between px-6 pt-5 pb-3 border-b border-[#f4f3ed]">
+        <div className="flex items-center justify-between px-6 pt-5 pb-3 border-b border-[var(--border)]">
           <div className="flex items-center gap-1.5 sm:gap-2">
             {steps.map((s) => {
               const isActive = step === s.id;
@@ -367,10 +367,10 @@ export function QuickCaptureModal({
                   disabled={saving || success}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer select-none ${
                     isActive
-                      ? 'bg-[#171711] text-white shadow-xs'
+                      ? 'bg-[var(--primary)] text-[var(--primary-foreground)] shadow-xs'
                       : isPast
-                      ? 'bg-[var(--accent)] text-[#171711] hover:bg-[#d8e09f]'
-                      : 'bg-[#f4f3ed] text-[#8c897f] hover:text-[#171711] hover:bg-[#e9e7df]'
+                      ? 'bg-[var(--accent)] text-[var(--accent-foreground)] hover:brightness-95'
+                      : 'bg-[var(--subtle)] text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[color-mix(in_srgb,var(--accent)_16%,var(--subtle))]'
                   }`}
                 >
                   <span className="opacity-70">{s.id}.</span>
@@ -384,7 +384,7 @@ export function QuickCaptureModal({
             type="button"
             onClick={onClose}
             disabled={saving || success}
-            className="p-1.5 text-[#8c897f] hover:text-[#171711] hover:bg-[#f4f3ed] rounded-full transition-colors cursor-pointer"
+            className="p-1.5 text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--subtle)] rounded-full transition-colors cursor-pointer"
             title="Close (Esc)"
           >
             <X className="w-5 h-5" />
@@ -411,7 +411,7 @@ export function QuickCaptureModal({
           {step === 1 && (
             <div className="space-y-5 animate-in fade-in duration-200">
               <div>
-                <p className="text-[11px] font-black uppercase tracking-[0.15em] text-[#8c897f]">
+                <p className="text-[11px] font-black uppercase tracking-[0.15em] text-[var(--muted)]">
                   What are you saving?
                 </p>
                 <div role="group" aria-label="Choose item type" className="mt-3 grid grid-cols-4 gap-2">
@@ -430,10 +430,10 @@ export function QuickCaptureModal({
                         aria-pressed={active}
                         disabled={saving || success}
                         onClick={() => selectKind(type.id)}
-                        className={`flex min-h-[74px] flex-col items-center justify-center gap-1.5 rounded-2xl border px-2 py-3 text-xs font-bold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7b8e4e] ${
+                        className={`flex min-h-[74px] flex-col items-center justify-center gap-1.5 rounded-2xl border px-2 py-3 text-xs font-bold transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
                           active
-                            ? 'border-[#cbd88c] bg-[var(--accent)] text-[#26311d] shadow-sm'
-                            : 'border-[#e8e7df] bg-[#faf9f5] text-[#777b70] hover:border-[#c8d0af] hover:bg-[#f2f5e9]'
+                            ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)] shadow-sm'
+                            : 'border-[var(--border)] bg-[var(--subtle)] text-[var(--muted)] hover:border-[var(--accent)] hover:bg-[color-mix(in_srgb,var(--accent)_14%,var(--subtle))] hover:text-[var(--foreground)]'
                         }`}
                       >
                         <Icon className="h-5 w-5" strokeWidth={active ? 2.3 : 1.9} aria-hidden="true" />
@@ -446,16 +446,20 @@ export function QuickCaptureModal({
 
               {(kind === 'task' || kind === 'note') && (
                 <div className={`flex items-start gap-3 rounded-2xl border p-4 ${
-                  kind === 'task' ? 'border-[#d7e29e] bg-[#f2f7df]' : 'border-[#e6e6df] bg-[#f7f7f2]'
+                  kind === 'task'
+                    ? 'border-[color-mix(in_srgb,var(--accent)_52%,transparent)] bg-[color-mix(in_srgb,var(--accent)_16%,var(--subtle))]'
+                    : 'border-[var(--border)] bg-[var(--subtle)]'
                 }`}>
                   <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                    kind === 'task' ? 'bg-[var(--accent)] text-[#35452d]' : 'bg-white text-[#586b4d]'
+                    kind === 'task'
+                      ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
+                      : 'bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)]'
                   }`}>
                     {kind === 'task' ? <CheckSquare className="h-5 w-5" aria-hidden="true" /> : <FileText className="h-5 w-5" aria-hidden="true" />}
                   </span>
                   <div>
-                    <h3 className="text-sm font-black text-[#26311d]">{kind === 'task' ? 'A task to complete' : 'A note to remember'}</h3>
-                    <p className="mt-1 text-xs leading-5 text-[#6c7466]">
+                    <h3 className="text-sm font-black text-[var(--foreground)]">{kind === 'task' ? 'A task to complete' : 'A note to remember'}</h3>
+                    <p className="mt-1 text-xs leading-5 text-[var(--muted)]">
                       {kind === 'task'
                         ? taskMode === 'checklist'
                           ? 'Give related tasks one home. Check them off individually, and the group finishes together.'
@@ -467,20 +471,20 @@ export function QuickCaptureModal({
               )}
 
               {kind === 'task' && (
-                <div className="grid grid-cols-2 gap-2 rounded-2xl border border-[#e0e4d4] bg-[#f6f7f0] p-1.5" role="group" aria-label="Task format">
+                <div className="grid grid-cols-2 gap-2 rounded-2xl border border-[var(--border)] bg-[var(--subtle)] p-1.5" role="group" aria-label="Task format">
                   <button type="button" aria-pressed={taskMode === 'single'}
                     disabled={saving || success}
                     onClick={() => { setTaskMode('single'); setError(null); }}
-                    className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs font-bold transition-colors ${
-                      taskMode === 'single' ? 'bg-white text-[#25321e] shadow-sm' : 'text-[#76806f] hover:bg-white/70'
+                    className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs font-bold transition-colors cursor-pointer ${
+                      taskMode === 'single' ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted)] hover:bg-[var(--card)]/70 hover:text-[var(--foreground)]'
                     }`}>
                     <CheckSquare className="h-4 w-4" aria-hidden="true" /> Single task
                   </button>
                   <button type="button" aria-pressed={taskMode === 'checklist'}
                     disabled={saving || success}
                     onClick={() => { setTaskMode('checklist'); setError(null); }}
-                    className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs font-bold transition-colors ${
-                      taskMode === 'checklist' ? 'bg-[var(--accent)] text-[#25321e] shadow-sm' : 'text-[#76806f] hover:bg-white/70'
+                    className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs font-bold transition-colors cursor-pointer ${
+                      taskMode === 'checklist' ? 'bg-[var(--accent)] text-[var(--accent-foreground)] shadow-sm' : 'text-[var(--muted)] hover:bg-[var(--card)]/70 hover:text-[var(--foreground)]'
                     }`}>
                     <ListTodo className="h-4 w-4" aria-hidden="true" /> Task checklist
                   </button>
@@ -489,9 +493,9 @@ export function QuickCaptureModal({
 
               {kind === 'task' && (
                 <label className="block space-y-2">
-                  <span className="flex items-center gap-2 text-xs font-bold text-[#2a3126]">
-                    <CheckSquare className="h-4 w-4 text-[#7c934d]" aria-hidden="true" />
-                    {taskMode === 'checklist' ? 'Group title' : 'Task name'} <span className="text-red-600">*</span>
+                  <span className="flex items-center gap-2 text-xs font-bold text-[var(--foreground)]">
+                    <CheckSquare className="h-4 w-4 text-[color-mix(in_srgb,var(--accent)_52%,var(--foreground)_48%)]" aria-hidden="true" />
+                    {taskMode === 'checklist' ? 'Group title' : 'Task name'} <span className="text-red-500">*</span>
                   </span>
                   <input
                     type="text"
@@ -501,26 +505,26 @@ export function QuickCaptureModal({
                     onChange={event => setTitleOverride(event.target.value)}
                     placeholder={taskMode === 'checklist' ? 'e.g. Launch my portfolio' : 'e.g. Finish the project presentation'}
                     disabled={saving || success}
-                    className="w-full rounded-2xl border border-[#d9e3c9] bg-white px-4 py-3.5 text-base font-bold text-[#171711] outline-none transition-colors placeholder:font-medium placeholder:text-[#a5ada0] focus:border-[#869d5b] focus:ring-2 focus:ring-[var(--accent)]"
+                    className="w-full rounded-2xl border border-[var(--border)] bg-[var(--field)] px-4 py-3.5 text-base font-bold text-[var(--foreground)] outline-none transition-colors placeholder:font-medium placeholder:text-[var(--muted)]/70 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/60"
                   />
                 </label>
               )}
 
               {kind === 'task' && taskMode === 'checklist' && (
-                <section aria-label="Tasks in this group" className="space-y-3 rounded-2xl border border-[#dce4ce] bg-[#fafbf6] p-4">
+                <section aria-label="Tasks in this group" className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--subtle)] p-4">
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <h3 className="text-xs font-black text-[#2b3724]">Checklist items</h3>
-                      <p className="mt-0.5 text-[11px] text-[#839078]">One named action per row · minimum 2</p>
+                      <h3 className="text-xs font-black text-[var(--foreground)]">Checklist items</h3>
+                      <p className="mt-0.5 text-[11px] text-[var(--muted)]">One named action per row · minimum 2</p>
                     </div>
-                    <span className="shrink-0 rounded-full bg-[var(--accent)] px-2.5 py-1 text-[11px] font-bold text-[#536644]">
+                    <span className="shrink-0 rounded-full bg-[var(--accent)] px-2.5 py-1 text-[11px] font-bold text-[var(--accent-foreground)]">
                       {taskEntries.length} tasks
                     </span>
                   </div>
                   <div className="space-y-2">
                     {taskEntries.map((entry, index) => (
-                      <div key={entry.id} className="flex items-center gap-2 rounded-xl border border-[#e6eade] bg-white px-2 py-1.5">
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#f0f4e7] text-[11px] font-black text-[#7f9370]">
+                      <div key={entry.id} className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--field)] px-2 py-1.5">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[color-mix(in_srgb,var(--accent)_28%,var(--subtle))] text-[11px] font-black text-[var(--foreground)]">
                           {index + 1}
                         </span>
                         <label className="min-w-0 flex-1">
@@ -542,7 +546,7 @@ export function QuickCaptureModal({
                                 }
                               }
                             }}
-                            className="w-full bg-transparent px-1 py-2 text-sm font-semibold text-[#273321] outline-none placeholder:font-normal placeholder:text-[#a5aca0]"
+                            className="w-full bg-transparent px-1 py-2 text-sm font-semibold text-[var(--foreground)] outline-none placeholder:font-normal placeholder:text-[var(--muted)]/70"
                           />
                         </label>
                         <button
@@ -551,7 +555,7 @@ export function QuickCaptureModal({
                           title="Remove task"
                           disabled={taskEntries.length <= 2 || saving || success}
                           onClick={() => setTaskEntries(previous => previous.filter(row => row.id !== entry.id))}
-                          className="rounded-lg p-2 text-[#9a9e93] transition-colors hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-25 focus-visible:outline-2 focus-visible:outline-[#81965c]"
+                          className="rounded-lg p-2 text-[var(--muted)] transition-colors hover:bg-rose-500/15 hover:text-rose-500 disabled:cursor-not-allowed disabled:opacity-25 focus-visible:outline-2 focus-visible:outline-[var(--accent)] cursor-pointer"
                         >
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
@@ -562,12 +566,12 @@ export function QuickCaptureModal({
                     type="button"
                     disabled={taskEntries.length >= MAX_TASK_CHECKLIST_ENTRIES || saving || success}
                     onClick={() => setTaskEntries(previous => [...previous, { id: crypto.randomUUID(), title: '', done: false }])}
-                    className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#cbd9ac] bg-[#edf4d8] px-4 text-xs font-black text-[#445c31] transition-colors hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-[#7d9454]"
+                    className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_24%,var(--card))] px-4 text-xs font-black text-[var(--foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-[var(--accent)] cursor-pointer"
                   >
                     <Plus className="h-4 w-4" aria-hidden="true" /> Add another task
                   </button>
                   {!preparedDraft && (
-                    <p className="text-[11px] font-medium text-[#8f7f57]">
+                    <p className="text-[11px] font-medium text-[var(--muted)]">
                       Give this group a title and fill in at least two tasks to continue.
                     </p>
                   )}
@@ -576,7 +580,7 @@ export function QuickCaptureModal({
 
               {kind === 'note' && (
                 <label className="block space-y-2">
-                  <span className="flex items-center gap-2 text-xs font-bold text-[#2a3126]">Note title <span className="font-normal text-[#92958c]">(optional)</span></span>
+                  <span className="flex items-center gap-2 text-xs font-bold text-[var(--foreground)]">Note title <span className="font-normal text-[var(--muted)]">(optional)</span></span>
                   <input
                     type="text"
                     maxLength={200}
@@ -584,19 +588,19 @@ export function QuickCaptureModal({
                     onChange={event => setTitleOverride(event.target.value)}
                     placeholder="Give your note a name"
                     disabled={saving || success}
-                    className="w-full rounded-2xl border border-[#e4e0d5] bg-white px-4 py-3 text-sm font-semibold text-[#171711] outline-none placeholder:font-medium placeholder:text-[#a5ada0] focus:border-[#869d5b] focus:ring-2 focus:ring-[var(--accent)]"
+                    className="w-full rounded-2xl border border-[var(--border)] bg-[var(--field)] px-4 py-3 text-sm font-semibold text-[var(--foreground)] outline-none placeholder:font-medium placeholder:text-[var(--muted)]/70 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/60"
                   />
                 </label>
               )}
 
               <label className="block space-y-2">
-                <span className="flex items-center justify-between text-xs font-bold text-[#2a3126]">
+                <span className="flex items-center justify-between text-xs font-bold text-[var(--foreground)]">
                   <span>
                     {kind === 'task' ? (taskMode === 'checklist' ? 'Group description' : 'Task details') : kind === 'note' ? 'Write your note' : kind === 'file' ? 'Add a description' : 'Link or URL'}
-                    {kind === 'task' || kind === 'file' ? <span className="ml-1 font-normal text-[#92958c]">(optional)</span> : null}
-                    {kind === 'note' ? <span className="ml-1 text-red-600">*</span> : null}
+                    {kind === 'task' || kind === 'file' ? <span className="ml-1 font-normal text-[var(--muted)]">(optional)</span> : null}
+                    {kind === 'note' ? <span className="ml-1 text-red-500">*</span> : null}
                   </span>
-                  {kind === 'note' && <span className="text-[10px] font-medium text-[#93988f]">Plain text</span>}
+                  {kind === 'note' && <span className="text-[10px] font-medium text-[var(--muted)]">Plain text</span>}
                 </span>
                 <textarea
                   ref={textareaRef}
@@ -612,14 +616,14 @@ export function QuickCaptureModal({
                       : kind === 'file'
                         ? 'Describe the files you are saving…'
                         : 'https://example.com/an-interesting-article'}
-                  className={`w-full resize-y rounded-2xl border border-[#e4e0d5] bg-[#fbfbf8] px-4 py-3.5 text-sm leading-6 text-[#171711] outline-none transition-colors placeholder:text-[#afb2a8] focus:border-[#91a768] focus:ring-2 focus:ring-[var(--accent)] ${
+                  className={`w-full resize-y rounded-2xl border border-[var(--border)] bg-[var(--field)] px-4 py-3.5 text-sm leading-6 text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted)]/70 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/60 ${
                     kind === 'note' ? 'min-h-[150px]' : 'min-h-[96px]'
                   }`}
                 />
               </label>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="max-w-[315px] text-[11px] leading-5 text-[#8b9086]">
+                <p className="max-w-[315px] text-[11px] leading-5 text-[var(--muted)]">
                   {kind === 'task' ? taskMode === 'checklist'
                     ? 'All tasks share this group’s reminder; each can be completed independently.'
                     : 'Tasks stay actionable until completed.'
@@ -631,7 +635,7 @@ export function QuickCaptureModal({
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={saving || success}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#e4e0d5] bg-white px-3 py-2 text-xs font-semibold text-[#30372a] transition-colors hover:bg-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7b8e4e]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-xs font-semibold text-[var(--foreground)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] cursor-pointer"
                 >
                   <Paperclip className="h-4 w-4" aria-hidden="true" />
                   {files.length > 0 ? `${files.length} attached` : 'Attach file'}
@@ -639,13 +643,13 @@ export function QuickCaptureModal({
               </div>
 
               {hasSubmitData && activePreset === 'auto' && (
-                <div className="flex items-start gap-3 rounded-2xl border border-[#e4e0d5] bg-[#f7f5ee] px-4 py-3">
-                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#6c752b]" aria-hidden="true" />
+                <div className="flex items-start gap-3 rounded-2xl border border-[var(--border)] bg-[var(--subtle)] px-4 py-3">
+                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[color-mix(in_srgb,var(--accent)_52%,var(--foreground)_48%)]" aria-hidden="true" />
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#171711]">
+                    <p className="text-xs font-bold text-[var(--foreground)]">
                       {kind === 'task' ? 'Suggested reminder' : 'Suggested return'}: {suggestion.returnAt ? returnLabel(suggestion.returnAt) : 'Someday'}
                     </p>
-                    <p className="mt-1 text-[11px] leading-relaxed text-[#6c6b63]">
+                    <p className="mt-1 text-[11px] leading-relaxed text-[var(--muted)]">
                       {suggestion.reason} Choose Schedule to change it.
                     </p>
                   </div>
@@ -670,16 +674,16 @@ export function QuickCaptureModal({
               </div>
 
               {/* Friendly Schedule Preview Banner */}
-              <div className="p-4 rounded-2xl bg-[#f7f5ee] border border-[#e4e0d5] flex items-center justify-between">
+              <div className="p-4 rounded-2xl bg-[var(--subtle)] border border-[var(--border)] flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-[var(--accent)] border border-[#171711]/20 flex items-center justify-center text-[#171711] shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-[var(--accent)] border border-[var(--accent)] flex items-center justify-center text-[var(--accent-foreground)] shrink-0">
                     <Clock className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-[#171711]">
+                    <p className="text-xs font-bold text-[var(--foreground)]">
                       {effectiveReturnAt ? `Returning ${returnLabel(effectiveReturnAt)}` : 'Someday (no deadline)'}
                     </p>
-                    <p className="text-[11px] text-[#6c6b63]">
+                    <p className="text-[11px] text-[var(--muted)]">
                       {activePreset === 'auto' ? suggestion.reason
                         : effectiveReturnAt
                           ? 'Will reappear in your inbox on the selected date'
@@ -687,7 +691,7 @@ export function QuickCaptureModal({
                     </p>
                   </div>
                 </div>
-                <span className="text-[11px] font-mono font-bold px-2.5 py-1 rounded-lg bg-white border border-[#e4e0d5] text-[#171711]">
+                <span className="text-[11px] font-mono font-bold px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">
                   {activePreset === 'auto' ? 'Suggested' : activePreset === 'custom' ? 'Custom' : activePreset}
                 </span>
               </div>
@@ -704,8 +708,8 @@ export function QuickCaptureModal({
                     setError(null);
                   }}
                   className={activePreset === 'auto'
-                    ? 'inline-flex items-center gap-1.5 text-xs font-bold px-4 py-2 rounded-full border bg-[var(--accent)] border-[#171711]/25'
-                    : 'inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-full border bg-[#f4f3ed] text-[#4a4940] hover:bg-[#e9e7df] border-transparent'}
+                    ? 'inline-flex items-center gap-1.5 text-xs font-bold px-4 py-2 rounded-full border bg-[var(--accent)] text-[var(--accent-foreground)] border-[var(--accent)] cursor-pointer'
+                    : 'inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-full border bg-[var(--subtle)] text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[color-mix(in_srgb,var(--accent)_16%,var(--subtle))] border-transparent cursor-pointer'}
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   Suggested
@@ -719,8 +723,8 @@ export function QuickCaptureModal({
                       onClick={() => handlePresetSelect(opt.key)}
                       className={`text-xs font-semibold px-4 py-2 rounded-full transition-all duration-200 cursor-pointer ${
                         isSelected
-                          ? 'bg-[var(--accent)] text-[#171711] font-bold shadow-xs scale-102 border border-[#171711]/25'
-                          : 'bg-[#f4f3ed] text-[#4a4940] hover:bg-[#e9e7df] border border-transparent'
+                          ? 'bg-[var(--accent)] text-[var(--accent-foreground)] font-bold shadow-xs scale-102 border border-[var(--accent)]'
+                          : 'bg-[var(--subtle)] text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[color-mix(in_srgb,var(--accent)_16%,var(--subtle))] border border-transparent'
                       }`}
                     >
                       {opt.label}
@@ -733,8 +737,8 @@ export function QuickCaptureModal({
                   onClick={() => setIsCustomOpen(!isCustomOpen)}
                   className={`inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-full transition-all duration-200 cursor-pointer ${
                     activePreset === 'custom' || isCustomOpen
-                      ? 'bg-[#171711] text-white font-bold'
-                      : 'bg-[#f4f3ed] text-[#4a4940] hover:bg-[#e9e7df] border border-transparent'
+                      ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-bold'
+                      : 'bg-[var(--subtle)] text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[color-mix(in_srgb,var(--accent)_16%,var(--subtle))] border border-transparent'
                   }`}
                 >
                   <Calendar className="w-3.5 h-3.5" />
@@ -744,15 +748,15 @@ export function QuickCaptureModal({
 
               {/* Custom Date & Time Picker */}
               {isCustomOpen && (
-                <div className="p-4 rounded-2xl bg-white border-2 border-[#171711] space-y-2 mt-2 animate-in fade-in">
-                  <label className="block text-xs font-bold text-[#171711]">
+                <div className="p-4 rounded-2xl bg-[var(--card)] border-2 border-[var(--accent)] space-y-2 mt-2 animate-in fade-in">
+                  <label className="block text-xs font-bold text-[var(--foreground)]">
                     Choose custom date and return time:
                   </label>
                   <input
                     type="datetime-local"
                     value={customDateTime}
                     onChange={(e) => handleCustomDateSubmit(e.target.value)}
-                    className="block w-full px-3 py-2 rounded-xl border border-[#e4e0d5] text-xs font-medium text-[#171711] focus:outline-hidden focus:border-[#171711]"
+                    className="block w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--field)] text-xs font-medium text-[var(--foreground)] focus:outline-hidden focus:border-[var(--accent)]"
                   />
                 </div>
               )}
@@ -825,8 +829,8 @@ export function QuickCaptureModal({
                         onClick={() => toggleTag(tag)}
                         className={`text-xs px-3 py-1 rounded-full font-semibold transition-all cursor-pointer ${
                           isSelected
-                            ? 'bg-[var(--accent)] text-[#171711] font-bold border border-[#171711]/25'
-                            : 'bg-[#f4f3ed] text-[#6c6b63] hover:bg-[#e9e7df] border border-transparent'
+                            ? 'bg-[var(--accent)] text-[var(--accent-foreground)] font-bold border border-[var(--accent)]'
+                            : 'bg-[var(--subtle)] text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[color-mix(in_srgb,var(--accent)_16%,var(--subtle))] border border-transparent'
                         }`}
                       >
                         #{tag}
@@ -842,7 +846,7 @@ export function QuickCaptureModal({
                         key={tag}
                         type="button"
                         onClick={() => toggleTag(tag)}
-                        className="text-xs px-3 py-1 rounded-full font-bold bg-[var(--accent)] text-[#171711] border border-[#171711]/25 cursor-pointer"
+                        className="text-xs px-3 py-1 rounded-full font-bold bg-[var(--accent)] text-[var(--accent-foreground)] border border-[var(--accent)] cursor-pointer"
                       >
                         #{tag}
                       </button>
@@ -972,22 +976,22 @@ export function QuickCaptureModal({
         </div>
 
         {/* Footer Action Bar */}
-        <div className="shrink-0 flex items-center justify-between gap-2 px-4 sm:px-6 py-4 border-t border-[#f4f3ed] bg-[#faf9f5]">
+        <div className="shrink-0 flex items-center justify-between gap-2 px-4 sm:px-6 py-4 border-t border-[var(--border)] bg-[var(--subtle)]">
           <div className="flex items-center gap-2">
             {step > 1 ? (
               <button
                 type="button"
                 onClick={() => setStep((s) => (s > 1 ? ((s - 1) as 1 | 2) : 1))}
                 disabled={saving || success}
-                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-[#6c6b63] hover:text-[#171711] hover:bg-[#ebe7dc]/60 rounded-xl transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--card)] rounded-xl transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back</span>
               </button>
             ) : (
-              <span className="text-[11px] text-[#9e9b92] hidden sm:inline-block">
+              <span className="text-[11px] text-[var(--muted)] hidden sm:inline-block">
                 Press{' '}
-                <kbd className="px-1.5 py-0.5 rounded bg-[#ebe7dc] text-[10px] font-mono text-[#171711]">
+                <kbd className="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[10px] font-mono text-[var(--foreground)]">
                   ⌘+Enter
                 </kbd>{' '}
                 to save
@@ -1001,7 +1005,7 @@ export function QuickCaptureModal({
                 type="button"
                 onClick={() => setStep((s) => (s < 3 ? ((s + 1) as 2 | 3) : 3))}
                 disabled={saving || success}
-                className="inline-flex items-center gap-1 px-3.5 py-2 text-xs font-bold text-[#171711] bg-[#f4f3ed] hover:bg-[#e9e7df] rounded-xl transition-all cursor-pointer"
+                className="inline-flex items-center gap-1 px-3.5 py-2 text-xs font-bold text-[var(--foreground)] bg-[var(--card)] border border-[var(--border)] hover:border-[var(--accent)] rounded-xl transition-all cursor-pointer"
               >
                 <span>{step === 1 ? 'Schedule' : 'Details'}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -1012,7 +1016,7 @@ export function QuickCaptureModal({
               type="button"
               onClick={() => handleSubmit()}
               disabled={saving || !hasSubmitData || success}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-bold text-white bg-[#171711] hover:bg-[#282723] active:bg-[#0f0f0e] disabled:opacity-50 disabled:cursor-not-allowed rounded-xl shadow-xs transition-all duration-150 cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-bold text-[var(--primary-foreground)] bg-[var(--primary)] hover:opacity-90 disabled:opacity-45 disabled:cursor-not-allowed rounded-xl shadow-xs transition-all duration-150 cursor-pointer"
             >
               {saving ? (
                 <>
@@ -1026,7 +1030,7 @@ export function QuickCaptureModal({
           </div>
         </div>
 
-        {/* Slide-Up Green Color Fill Overlay (Revealing "SAVED.") */}
+        {/* Slide-Up Accent Color Fill Overlay (Revealing "SAVED.") */}
         <div
           className={`absolute inset-0 bg-[var(--accent)] flex flex-col items-center justify-center transition-transform duration-500 ease-out z-30 pointer-events-none select-none ${
             success ? 'translate-y-0' : 'translate-y-full'
@@ -1035,10 +1039,10 @@ export function QuickCaptureModal({
           <div className="w-12 h-12 rounded-full bg-[#171711] text-[var(--accent)] flex items-center justify-center mb-3 shadow-md">
             <Check className="w-6 h-6 stroke-[3]" />
           </div>
-          <span className="text-2xl font-black tracking-widest text-[#171711]">
+          <span className="text-2xl font-black tracking-widest text-[var(--accent-foreground)]">
             SAVED.
           </span>
-          <p className="text-xs font-semibold text-[#4a4940] mt-1">
+          <p className="text-xs font-semibold text-[var(--accent-foreground)]/75 mt-1">
             {effectiveReturnAt ? `Returning ${returnLabel(effectiveReturnAt)}` : 'Stored in Someday Vault'}
           </p>
         </div>
