@@ -87,6 +87,7 @@ test('sendAuthOtpEmail sends multipart HTML + plain text with unique X-Entity-Re
   assert.ok(typeof captured.body.text === 'string' && captured.body.text.includes('@app.laterbox.dev #48291037'));
   const headers = captured.body.headers as Record<string, string> | undefined;
   assert.ok(headers?.['X-Entity-Ref-ID']?.startsWith('auth-otp-login-'));
+  assert.equal(headers?.['OTP-Token'], '"48291037"; origin="https://app.laterbox.dev"');
 });
 
 

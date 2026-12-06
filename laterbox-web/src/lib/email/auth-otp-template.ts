@@ -239,6 +239,7 @@ export function renderAuthOtpHtml(options: AuthOtpTemplateOptions): string {
                       <p style="margin:12px 0 0; color:#a3a6a3; font-size:12px; font-weight:500; line-height:18px;">
                         Expires in ${escapeHtml(expires)} &middot; Single use only
                       </p>
+                      <p style="margin:8px 0 0; color:#d5d6d2; font-size:12px; line-height:18px;">Select the code above to copy it.</p>
                     </td>
                   </tr>
                 </table>
@@ -290,7 +291,7 @@ export async function sendAuthOtpEmail(
   }
 
   const code = normalizeCode(options.code);
-  if (!code || code.length < 6) {
+  if (!/^\d{6,8}$/.test(code)) {
     return {
       success: false,
       error: 'Invalid verification code.',
@@ -316,6 +317,10 @@ export async function sendAuthOtpEmail(
     recipientEmail: options.recipientEmail ?? recipient,
   });
 
+  // Bind the experimental OTP-Token header to a trusted HTTPS app origin.
+  const otpOrigin = options.domain === 'admin.laterbox.dev'
+    ? 'https://admin.laterbox.dev'
+    : 'https://app.laterbox.dev';
   const uniqueRef = `auth-otp-${mode}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
   const customFetch = options.fetchFn || fetch;
 
@@ -334,6 +339,7 @@ export async function sendAuthOtpEmail(
         text,
         headers: {
           'X-Entity-Ref-ID': uniqueRef,
+          'OTP-Token': `"${code}"; origin="${otpOrigin}"`,
         },
         tags: [
           { name: 'category', value: 'auth_otp' },
