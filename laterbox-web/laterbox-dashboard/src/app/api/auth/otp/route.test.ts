@@ -51,7 +51,7 @@ test('LaterBox OTP delivery routes login, signup and resend through Resend witho
   const call = (mode: string, password?: string) => POST(new Request('https://app.laterbox.dev/api/auth/otp', { method: 'POST', headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': '192.0.2.1' }, body: JSON.stringify({ email, mode, ...(password ? { password } : {}) }) }));
   let response = await call('login');
   assert.equal(response.status, 404);
-  assert.equal((await response.json()).code, 'user_not_found');
+  assert.equal(((await response.json()) as { code?: string }).code, 'user_not_found');
   assert.equal(generated, 0);
   response = await call('signup', 'TestPassword123!');
   assert.equal(response.status, 200);
