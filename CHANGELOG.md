@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Web / Dashboard split]** Move the authenticated `(app)` dashboard into a standalone Next.js application under `laterbox-web/laterbox-dashboard` for independent multi-hosting on Vercel (`app.laterbox.dev`) without subdomain-routing middleware.
+
 - **[iOS / CI]** Select an installed iOS 27.1+ SDK for both validation and TestFlight archiving, and preflight the actual SwiftUI Duo toolbar symbols before native compilation.
 
 - **[macOS / Updates]** Replace the download-page shortcut with a native Mac App Store release checker, numeric version comparison, release notes, compatibility checks and honest unavailable/error states.
