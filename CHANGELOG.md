@@ -1,6 +1,6 @@
 # Free extension and local library
 
-- **[Web / Dashboard Checkout]** Simplify `/checkout` into a full-screen, containerless two-step flow (Step 1: choose storage plan & billing cycle; Step 2: payment & optional referral code) sitting directly on the light/dark canvas with the active app accent and native Whop Elements light/dark theme syncing.
+- **[Web / Dashboard Checkout]** Simplify `/checkout` into a full-screen, containerless two-step flow (Step 1: choose storage plan & billing cycle; Step 2: payment & optional referral code) matching the embedded Whop checkout canvas (`#ffffff` light / `#151518` dark) with the active app accent and native Whop Elements theme syncing.
 
 - **[Web / Dashboard Plans page theme]** Fix unreadable dark-on-dark typography, bright dividers, and hardcoded green accents in `StoragePricingPage` so all three plan cards, billing toggle, vault slider, and value pillars use semantic light/dark theme tokens and the active app accent.
 
