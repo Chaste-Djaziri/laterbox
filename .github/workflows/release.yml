@@ -22,9 +22,16 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: laterbox-web/package-lock.json
+          cache-dependency-path: |
+            laterbox-web/package-lock.json
+            laterbox-web/laterbox-dashboard/package-lock.json
       - run: npm ci
         working-directory: laterbox-web
+      - run: npm ci
+        working-directory: laterbox-web/laterbox-dashboard
+      - name: Validate dashboard types
+        working-directory: laterbox-web/laterbox-dashboard
+        run: npx tsc --noEmit
       - name: Validate types and tests
         working-directory: laterbox-web
         run: |
@@ -47,6 +54,18 @@ jobs:
           NEXT_PUBLIC_PADDLE_PRO_MONTHLY_PRICE_ID_PROD: ${{ vars.NEXT_PUBLIC_PADDLE_PRO_MONTHLY_PRICE_ID_PROD || 'pri_01m2g0r3xap0j8rdr8ewbk7wzj' }}
           NEXT_PUBLIC_PADDLE_PRO_YEARLY_PRICE_ID_PROD: ${{ vars.NEXT_PUBLIC_PADDLE_PRO_YEARLY_PRICE_ID_PROD || 'pri_01m2g0r48pvc4krq97kx0dyer0' }}
         run: npx opennextjs-cloudflare build
+      - name: Build dashboard Cloudflare application
+        working-directory: laterbox-web/laterbox-dashboard
+        env:
+          NEXT_PUBLIC_DEPLOY_COMMIT: ${{ github.sha }}
+          NEXT_PUBLIC_APP_ORIGIN: https://app.laterbox.dev
+          NEXT_PUBLIC_MARKETING_ORIGIN: https://laterbox.dev
+          NEXT_PUBLIC_DOCS_ORIGIN: https://docs.laterbox.dev
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY || secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_WHOP_APP_ID: ${{ vars.NEXT_PUBLIC_WHOP_APP_ID }}
+          NEXT_PUBLIC_WEB_PUSH_PUBLIC_KEY: ${{ vars.NEXT_PUBLIC_WEB_PUSH_PUBLIC_KEY }}
+        run: npm run cf:build
       - name: Upload web changelog artifact
         uses: actions/upload-artifact@v4
         with:
@@ -70,7 +89,7 @@ jobs:
       # Wrangler secret bulk deploys a new Worker version. Deploy the release first to
       # avoid Cloudflare 10215 when a newer Worker version has not been deployed.
       - name: Deploy Cloudflare application
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_SPLIT_READY == 'true'
         working-directory: laterbox-web
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -80,12 +99,21 @@ jobs:
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo '::error::Missing CLOUDFLARE_ACCOUNT_ID'; exit 1; }
           echo 'Deploying the latest Worker version before updating Apple secrets (Cloudflare 10215 safeguard).'
           npx opennextjs-cloudflare deploy
-      - name: Verify production domain serves deployed commit
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      - name: Deploy dashboard Cloudflare application
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_SPLIT_READY == 'true'
+        working-directory: laterbox-web/laterbox-dashboard
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx opennextjs-cloudflare deploy
+      - name: Verify production domains serve deployed commit
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_SPLIT_READY == 'true'
         working-directory: laterbox-web
-        run: node scripts/verify-production-revision.mjs "$GITHUB_SHA"
+        run: |
+          node scripts/verify-production-revision.mjs "$GITHUB_SHA" https://laterbox.dev laterbox-web
+          node scripts/verify-production-revision.mjs "$GITHUB_SHA" https://app.laterbox.dev laterbox-dashboard
       - name: Configure Apple purchase verification
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_SPLIT_READY == 'true'
         working-directory: laterbox-web
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -98,5 +126,11 @@ jobs:
         with:
           name: laterbox-web-${{ github.run_id }}
           path: laterbox-web/.open-next/
+          include-hidden-files: true
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: laterbox-dashboard-${{ github.run_id }}
+          path: laterbox-web/laterbox-dashboard/.open-next/
           include-hidden-files: true
           if-no-files-found: error

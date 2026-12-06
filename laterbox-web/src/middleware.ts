@@ -90,7 +90,7 @@ function routeDomain(request: NextRequest) {
   }
 
   // 2. Marketing / Apex Domain (laterbox.dev or www.laterbox.dev)
-  // app.laterbox.dev is hosted independently by laterbox-dashboard on Vercel.
+  // app.laterbox.dev is hosted independently by the laterbox-dashboard Cloudflare Worker.
   const isApexDomain = hostname === 'laterbox.dev' || hostname === 'www.laterbox.dev';
   if (isApexDomain) {
     // Marketing plans alias on apex domain (laterbox.dev/plans -> /pricing)

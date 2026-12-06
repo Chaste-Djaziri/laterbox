@@ -61,10 +61,6 @@
 			"custom_domain": true
 		},
 		{
-			"pattern": "app.laterbox.dev",
-			"custom_domain": true
-		},
-		{
 			"pattern": "admin.laterbox.dev",
 			"custom_domain": true
 		}
