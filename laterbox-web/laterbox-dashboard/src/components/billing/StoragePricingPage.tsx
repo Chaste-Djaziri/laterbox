@@ -178,23 +178,23 @@ export function StoragePricingPage({ inApp = false }: { inApp?: boolean }) {
 
   return (
     <div
-      className={`w-full text-[#171711] ${
+      className={`w-full text-[var(--foreground)] ${
         inApp
-          ? 'bg-[#f7f5ee] px-4 py-8 pb-32 sm:px-8 sm:pb-40'
-          : 'min-h-screen bg-[#f8f9f4] px-4 py-16 sm:px-8'
+          ? 'bg-transparent px-4 pt-6 pb-32 sm:px-8 sm:pt-8 sm:pb-40'
+          : 'min-h-screen bg-[var(--background)] px-4 py-16 sm:px-8'
       }`}
     >
       <div className="mx-auto max-w-6xl">
         {/* Page Header */}
         {inApp ? (
           <header className="mb-8 text-center max-w-2xl mx-auto">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#cfd7b5] bg-[#e6edb0] px-3.5 py-1.5 text-[11px] font-black uppercase tracking-[0.14em] text-[#242b1a]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-1.5 text-[11px] font-black uppercase tracking-[0.14em] text-[var(--accent-foreground)] shadow-2xs">
               <Sparkles size={13} /> Storage plans
             </span>
-            <h1 className="mt-4 text-3xl sm:text-4xl font-black tracking-tight text-[#171711]">
+            <h1 className="mt-4 text-3xl sm:text-4xl font-black tracking-tight text-[var(--foreground)]">
               Keep what matters. Choose your space.
             </h1>
-            <p className="mt-2 text-sm text-[#697364] leading-relaxed">
+            <p className="mt-2 text-sm text-[var(--muted)] leading-relaxed">
               Saving links is always free. Upgrade anytime for extra cloud room from 10 GB to 2 TB.
             </p>
           </header>
@@ -202,28 +202,28 @@ export function StoragePricingPage({ inApp = false }: { inApp?: boolean }) {
           <>
             <header className="mx-auto max-w-3xl text-center">
               <div>
-                <span className="inline-flex items-center gap-2 rounded-full border border-[#cfd7b5] bg-[#e6edb0] px-4 py-2 text-[11px] font-black uppercase tracking-[0.16em]">
+                <span className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-4 py-2 text-[11px] font-black uppercase tracking-[0.16em] text-[var(--accent-foreground)]">
                   <Sparkles size={14} /> Simple, Transparent Storage
                 </span>
-                <h1 className="mt-6 text-[clamp(2.5rem,5.5vw,4.5rem)] font-black leading-[1.06] tracking-[-0.055em] text-[#181b14]">
+                <h1 className="mt-6 text-[clamp(2.5rem,5.5vw,4.5rem)] font-black leading-[1.06] tracking-[-0.055em] text-[var(--foreground)]">
                   Keep what matters.<br />
-                  <span className="text-[#678144]">Choose your space.</span>
+                  <span className="text-[var(--muted)]">Choose your space.</span>
                 </h1>
-                <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-[#606458] sm:text-lg font-medium">
+                <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-[var(--muted)] sm:text-lg font-medium">
                   Saving links is always free. Pick standard storage or slide to customize your high-capacity vault.
                 </p>
               </div>
             </header>
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-7 gap-y-3 text-xs font-semibold text-[#58634e]">
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-7 gap-y-3 text-xs font-semibold text-[var(--muted)]">
               <span className="flex items-center gap-2">
-                <CheckCircle2 size={16} className="text-[#678144]" /> Free cross-device sync
+                <CheckCircle2 size={16} className="text-[var(--foreground)]" /> Free cross-device sync
               </span>
               <span className="flex items-center gap-2">
-                <CheckCircle2 size={16} className="text-[#678144]" /> Cancel your plan anytime
+                <CheckCircle2 size={16} className="text-[var(--foreground)]" /> Cancel your plan anytime
               </span>
               <span className="flex items-center gap-2">
-                <CheckCircle2 size={16} className="text-[#678144]" /> Keep your library forever
+                <CheckCircle2 size={16} className="text-[var(--foreground)]" /> Keep your library forever
               </span>
             </div>
           </>
@@ -232,7 +232,7 @@ export function StoragePricingPage({ inApp = false }: { inApp?: boolean }) {
         {/* Billing Cycle Toggle */}
         <div className={`${inApp ? 'mt-4' : 'mt-10'} flex flex-col items-center gap-2.5`}>
           <div
-            className="inline-flex rounded-full border border-[#e1e5d8] bg-white p-1.5 shadow-xs"
+            className="inline-flex rounded-full border border-[var(--border)] bg-[var(--card)] p-1.5 shadow-xs"
             aria-label="Billing cycle"
           >
             {(['month', 'year'] as const).map((value) => (
@@ -243,8 +243,8 @@ export function StoragePricingPage({ inApp = false }: { inApp?: boolean }) {
                 aria-pressed={interval === value}
                 className={`rounded-full px-5 py-2.5 text-sm font-bold transition-all cursor-pointer ${
                   interval === value
-                    ? 'bg-[#181b14] text-white shadow-xs'
-                    : 'text-[#606458] hover:text-[#181b14]'
+                    ? 'bg-[var(--accent)] text-[var(--accent-foreground)] shadow-xs'
+                    : 'text-[var(--muted)] hover:text-[var(--foreground)]'
                 }`}
               >
                 {value === 'month' ? 'Pay monthly' : 'Pay yearly'}
@@ -252,8 +252,8 @@ export function StoragePricingPage({ inApp = false }: { inApp?: boolean }) {
             ))}
           </div>
           {plusSavings != null && interval === 'year' && (
-            <p className="text-xs font-bold text-[#5e773c]">
-              Save up to {plusSavings}% with yearly billing compared to monthly payments.
+            <p className="text-xs font-semibold text-[var(--muted)]">
+              Save up to <span className="font-black text-[var(--foreground)]">{plusSavings}%</span> with yearly billing compared to monthly payments.
             </p>
           )}
         </div>
@@ -261,48 +261,50 @@ export function StoragePricingPage({ inApp = false }: { inApp?: boolean }) {
         {/* 3-Card Grid */}
         <div className="mt-10 grid gap-6 grid-cols-1 lg:grid-cols-3 items-stretch">
           {/* Card 1: Free Plan */}
-          <section className="relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[#e4e0d5] bg-white p-7 sm:p-8 shadow-xs hover:border-[#181b14]/30 transition-all">
+          <section className="relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--card)] p-7 sm:p-8 shadow-xs hover:border-[var(--accent)]/60 transition-all">
             <div className="space-y-6">
               <div className="flex items-center justify-between">
-                <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#f0f4e5] text-[#5e773c]">
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--subtle)] text-[var(--foreground)]">
                   <Cloud size={22} />
                 </span>
-                <span className="rounded-full px-3 py-1 text-[11px] font-bold bg-[#faf8f5] border border-[#e4e0d5] text-[#606458]">
+                <span className="rounded-full px-3 py-1 text-[11px] font-bold bg-[var(--subtle)] border border-[var(--border)] text-[var(--muted)]">
                   {freeTier.badge}
                 </span>
               </div>
 
               <div>
-                <h2 className="text-2xl font-black tracking-tight text-[#181b14]">
+                <h2 className="text-2xl font-black tracking-tight text-[var(--foreground)]">
                   {freeTier.name}
                 </h2>
-                <p className="mt-1.5 text-xs sm:text-sm text-[#606458] leading-relaxed">
+                <p className="mt-1.5 text-xs sm:text-sm text-[var(--muted)] leading-relaxed">
                   {freeTier.description}
                 </p>
               </div>
 
               {/* Price display */}
               <div className="min-h-[78px] flex flex-col justify-end">
-                <div className="text-[44px] font-black tracking-[-0.05em] text-[#181b14] leading-none">
+                <div className="text-[44px] font-black tracking-[-0.05em] text-[var(--foreground)] leading-none">
                   $0
                 </div>
-                <p className="mt-2 text-xs font-medium text-[#7d8375]">
+                <p className="mt-2 text-xs font-medium text-[var(--muted)]">
                   Free forever. No credit card required.
                 </p>
               </div>
 
-              <div className="h-px bg-[#f0ede4]" />
+              <div className="h-px bg-[var(--border)]" />
 
               {/* Quota + Features */}
               <div className="space-y-4">
-                <div className="flex items-center justify-between text-xs font-bold text-[#181b14]">
+                <div className="flex items-center justify-between text-xs font-bold text-[var(--foreground)]">
                   <span>Storage capacity</span>
-                  <span className="text-[#5e773c] font-black">{freeTier.size}</span>
+                  <span className="rounded-full bg-[var(--subtle)] border border-[var(--border)] px-2.5 py-0.5 text-[11px] font-black text-[var(--foreground)]">{freeTier.size}</span>
                 </div>
                 <ul className="space-y-3">
                   {freeTier.features.map((feature) => (
-                    <li key={feature} className="flex items-start gap-2.5 text-xs text-[#383d34] leading-snug">
-                      <Check size={16} className="mt-0.5 shrink-0 text-[#5e773c]" />
+                    <li key={feature} className="flex items-start gap-2.5 text-xs text-[var(--foreground)]/85 leading-snug">
+                      <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--subtle)] border border-[var(--border)] text-[var(--foreground)]">
+                        <Check size={11} strokeWidth={3} />
+                      </span>
                       <span>{feature}</span>
                     </li>
                   ))}
@@ -313,7 +315,7 @@ export function StoragePricingPage({ inApp = false }: { inApp?: boolean }) {
             <div className="pt-8">
               <Link
                 href="/inbox"
-                className="w-full flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold bg-[#f4f7eb] border border-[#cbd79c] text-[#181b14] hover:bg-[#e6edb0] transition-colors"
+                className="w-full flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold bg-[var(--subtle)] border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)] hover:border-[var(--accent)] transition-colors"
               >
                 <span>Continue with Free</span>
                 <ArrowRight size={16} />
@@ -322,22 +324,22 @@ export function StoragePricingPage({ inApp = false }: { inApp?: boolean }) {
           </section>
 
           {/* Card 2: Plus Plan (10 GB) */}
-          <section className="relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[#cbd79c] bg-[#fafaf6] p-7 sm:p-8 shadow-xs hover:border-[#181b14]/30 transition-all">
+          <section className="relative flex flex-col justify-between overflow-hidden rounded-3xl border-2 border-[var(--accent)] bg-[var(--card)] p-7 sm:p-8 shadow-sm transition-all">
             <div className="space-y-6">
               <div className="flex items-center justify-between">
-                <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#e6edb0] text-[#181b14]">
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--accent)] text-[var(--accent-foreground)]">
                   <Zap size={22} />
                 </span>
-                <span className="rounded-full px-3 py-1 text-[11px] font-bold bg-[#e6edb0] border border-[#cbd79c] text-[#181b14]">
+                <span className="rounded-full px-3 py-1 text-[11px] font-bold bg-[var(--accent)] text-[var(--accent-foreground)]">
                   {plusTier.badge}
                 </span>
               </div>
 
               <div>
-                <h2 className="text-2xl font-black tracking-tight text-[#181b14]">
+                <h2 className="text-2xl font-black tracking-tight text-[var(--foreground)]">
                   LaterBox {plusTier.name}
                 </h2>
-                <p className="mt-1.5 text-xs sm:text-sm text-[#606458] leading-relaxed">
+                <p className="mt-1.5 text-xs sm:text-sm text-[var(--muted)] leading-relaxed">
                   {plusTier.description}
                 </p>
               </div>
@@ -345,38 +347,40 @@ export function StoragePricingPage({ inApp = false }: { inApp?: boolean }) {
               {/* Price display */}
               <div className="min-h-[78px] flex flex-col justify-end">
                 {loading ? (
-                  <div className="h-10 w-28 bg-[#edf0e6] animate-pulse rounded-lg" />
+                  <div className="h-10 w-28 bg-[var(--subtle)] animate-pulse rounded-lg" />
                 ) : plusQuote ? (
                   <>
                     <div className="flex items-baseline gap-1.5">
-                      <strong className="text-[42px] font-black tracking-[-0.05em] text-[#181b14] leading-none">
+                      <strong className="text-[42px] font-black tracking-[-0.05em] text-[var(--foreground)] leading-none">
                         {formatWhopPrice(plusQuote.renewalPrice, plusQuote.currency)}
                       </strong>
-                      <span className="text-xs font-semibold text-[#7d8375]">
+                      <span className="text-xs font-semibold text-[var(--muted)]">
                         / {interval === 'month' ? 'month' : 'year'}
                       </span>
                     </div>
-                    <p className="mt-2 text-xs font-medium text-[#7d8375]">
+                    <p className="mt-2 text-xs font-medium text-[var(--muted)]">
                       Billed {interval === 'month' ? 'monthly' : 'annually'} · Cancel anytime
                     </p>
                   </>
                 ) : (
-                  <div className="text-base font-bold text-[#181b14]">Live price at checkout</div>
+                  <div className="text-base font-bold text-[var(--foreground)]">Live price at checkout</div>
                 )}
               </div>
 
-              <div className="h-px bg-[#e8e6dc]" />
+              <div className="h-px bg-[var(--border)]" />
 
               {/* Quota + Features */}
               <div className="space-y-4">
-                <div className="flex items-center justify-between text-xs font-bold text-[#181b14]">
+                <div className="flex items-center justify-between text-xs font-bold text-[var(--foreground)]">
                   <span>Storage capacity</span>
-                  <span className="text-[#5e773c] font-black">{plusTier.size}</span>
+                  <span className="rounded-full bg-[var(--accent)] px-2.5 py-0.5 text-[11px] font-black text-[var(--accent-foreground)]">{plusTier.size}</span>
                 </div>
                 <ul className="space-y-3">
                   {plusTier.features.map((feature) => (
-                    <li key={feature} className="flex items-start gap-2.5 text-xs text-[#383d34] leading-snug">
-                      <Check size={16} className="mt-0.5 shrink-0 text-[#5e773c]" />
+                    <li key={feature} className="flex items-start gap-2.5 text-xs text-[var(--foreground)]/85 leading-snug">
+                      <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-foreground)]">
+                        <Check size={11} strokeWidth={3} />
+                      </span>
                       <span>{feature}</span>
                     </li>
                   ))}
@@ -391,7 +395,7 @@ export function StoragePricingPage({ inApp = false }: { inApp?: boolean }) {
                     href="https://apps.apple.com/account/subscriptions"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold bg-[#181b14] text-white hover:bg-[#30392a] transition-colors"
+                    className="w-full flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold bg-[var(--accent)] text-[var(--accent-foreground)] hover:brightness-95 transition-all"
                   >
                     <span>Manage in App Store</span>
                     <ArrowRight size={16} />
@@ -401,7 +405,7 @@ export function StoragePricingPage({ inApp = false }: { inApp?: boolean }) {
                     type="button"
                     disabled={openingPortal}
                     onClick={() => void openExistingPlan()}
-                    className="w-full flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold bg-[#181b14] text-white hover:bg-[#30392a] transition-colors disabled:opacity-50 cursor-pointer"
+                    className="w-full flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold bg-[var(--accent)] text-[var(--accent-foreground)] hover:brightness-95 transition-all disabled:opacity-50 cursor-pointer"
                   >
                     <span>Manage plan</span>
                     <ArrowRight size={16} />
@@ -410,7 +414,7 @@ export function StoragePricingPage({ inApp = false }: { inApp?: boolean }) {
               ) : (
                 <Link
                   href={user ? `/checkout?plan=plus&interval=${interval}` : `/login?next=${encodeURIComponent(`/checkout?plan=plus&interval=${interval}`)}`}
-                  className="w-full flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold bg-[#181b14] text-white hover:bg-[#30392a] transition-colors shadow-xs"
+                  className="w-full flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold bg-[var(--accent)] text-[var(--accent-foreground)] hover:brightness-95 transition-all shadow-xs"
                 >
                   <span>Get LaterBox Plus</span>
                   <ArrowRight size={16} />
@@ -420,13 +424,13 @@ export function StoragePricingPage({ inApp = false }: { inApp?: boolean }) {
           </section>
 
           {/* Card 3: Dynamic Scalable Storage Card with Slider */}
-          <section className="relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[#23291d] bg-[#181b14] text-white p-7 sm:p-8 shadow-sm">
+          <section className="relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[var(--border)] bg-[#16181a] dark:bg-[#141618] text-white p-7 sm:p-8 shadow-sm">
             <div className="space-y-6">
               <div className="flex items-center justify-between">
                 <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 text-white">
                   <HardDrive size={22} />
                 </span>
-                <span className="rounded-full px-3 py-1 text-[11px] font-bold bg-white/10 border border-white/20 text-[#e6edb0]">
+                <span className="rounded-full px-3 py-1 text-[11px] font-bold bg-[var(--accent)]/15 border border-[var(--accent)]/35 text-[var(--accent)]">
                   Scalable Vault
                 </span>
               </div>
@@ -436,20 +440,20 @@ export function StoragePricingPage({ inApp = false }: { inApp?: boolean }) {
                   <h2 className="text-2xl font-black tracking-tight text-white">
                     {currentSliderTier.name}
                   </h2>
-                  <span className="text-base font-black text-[#e6edb0]">
+                  <span className="text-base font-black text-[var(--accent)]">
                     {currentSliderTier.size}
                   </span>
                 </div>
-                <p className="mt-1.5 text-xs sm:text-sm text-[#9ea895] leading-relaxed">
+                <p className="mt-1.5 text-xs sm:text-sm text-white/65 leading-relaxed">
                   {currentSliderTier.description}
                 </p>
               </div>
 
               {/* Dynamic Interactive Slider Controls */}
               <div className="space-y-3.5 pt-1">
-                <div className="flex items-center justify-between text-xs font-bold text-[#b5c2ab]">
+                <div className="flex items-center justify-between text-xs font-bold text-white/75">
                   <span>Adjust storage size:</span>
-                  <span className="font-mono text-[#e6edb0]">{currentSliderTier.size}</span>
+                  <span className="font-mono text-[var(--accent)]">{currentSliderTier.size}</span>
                 </div>
 
                 {/* Range Slider */}
@@ -462,7 +466,7 @@ export function StoragePricingPage({ inApp = false }: { inApp?: boolean }) {
                     value={sliderIndex}
                     onChange={(e) => setSliderIndex(Number(e.target.value))}
                     aria-label="Storage capacity slider"
-                    className="w-full h-2.5 bg-white/20 rounded-lg appearance-none cursor-pointer accent-[#e6edb0] focus:outline-none"
+                    className="w-full h-2.5 bg-white/15 rounded-lg appearance-none cursor-pointer accent-[var(--accent)] focus:outline-none"
                   />
                 </div>
 
@@ -477,8 +481,8 @@ export function StoragePricingPage({ inApp = false }: { inApp?: boolean }) {
                         onClick={() => setSliderIndex(idx)}
                         className={`py-1 rounded-md transition-all cursor-pointer ${
                           isSelected
-                            ? 'bg-[#e6edb0] text-[#181b14] font-black scale-105 shadow-2xs'
-                            : 'text-[#8e9c85] hover:text-white hover:bg-white/10'
+                            ? 'bg-[var(--accent)] text-[var(--accent-foreground)] font-black scale-105 shadow-2xs'
+                            : 'text-white/55 hover:text-white hover:bg-white/10'
                         }`}
                       >
                         {tier.size}
@@ -498,16 +502,16 @@ export function StoragePricingPage({ inApp = false }: { inApp?: boolean }) {
                       <strong className="text-[42px] font-black tracking-[-0.05em] text-white leading-none">
                         {formatWhopPrice(sliderQuote.renewalPrice, sliderQuote.currency)}
                       </strong>
-                      <span className="text-xs font-semibold text-[#9ea895]">
+                      <span className="text-xs font-semibold text-white/60">
                         / {interval === 'month' ? 'month' : 'year'}
                       </span>
                       {sliderSavings != null && sliderSavings > 0 && interval === 'year' && (
-                        <span className="ml-2 rounded-full px-2.5 py-0.5 text-[10px] font-black bg-[#e6edb0]/20 text-[#e6edb0] border border-[#e6edb0]/30">
+                        <span className="ml-2 rounded-full px-2.5 py-0.5 text-[10px] font-black bg-[var(--accent)]/20 text-[var(--accent)] border border-[var(--accent)]/35">
                           Save {sliderSavings}%
                         </span>
                       )}
                     </div>
-                    <p className="mt-2 text-xs font-medium text-[#9ea895]">
+                    <p className="mt-2 text-xs font-medium text-white/60">
                       {sliderQuote.currency} rate via Whop · Cancel anytime
                     </p>
                   </>
@@ -516,18 +520,18 @@ export function StoragePricingPage({ inApp = false }: { inApp?: boolean }) {
                 )}
               </div>
 
-              <div className="h-px bg-white/15" />
+              <div className="h-px bg-white/12" />
 
               {/* Features of selected slider plan */}
               <div className="space-y-4">
                 <div className="flex items-center justify-between text-xs font-bold text-white">
                   <span>Included with {currentSliderTier.name}</span>
-                  <span className="text-[#e6edb0] font-black">{currentSliderTier.size}</span>
+                  <span className="text-[var(--accent)] font-black">{currentSliderTier.size}</span>
                 </div>
                 <ul className="space-y-3">
                   {currentSliderTier.features.map((feature) => (
-                    <li key={feature} className="flex items-start gap-2.5 text-xs text-[#cfd9c8] leading-snug">
-                      <Check size={16} className="mt-0.5 shrink-0 text-[#e6edb0]" />
+                    <li key={feature} className="flex items-start gap-2.5 text-xs text-white/80 leading-snug">
+                      <Check size={16} className="mt-0.5 shrink-0 text-[var(--accent)]" />
                       <span>{feature}</span>
                     </li>
                   ))}
@@ -542,7 +546,7 @@ export function StoragePricingPage({ inApp = false }: { inApp?: boolean }) {
                     href="https://apps.apple.com/account/subscriptions"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold bg-[#e6edb0] text-[#181b14] hover:bg-[#d8e39f] transition-colors"
+                    className="w-full flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold bg-[var(--accent)] text-[var(--accent-foreground)] hover:brightness-95 transition-all"
                   >
                     <span>Manage in App Store</span>
                     <ArrowRight size={16} />
@@ -552,7 +556,7 @@ export function StoragePricingPage({ inApp = false }: { inApp?: boolean }) {
                     type="button"
                     disabled={openingPortal}
                     onClick={() => void openExistingPlan()}
-                    className="w-full flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold bg-[#e6edb0] text-[#181b14] hover:bg-[#d8e39f] transition-colors disabled:opacity-50 cursor-pointer"
+                    className="w-full flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold bg-[var(--accent)] text-[var(--accent-foreground)] hover:brightness-95 transition-all disabled:opacity-50 cursor-pointer"
                   >
                     <span>Manage plan</span>
                     <ArrowRight size={16} />
@@ -565,7 +569,7 @@ export function StoragePricingPage({ inApp = false }: { inApp?: boolean }) {
                       ? `/checkout?plan=${currentSliderTier.key}&interval=${interval}`
                       : `/login?next=${encodeURIComponent(`/checkout?plan=${currentSliderTier.key}&interval=${interval}`)}`
                   }
-                  className="w-full flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold bg-[#e6edb0] text-[#181b14] hover:bg-[#d8e39f] transition-colors shadow-xs"
+                  className="w-full flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold bg-[var(--accent)] text-[var(--accent-foreground)] hover:brightness-95 transition-all shadow-xs"
                 >
                   <span>Get LaterBox {currentSliderTier.name}</span>
                   <ArrowRight size={16} />
@@ -579,7 +583,7 @@ export function StoragePricingPage({ inApp = false }: { inApp?: boolean }) {
         {manageError && (
           <p
             role="alert"
-            className="mx-auto mt-6 max-w-xl rounded-xl border border-red-200 bg-red-50 p-3 text-center text-xs font-semibold text-red-700"
+            className="mx-auto mt-6 max-w-xl rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-center text-xs font-semibold text-red-700 dark:text-red-300"
           >
             {manageError}
           </p>
@@ -587,7 +591,7 @@ export function StoragePricingPage({ inApp = false }: { inApp?: boolean }) {
 
         {priceError && (
           <div
-            className="mx-auto mt-6 flex max-w-xl flex-wrap items-center justify-center gap-3 text-center text-xs text-[#9b6439]"
+            className="mx-auto mt-6 flex max-w-xl flex-wrap items-center justify-center gap-3 text-center text-xs text-amber-700 dark:text-amber-300"
             role="alert"
           >
             <span>Live Whop pricing could not be loaded. Payments will display their final price before confirmation.</span>
@@ -602,49 +606,51 @@ export function StoragePricingPage({ inApp = false }: { inApp?: boolean }) {
         )}
 
         {/* Value Pillars */}
-        <section
-          className={`mt-16 grid gap-6 rounded-3xl border bg-white px-7 py-8 sm:grid-cols-3 sm:px-10 ${
-            inApp ? 'border-[#e4e0d5]' : 'border-[#e2e7da]'
-          }`}
-        >
-          <div className="flex gap-3">
-            <ShieldCheck className="mt-0.5 shrink-0 text-[#678144]" size={22} />
+        <section className="mt-16 grid gap-6 rounded-3xl border border-[var(--border)] bg-[var(--card)] px-7 py-8 sm:grid-cols-3 sm:px-10">
+          <div className="flex gap-3.5">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)] text-[var(--accent-foreground)]">
+              <ShieldCheck size={18} />
+            </span>
             <div>
-              <h3 className="text-sm font-bold text-[#181b14]">Your data, always yours</h3>
-              <p className="mt-1 text-xs leading-5 text-[#606458]">
+              <h3 className="text-sm font-bold text-[var(--foreground)]">Your data, always yours</h3>
+              <p className="mt-1 text-xs leading-5 text-[var(--muted)]">
                 Cancel a paid plan without losing access to your saved links, bookmarks, and local library.
               </p>
             </div>
           </div>
-          <div className="flex gap-3">
-            <Cloud className="mt-0.5 shrink-0 text-[#678144]" size={22} />
+          <div className="flex gap-3.5">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)] text-[var(--accent-foreground)]">
+              <Cloud size={18} />
+            </span>
             <div>
-              <h3 className="text-sm font-bold text-[#181b14]">Sync for everyone</h3>
-              <p className="mt-1 text-xs leading-5 text-[#606458]">
+              <h3 className="text-sm font-bold text-[var(--foreground)]">Sync for everyone</h3>
+              <p className="mt-1 text-xs leading-5 text-[var(--muted)]">
                 Free and paid accounts sync smoothly across your phone, tablet, browser, and computer.
               </p>
             </div>
           </div>
-          <div className="flex gap-3">
-            <LockKeyhole className="mt-0.5 shrink-0 text-[#678144]" size={22} />
+          <div className="flex gap-3.5">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)] text-[var(--accent-foreground)]">
+              <LockKeyhole size={18} />
+            </span>
             <div>
-              <h3 className="text-sm font-bold text-[#181b14]">Secure checkout</h3>
-              <p className="mt-1 text-xs leading-5 text-[#606458]">
+              <h3 className="text-sm font-bold text-[var(--foreground)]">Secure checkout</h3>
+              <p className="mt-1 text-xs leading-5 text-[var(--muted)]">
                 Whop handles transactions, local currencies, taxes, and instant cancellation controls.
               </p>
             </div>
           </div>
         </section>
 
-        <p className="mt-7 text-center text-xs leading-5 text-[#858e7f]">
+        <p className="mt-7 text-center text-xs leading-5 text-[var(--muted)]">
           Rates are processed via Whop in the plan currency. Taxes, conversion, and regional fees are calculated during checkout. Existing Apple subscriptions remain managed through your Apple ID.
         </p>
-        <p className="mt-3 text-center text-xs text-[#929b8e]">
-          <Link className="underline hover:text-[#181b14]" href="/terms">
+        <p className="mt-3 text-center text-xs text-[var(--muted)]">
+          <Link className="underline hover:text-[var(--foreground)]" href="/terms">
             Terms of Service
           </Link>{' '}
           ·{' '}
-          <Link className="underline hover:text-[#181b14]" href="/refund">
+          <Link className="underline hover:text-[var(--foreground)]" href="/refund">
             Refund Policy
           </Link>
         </p>
