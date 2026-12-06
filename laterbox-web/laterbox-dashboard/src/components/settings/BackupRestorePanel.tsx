@@ -113,78 +113,78 @@ export function BackupRestorePanel() {
     !collections.some(existing => existing.name.trim().toLowerCase() === c.name.trim().toLowerCase())
   ).length ?? 0;
   return (
-    <section className="rounded-3xl border border-[#e4e0d5] bg-white p-6 sm:p-7 space-y-5" aria-label="Backup and restore">
+    <section className="rounded-3xl border border-[var(--border)] bg-[var(--card)] p-6 sm:p-7 space-y-5" aria-label="Backup and restore">
       <div className="space-y-1">
-        <h2 className="flex items-center gap-2 text-base font-extrabold text-[#171711]">
+        <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--foreground)]">
           <ShieldCheck className="h-5 w-5" /> Backup & Restore
         </h2>
-        <p className="text-xs leading-relaxed text-[#6c6b63]">
+        <p className="text-xs leading-relaxed text-[var(--muted)]">
           Create a password-protected backup of the items on this browser, collections,
           notes and locally available attachments. No password is uploaded.
         </p>
       </div>
-      <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
+      <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-800 dark:text-amber-200">
         <AlertTriangle className="mr-1 inline h-4 w-4 align-text-bottom" />
         Browser backups are not yet compatible with iOS .laterbox archives.
         Cloud-only attachment bytes may be unavailable; we report any omissions.
         Encrypted backups have a 60 MB limit and should be kept somewhere safe.
       </div>
 
-      <div className="space-y-3 rounded-2xl border border-[#e4e0d5] bg-[#faf9f5] p-4">
-        <h3 className="flex items-center gap-2 text-sm font-bold text-[#171711]">
+      <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--subtle)] p-4">
+        <h3 className="flex items-center gap-2 text-sm font-bold text-[var(--foreground)]">
           <Download className="h-4 w-4" /> Export encrypted backup
         </h3>
         <div className="grid gap-2 sm:grid-cols-2">
           <input aria-label="Backup password" type="password" autoComplete="new-password"
             placeholder="Password (8+ characters)" value={exportPassword}
             onChange={event => setExportPassword(event.target.value)}
-            className="w-full rounded-xl border border-[#e4e0d5] bg-white px-3 py-2.5 text-sm" />
+            className="w-full rounded-xl border border-[var(--border)] bg-[var(--field)] px-3 py-2.5 text-sm text-[var(--foreground)] outline-none focus:border-[var(--accent)]" />
           <input aria-label="Confirm backup password" type="password" autoComplete="new-password"
             placeholder="Confirm password" value={confirmPassword}
             onChange={event => setConfirmPassword(event.target.value)}
-            className="w-full rounded-xl border border-[#e4e0d5] bg-white px-3 py-2.5 text-sm" />
+            className="w-full rounded-xl border border-[var(--border)] bg-[var(--field)] px-3 py-2.5 text-sm text-[var(--foreground)] outline-none focus:border-[var(--accent)]" />
         </div>
         <button type="button" onClick={() => void exportEncrypted()} disabled={busy}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#171711] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">
+          className="inline-flex items-center gap-2 rounded-xl bg-[var(--primary)] px-4 py-2.5 text-xs font-bold text-[var(--primary-foreground)] transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer">
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileArchive className="h-4 w-4" />}
           Download encrypted .laterboxweb
         </button>
       </div>
 
-      <div className="space-y-3 rounded-2xl border border-[#e4e0d5] bg-[#faf9f5] p-4">
-        <h3 className="flex items-center gap-2 text-sm font-bold text-[#171711]">
+      <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--subtle)] p-4">
+        <h3 className="flex items-center gap-2 text-sm font-bold text-[var(--foreground)]">
           <Upload className="h-4 w-4" /> Preview and restore
         </h3>
         <input aria-label="Choose LaterBox Web backup" type="file" accept=".laterboxweb,application/octet-stream"
           onChange={event => { setFile(event.target.files?.[0] || null); setPreview(null); setError(null); }}
-          className="block max-w-full text-xs text-[#6c6b63] file:mr-3 file:rounded-lg file:border-0 file:bg-[#e6edb0] file:px-3 file:py-2 file:font-bold file:text-[#171711]" />
+          className="block max-w-full text-xs text-[var(--muted)] file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[var(--accent)] file:px-3 file:py-2 file:font-bold file:text-[var(--accent-foreground)] hover:file:brightness-95" />
         <input aria-label="Password for selected backup" type="password" autoComplete="off"
           placeholder="Backup password" value={importPassword}
           onChange={event => { setImportPassword(event.target.value); setPreview(null); }}
-          className="w-full rounded-xl border border-[#e4e0d5] bg-white px-3 py-2.5 text-sm" />
+          className="w-full rounded-xl border border-[var(--border)] bg-[var(--field)] px-3 py-2.5 text-sm text-[var(--foreground)] outline-none focus:border-[var(--accent)]" />
         <button type="button" disabled={busy || !file || !importPassword}
           onClick={() => void inspect()}
-          className="rounded-xl border border-[#e4e0d5] bg-white px-4 py-2.5 text-xs font-bold text-[#171711] disabled:opacity-50">
+          className="rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-2.5 text-xs font-bold text-[var(--foreground)] transition-colors hover:border-[var(--accent)] disabled:opacity-50 cursor-pointer">
           {busy ? 'Checking…' : 'Preview backup'}
         </button>
         {plan && (
-          <div className="space-y-2 rounded-xl border border-[#d0db84] bg-[#f3f7d9] p-3 text-xs text-[#171711]" role="status">
+          <div className="space-y-2 rounded-xl border border-[color-mix(in_srgb,var(--accent)_45%,transparent)] bg-[color-mix(in_srgb,var(--accent)_16%,var(--card))] p-3 text-xs text-[var(--foreground)]" role="status">
             <p className="font-bold">Preview: {plan.total} items, {plan.newItems} new, {plan.conflicts.length} existing IDs skipped</p>
             <p>{preview?.collections.length} collections ({newCollections} new) · {Object.keys(preview?.attachmentFiles || {}).length} file(s) available · {plan.unavailableAttachments} missing at export</p>
-            {plan.conflicts.length > 0 && <p className="text-[#6c6b63]">Existing titles include: {plan.conflicts.slice(0, 3).join(', ')}</p>}
+            {plan.conflicts.length > 0 && <p className="text-[var(--muted)]">Existing titles include: {plan.conflicts.slice(0, 3).join(', ')}</p>}
             <button type="button" onClick={() => void restore()} disabled={busy || (!plan.newItems && !newCollections)}
-              className="rounded-xl bg-[#171711] px-4 py-2.5 font-bold text-white disabled:opacity-50">
+              className="rounded-xl bg-[var(--primary)] px-4 py-2.5 font-bold text-[var(--primary-foreground)] transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer">
               {busy ? 'Restoring…' : 'Restore new items'}
             </button>
           </div>
         )}
       </div>
 
-      {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-800">{error}</p>}
-      {message && <p role="status" className="flex items-start gap-2 rounded-xl bg-[#e6edb0] px-3 py-2 text-xs font-semibold text-[#171711]">
+      {error && <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-500">{error}</p>}
+      {message && <p role="status" className="flex items-start gap-2 rounded-xl bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-[var(--accent-foreground)]">
         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /> {message}
       </p>}
-      <p className="text-[11px] leading-relaxed text-[#77756d]">
+      <p className="text-[11px] leading-relaxed text-[var(--muted)]">
         Restore is additive and skips existing IDs. It does not overwrite or delete items.
         Browser storage and cloud synchronization are separate; confirm restored collections and attachments
         before relying on another device. Keep your backup until checked.
