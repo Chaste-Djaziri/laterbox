@@ -231,83 +231,60 @@ public actor LaterBoxAPIService {
         case userNotFound
     }
 
+    /// Send email exclusively through the LaterBox backend. No Supabase API key
+    /// or service credential is needed for the public delivery endpoint.
+    private func requestLaterBoxEmailCode(email: String, mode: String, password: String? = nil) async throws -> (Int, [String: Any]) {
+        guard let url = URL(string: "\(billingUrl)/api/auth/otp") else { throw URLError(.badURL) }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("no-store", forHTTPHeaderField: "Cache-Control")
+        var body = ["email": email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(), "mode": mode]
+        if let password { body["password"] = password }
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+        let payload = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+        return (http.statusCode, payload)
+    }
+
+    private func emailDeliveryError(status: Int, payload: [String: Any]) -> NSError {
+        NSError(domain: "LaterBoxAuth", code: status, userInfo: [
+            NSLocalizedDescriptionKey: payload["error"] as? String ?? "Could not send your verification code. Please try again."
+        ])
+    }
+
     public func requestEmailOTP(email: String) async throws -> SendOTPResult {
-        guard let url = URL(string: "\(supabaseUrl)/auth/v1/otp") else {
-            throw URLError(.badURL)
-        }
-        var req = URLRequest(url: url)
-        req.httpMethod = "POST"
-        for (k, v) in headers() { req.setValue(v, forHTTPHeaderField: k) }
-        let body = ["email": email, "create_user": false] as [String : Any]
-        req.httpBody = try JSONSerialization.data(withJSONObject: body)
-
-        let (data, response) = try await session.data(for: req)
-        guard let http = response as? HTTPURLResponse else {
-            throw URLError(.badServerResponse)
-        }
-
-        if (200...299).contains(http.statusCode) {
-            return .sent
-        }
-
-        if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-            let msg = ((json["msg"] as? String) ?? (json["message"] as? String) ?? "").lowercased()
-            let errorCode = ((json["error_code"] as? String) ?? "").lowercased()
-            if errorCode == "otp_disabled" ||
-               errorCode == "user_not_found" ||
-               msg.contains("signups not allowed") ||
-               msg.contains("user not found") {
-                return .userNotFound
-            }
-            if let customMsg = json["msg"] as? String ?? json["message"] as? String {
-                throw NSError(domain: "LaterBoxAuth", code: http.statusCode, userInfo: [NSLocalizedDescriptionKey: customMsg])
-            }
-        }
-
-        throw URLError(.userAuthenticationRequired)
+        let (status, payload) = try await requestLaterBoxEmailCode(email: email, mode: "login")
+        if (200...299).contains(status), payload["success"] as? Bool == true { return .sent }
+        if status == 404, payload["code"] as? String == "user_not_found" { return .userNotFound }
+        throw emailDeliveryError(status: status, payload: payload)
     }
 
     @discardableResult
     public func sendEmailOTP(email: String) async throws -> Bool {
-        let result = try await requestEmailOTP(email: email)
-        switch result {
-        case .sent:
-            return true
+        switch try await requestEmailOTP(email: email) {
+        case .sent: return true
         case .userNotFound:
-            throw NSError(domain: "LaterBoxAuth", code: 422, userInfo: [NSLocalizedDescriptionKey: "User not found"])
+            throw NSError(domain: "LaterBoxAuth", code: 404, userInfo: [NSLocalizedDescriptionKey: "No LaterBox account found. Create an account first."])
+        }
+    }
+
+    public func resendSignupOTP(email: String) async throws {
+        let (status, payload) = try await requestLaterBoxEmailCode(email: email, mode: "resend_signup")
+        guard (200...299).contains(status), payload["success"] as? Bool == true else {
+            throw emailDeliveryError(status: status, payload: payload)
         }
     }
 
     public func signUp(email: String, password: String) async throws -> (requiresConfirmation: Bool, userId: String?) {
-        guard let url = URL(string: "\(supabaseUrl)/auth/v1/signup") else {
-            throw URLError(.badURL)
+        let (status, payload) = try await requestLaterBoxEmailCode(email: email, mode: "signup", password: password)
+        guard (200...299).contains(status), payload["success"] as? Bool == true,
+              payload["requiresConfirmation"] as? Bool == true else {
+            throw emailDeliveryError(status: status, payload: payload)
         }
-        var req = URLRequest(url: url)
-        req.httpMethod = "POST"
-        for (k, v) in headers() { req.setValue(v, forHTTPHeaderField: k) }
-        let body = ["email": email, "password": password]
-        req.httpBody = try JSONSerialization.data(withJSONObject: body)
-
-        let (data, response) = try await session.data(for: req)
-        guard let http = response as? HTTPURLResponse else {
-            throw URLError(.badServerResponse)
-        }
-
-        if (200...299).contains(http.statusCode) {
-            if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-                let hasAccessToken = (json["access_token"] as? String) != nil
-                let user = (json["user"] as? [String: Any]) ?? json
-                let userId = user["id"] as? String
-                return (!hasAccessToken, userId)
-            }
-            return (true, nil)
-        }
-
-        if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           let msg = json["msg"] as? String ?? json["message"] as? String ?? json["error_description"] as? String {
-            throw NSError(domain: "LaterBoxAuth", code: http.statusCode, userInfo: [NSLocalizedDescriptionKey: msg])
-        }
-        throw URLError(.userAuthenticationRequired)
+        // Never start a native session until the emailed code is verified.
+        return (true, payload["userId"] as? String)
     }
 
     public func signInWithPassword(email: String, password: String) async throws -> (accessToken: String, refreshToken: String?, userId: String) {

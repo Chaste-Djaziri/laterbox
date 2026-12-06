@@ -1969,6 +1969,7 @@ extension LaterAITests {
         let (requiresConfirmation, userId) = try await api.signUp(email: email, password: password)
         #expect(requiresConfirmation)
         #expect(userId == "ci-fixture-user")
+        try await api.resendSignupOTP(email: email)
 
         // Deterministic 8-digit OTP supplied by the isolated test backend.
         let token = "12345678"
@@ -2041,13 +2042,37 @@ private final class NativeTestBackend: @unchecked Sendable {
         let payload: [String: Any]
         let status: Int
         switch path {
-        case "/auth/v1/otp":
-            status = signedUp ? 200 : 422
-            payload = signedUp ? [:] : ["error_code": "user_not_found"]
-        case "/auth/v1/signup":
-            signedUp = true
-            status = 200
-            payload = ["user": ["id": "ci-fixture-user"]]
+        case "/api/auth/otp":
+            // Reject the old Supabase mail delivery endpoints by not providing
+            // fixtures for them. The request must target the LaterBox app host.
+            guard request.url?.host == "app.laterbox.dev",
+                  request.value(forHTTPHeaderField: "apikey") == nil else {
+                return (400, Data("{}".utf8))
+            }
+            var bodyData = request.httpBody ?? Data()
+            if bodyData.isEmpty, let stream = request.httpBodyStream {
+                stream.open()
+                defer { stream.close() }
+                var buffer = [UInt8](repeating: 0, count: 1024)
+                while stream.hasBytesAvailable {
+                    let count = stream.read(&buffer, maxLength: 1024)
+                    if count <= 0 { break }
+                    bodyData.append(contentsOf: buffer.prefix(count))
+                }
+            }
+            let body = (try? JSONSerialization.jsonObject(with: bodyData)) as? [String: Any]
+            switch body?["mode"] as? String {
+            case "signup":
+                signedUp = true
+                status = 200
+                payload = ["success": true, "requiresConfirmation": true, "userId": "ci-fixture-user"]
+            case "login", "resend_signup":
+                status = signedUp ? 200 : 404
+                payload = signedUp ? ["success": true] : ["code": "user_not_found", "error": "No account found"]
+            default:
+                status = 400
+                payload = ["error": "Invalid OTP request"]
+            }
         case "/auth/v1/verify":
             // URLProtocol may receive POST bodies as streams rather than
             // request.httpBody. This fixture tests response parsing; the

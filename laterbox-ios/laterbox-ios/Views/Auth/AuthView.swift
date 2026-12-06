@@ -89,7 +89,7 @@ struct AuthView: View {
                 ? "No account found for \(email). Create a password before we send your verification code."
                 : "Enter the password for \(email)."
         case .verifyOTP:
-            return "We sent an 8-digit code to \(email)."
+            return "We sent a verification code to \(email)."
         case .resolveLocalData(let count, _, _, _):
             return "You have \(count) item\(count == 1 ? "" : "s") saved on this device. Choose how to sync."
         }
@@ -103,7 +103,7 @@ struct AuthView: View {
         case .enterPassword:
             return password.count < 6
         case .verifyOTP:
-            return otpCode.count != 8
+            return !(6...8).contains(otpCode.count)
         case .resolveLocalData:
             return false
         }
@@ -415,7 +415,7 @@ struct AuthView: View {
                     inputSurface {
                         Image(systemName: "number")
                             .foregroundStyle(secondaryText)
-                        TextField("", text: $otpCode, prompt: Text("8-digit code").foregroundColor(secondaryText))
+                        TextField("", text: $otpCode, prompt: Text("Verification code").foregroundColor(secondaryText))
                             .font(.system(size: 21, weight: .semibold, design: .monospaced))
                             .foregroundStyle(primaryText)
                             .tint(primaryText)
@@ -617,13 +617,8 @@ struct AuthView: View {
                     .padding(.top, 18)
                 } else if case .verifyOTP(let type) = step {
                     HStack(spacing: 16) {
-                        Button("Resend code") {
-                            if type == "signup" && !password.isEmpty {
-                                submitPassword(isSignUp: true)
-                            } else {
-                                submitEmail()
-                            }
-                        }
+                        Button("Resend code") { resendCode(type: type) }
+                        .disabled(isLoading)
                         Text("·").foregroundStyle(secondaryText)
                         Button("Use a different email") {
                             withAnimation(.easeInOut(duration: 0.2)) {
@@ -794,20 +789,18 @@ struct AuthView: View {
         Task {
             do {
                 if isSignUp {
-                    let (requiresConfirmation, userId) = try await LaterBoxAPIService.shared.signUp(
+                    _ = try await LaterBoxAPIService.shared.signUp(
                         email: cleanEmail,
                         password: password
                     )
                     await MainActor.run {
                         isLoading = false
                         LBHaptic.success()
-                        if requiresConfirmation {
-                            infoMessage = "Verification code sent to your email."
-                            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                                step = .verifyOTP(type: "signup")
-                            }
-                        } else if let userId {
-                            finishAuth(token: "", refreshToken: nil, userId: userId)
+                        password = ""
+                        otpCode = ""
+                        infoMessage = "Verification code sent to your email."
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                            step = .verifyOTP(type: "signup")
                         }
                     }
                 } else {
@@ -907,11 +900,35 @@ struct AuthView: View {
         }
     }
 
+    private func resendCode(type: String) {
+        guard !isLoading else { return }
+        isLoading = true
+        errorMessage = nil
+        infoMessage = nil
+        let cleanEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        Task {
+            do {
+                if type == "signup" {
+                    try await LaterBoxAPIService.shared.resendSignupOTP(email: cleanEmail)
+                } else {
+                    _ = try await LaterBoxAPIService.shared.sendEmailOTP(email: cleanEmail)
+                }
+                otpCode = ""
+                infoMessage = "A new verification code was sent."
+                LBHaptic.success()
+            } catch {
+                errorMessage = error.localizedDescription
+                LBHaptic.error()
+            }
+            isLoading = false
+        }
+    }
+
     // MARK: - Code Verification
     private func verifyCode(type: String) {
         let cleanToken = otpCode.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard cleanToken.count == 8 else {
-            errorMessage = "Please enter the complete 8-digit code."
+        guard (6...8).contains(cleanToken.count), cleanToken.allSatisfy(\.isNumber) else {
+            errorMessage = "Please enter the complete verification code."
             LBHaptic.error()
             return
         }

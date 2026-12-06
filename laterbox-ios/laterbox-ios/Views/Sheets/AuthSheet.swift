@@ -49,7 +49,7 @@ public struct AuthSheet: View {
 
                         Text(step == .enterEmail
                              ? "Enter your email to unlock multi-device cloud sync and Pro features."
-                             : "We sent a 6-digit confirmation code to \(email).")
+                             : "We sent a verification code to \(email).")
                             .font(.subheadline)
                             .foregroundColor(.secondary)
                             .multilineTextAlignment(.center)
@@ -105,12 +105,14 @@ public struct AuthSheet: View {
                         .disabled(email.isEmpty || isLoading)
                     } else {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("6-Digit Verification Code")
+                            Text("Verification Code")
                                 .font(.caption.weight(.semibold))
                                 .foregroundColor(.secondary)
 
-                            TextField("123456", text: $otpCode)
+                            TextField("Verification code", text: $otpCode)
                                 .keyboardType(.numberPad)
+                                .textContentType(.oneTimeCode)
+                                .onChange(of: otpCode) { _, value in otpCode = String(value.filter(\.isNumber).prefix(8)) }
                                 .font(.title3.weight(.bold).monospaced())
                                 .padding(14)
                                 .background(surface, in: RoundedRectangle(cornerRadius: 14))
@@ -132,7 +134,7 @@ public struct AuthSheet: View {
                             .foregroundColor(.black)
                             .clipShape(RoundedRectangle(cornerRadius: 16))
                         }
-                        .disabled(otpCode.count < 6 || isLoading)
+                        .disabled(!(6...8).contains(otpCode.count) || isLoading)
 
                         Button("Use a different email") {
                             step = .enterEmail
@@ -169,7 +171,7 @@ public struct AuthSheet: View {
                 isLoading = false
                 LBHaptic.success()
             } catch {
-                errorMessage = "Could not send verification code. Please try again."
+                errorMessage = error.localizedDescription
                 isLoading = false
             }
         }
@@ -180,7 +182,7 @@ public struct AuthSheet: View {
         errorMessage = nil
         Task {
             do {
-                let (token, refreshToken, userId) = try await LaterBoxAPIService.shared.verifyOTP(email: email.trimmingCharacters(in: .whitespaces), token: otpCode.trimmingCharacters(in: .whitespaces))
+                let (token, refreshToken, userId) = try await LaterBoxAPIService.shared.verifyOTP(email: email.trimmingCharacters(in: .whitespaces), token: otpCode.trimmingCharacters(in: .whitespaces), type: "email")
                 coordinator.setSession(email: email, userId: userId, token: token, refreshToken: refreshToken)
                 isLoading = false
                 dismiss()
