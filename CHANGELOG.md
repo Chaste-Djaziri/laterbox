@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Web / Dashboard item detail & notes theming]** Replace hardcoded light-only surfaces, white dividers, unreadable light badges, and fixed green accents across `ItemDetailView`, `NoteEditor`, `TaskGroupChecklist`, `ArticleReader`, and the embedded item detail toolbar with semantic theme tokens and the active app accent.
+
 - **[Web / Dashboard theme variant]** Bind Tailwind CSS v4 `dark:` utilities to `data-laterbox-theme="dark"` so light-mode warning and status text never switches to dark-mode colors when the OS is in dark mode.
 
 - **[Web / Dashboard tab & settings theming]** Add horizontal scroll indicators to Settings top tabs and replace remaining hardcoded green banners, icons, buttons, and accents across all Settings sub-pages and dashboard tab pages (`/today`, `/downloads`, `/tutorial`, `/earn`, `/help`) with the active app accent and light/dark theme tokens.
