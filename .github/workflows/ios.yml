@@ -123,20 +123,10 @@ jobs:
           echo "ASC_KEY_PATH=$ASC_KEY_PATH" >> "$GITHUB_ENV"
           export ASC_KEY_PATH
           python laterbox-ios/ci/signing.py
-      - name: Keep marketing version and increment TestFlight build
+      - name: Resolve current marketing version and next TestFlight build
         run: python laterbox-ios/ci/app_store.py prepare
-      - name: Archive native app and embedded share extension
-        run: |
-          xcodebuild -project laterbox-ios/laterbox-ios.xcodeproj -scheme laterbox-ios \
-            -configuration Release -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/LaterBox.xcarchive" \
-            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY='Apple Distribution' DEVELOPMENT_TEAM=LS42X27YFY \
-            MARKETING_VERSION="$IOS_VERSION" CURRENT_PROJECT_VERSION="$IOS_BUILD" archive
-          python laterbox-ios/ci/verify_archive.py "$RUNNER_TEMP/LaterBox.xcarchive"
-      - name: Export IPA
-        run: |
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/LaterBox.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/IPA"
+      - name: Archive, export and upload to TestFlight
+        run: python laterbox-ios/ci/archive_and_upload.py
       - uses: actions/upload-artifact@v6
         with:
           name: laterbox-ios-${{ env.IOS_VERSION }}-${{ env.IOS_BUILD }}
@@ -149,12 +139,12 @@ jobs:
           name: laterbox-ios-changelog-${{ github.run_id }}
           path: CHANGELOG.md
           if-no-files-found: error
-      - name: Upload to existing TestFlight app
-        run: |
-          IPA_PATH=$(find "$RUNNER_TEMP/IPA" -name '*.ipa' -type f -print -quit)
-          test -n "$IPA_PATH"
-          xcrun altool --upload-app --type ios --file "$IPA_PATH" \
-            --apiKey "$APP_STORE_CONNECT_KEY_ID" --apiIssuer "$APP_STORE_CONNECT_ISSUER_ID"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: laterbox-ios-upload-logs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/IOSUploadAttempt*.log
+          if-no-files-found: ignore
       - name: Verify Apple processing
         run: python laterbox-ios/ci/app_store.py verify
       - name: Remove temporary signing credentials

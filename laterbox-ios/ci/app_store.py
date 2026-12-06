@@ -61,9 +61,13 @@ def version(value):
     parts = tuple(int(part) for part in match.group(1).split("."))
     return parts + (0,) * (3 - len(parts))
 
-def release_numbers(metadata, builds, store_versions):
+def release_numbers(metadata, builds, store_versions, *, rejected_version=None, rejected_build=None):
     selected = version(metadata["version"])
     approved = [version(sv["attributes"]["versionString"]) for sv in store_versions if sv.get("attributes", {}).get("versionString")]
+    # Apple may close a train between metadata lookup and upload, or the
+    # version listing may lag the upload service. Never retry that train.
+    if rejected_version is not None:
+        approved.append(version(rejected_version))
     if approved:
         highest_approved = max(approved)
         if selected <= highest_approved:
@@ -71,6 +75,8 @@ def release_numbers(metadata, builds, store_versions):
     # Marketing versions change only when explicitly edited in laterbox-ios/version.json (or required by App Store history).
     # TestFlight uploads advance CFBundleVersion independently.
     baseline = max([int(metadata["buildNumber"])] + [version(b["attributes"]["version"])[0] for b in builds])
+    if rejected_build is not None:
+        baseline = max(baseline, int(rejected_build))
     if baseline >= 9999: raise ValueError("Build number requires a new numbering scheme")
     return ".".join(map(str, selected)), str(baseline + 1)
 
@@ -87,21 +93,31 @@ def existing_app():
         raise RuntimeError("Existing App Store Connect app identity does not match pro.micorp.laterbox")
     return app["id"]
 
+def read_release_numbers(metadata, *, rejected_version=None, rejected_build=None):
+    """Refresh authoritative release history; API failures must stop the release."""
+    app = existing_app()
+    builds = records(f"/v1/builds?filter[app]={app}&limit=200")
+    store_versions = records(f"/v1/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=200")
+    return release_numbers(metadata, builds, store_versions,
+                           rejected_version=rejected_version, rejected_build=rejected_build)
+
+
+def write_release_env(marketing, build):
+    with open(os.environ["GITHUB_ENV"], "a") as out:
+        out.write(f"IOS_VERSION={marketing}\nIOS_BUILD={build}\n")
+    print(f"Existing app {BUNDLE}: version {marketing}, build {build}", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=["prepare", "verify"])
     parser.add_argument("--metadata", default=str(Path(__file__).resolve().parents[1] / "version.json"))
     args = parser.parse_args()
-    app = existing_app()
-    path = f"/v1/builds?filter[app]={app}&limit=200"
     if args.mode == "prepare":
-        builds = records(path)
-        store_versions = records(f"/v1/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=200")
-        marketing, build = release_numbers(json.loads(Path(args.metadata).read_text()), builds, store_versions)
-        with open(os.environ["GITHUB_ENV"], "a") as out:
-            out.write(f"IOS_VERSION={marketing}\nIOS_BUILD={build}\n")
-        print(f"Existing app {BUNDLE}: version {marketing}, build {build}")
+        write_release_env(*read_release_numbers(json.loads(Path(args.metadata).read_text())))
     else:
+        app = existing_app()
+        path = f"/v1/builds?filter[app]={app}&limit=200"
         deadline = time.monotonic() + 1200
         while time.monotonic() < deadline:
             matches = [b for b in records(path) if b["attributes"]["version"] == os.environ["IOS_BUILD"]]
