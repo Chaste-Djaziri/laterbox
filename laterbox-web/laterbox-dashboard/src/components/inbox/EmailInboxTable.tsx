@@ -882,7 +882,7 @@ export function EmailInboxTable({
                   if (el) el.indeterminate = somePagedSelected && !allPagedSelected;
                 }}
                 onChange={toggleSelectAll}
-                className="w-4 h-4 rounded border-[#c2beb3] accent-[#171711] cursor-pointer"
+                className="laterbox-checkbox w-4 h-4 rounded border-[#c2beb3] cursor-pointer"
                 title="Select all"
               />
               <button
@@ -1494,9 +1494,9 @@ export function EmailInboxTable({
                     openItemDetails(item.id);
                   }
                 }}
-                className={`laterbox-email-row ${isSeen ? 'laterbox-email-row-seen' : ''} group relative flex items-center gap-2.5 sm:gap-3 px-3 sm:px-4 py-2.5 transition-colors cursor-pointer select-none overflow-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#7a9055] last:rounded-b-2xl ${
+                className={`laterbox-email-row ${isSeen ? 'laterbox-email-row-seen' : ''} ${isSelected ? 'laterbox-email-row-selected' : ''} group relative flex items-center gap-2.5 sm:gap-3 px-3 sm:px-4 py-2.5 transition-colors cursor-pointer select-none overflow-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)] last:rounded-b-2xl ${
                   isSelected
-                    ? 'bg-[#f5f8df] hover:bg-[#eef3d0]'
+                    ? ''
                     : isSeen
                       ? 'bg-[#f4f2eb] hover:bg-[#eceae0]'
                       : 'bg-white hover:bg-[#faf8f5]'
@@ -1512,7 +1512,7 @@ export function EmailInboxTable({
                     type="checkbox"
                     checked={isSelected}
                     onChange={() => {}}
-                    className="w-4 h-4 rounded border-[#c2beb3] accent-[#171711] cursor-pointer"
+                    className="laterbox-checkbox w-4 h-4 rounded border-[#c2beb3] cursor-pointer"
                   />
                 </div>
 
