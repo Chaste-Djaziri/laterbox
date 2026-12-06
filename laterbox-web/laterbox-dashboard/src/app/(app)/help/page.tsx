@@ -371,15 +371,15 @@ export default function HelpPage() {
   return (
     <div className="flex-1 w-full min-w-0 min-h-[calc(100vh-65px)] flex flex-col p-4 md:p-6 lg:p-8 space-y-6 overflow-y-auto">
       {/* Main Navigation Tabs */}
-      <div className="w-full min-h-[3.75rem] overflow-x-auto overflow-y-hidden border-b border-[#e4e0d5] px-0.5 pt-2 pb-3">
-        <div className="flex min-w-max items-center gap-2 py-1 md:min-w-0 md:flex-wrap">
+      <div className="w-full rounded-2xl border border-[var(--border)] bg-[var(--card)] p-1.5 shadow-2xs overflow-x-auto scrollbar-none">
+        <div className="flex min-w-max items-center gap-1 md:min-w-0 md:flex-wrap">
         <button
           type="button"
           onClick={() => setActiveTab('faq')}
-          className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+          className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-xl border text-xs transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'faq'
-              ? 'bg-[#171711] text-[#e6edb0] shadow-xs'
-              : 'bg-white border border-[#e4e0d5] text-[#6c6b63] hover:text-[#171711] hover:bg-[#f7f5ee]'
+              ? 'border-[var(--accent)] bg-[var(--accent)] font-bold text-[var(--accent-foreground)] shadow-2xs'
+              : 'border-transparent font-semibold text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--subtle)]'
           }`}
         >
           <HelpCircle className="w-3.5 h-3.5" />
@@ -389,10 +389,10 @@ export default function HelpPage() {
         <button
           type="button"
           onClick={() => setActiveTab('report')}
-          className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+          className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-xl border text-xs transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'report'
-              ? 'bg-[#171711] text-[#e6edb0] shadow-xs'
-              : 'bg-white border border-[#e4e0d5] text-[#6c6b63] hover:text-[#171711] hover:bg-[#f7f5ee]'
+              ? 'border-[var(--accent)] bg-[var(--accent)] font-bold text-[var(--accent-foreground)] shadow-2xs'
+              : 'border-transparent font-semibold text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--subtle)]'
           }`}
         >
           <Bug className="w-3.5 h-3.5" />
@@ -402,18 +402,18 @@ export default function HelpPage() {
         <button
           type="button"
           onClick={() => setActiveTab('tickets')}
-          className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer relative ${
+          className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-xl border text-xs transition-all flex items-center gap-2 cursor-pointer relative ${
             activeTab === 'tickets'
-              ? 'bg-[#171711] text-[#e6edb0] shadow-xs'
-              : 'bg-white border border-[#e4e0d5] text-[#6c6b63] hover:text-[#171711] hover:bg-[#f7f5ee]'
+              ? 'border-[var(--accent)] bg-[var(--accent)] font-bold text-[var(--accent-foreground)] shadow-2xs'
+              : 'border-transparent font-semibold text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--subtle)]'
           }`}
         >
           <Inbox className="w-3.5 h-3.5" />
           <span>My Requests</span>
           {tickets.length > 0 && (
             <span
-              className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
-                activeTab === 'tickets' ? 'bg-[#e6edb0] text-[#171711]' : 'bg-[#171711] text-white'
+              className={`px-1.5 py-0.5 rounded-full text-[10px] font-black leading-none ${
+                activeTab === 'tickets' ? 'bg-[#171711] text-[var(--accent)]' : 'bg-[var(--accent)] text-[var(--accent-foreground)]'
               }`}
             >
               {tickets.length}
@@ -581,8 +581,8 @@ export default function HelpPage() {
                         onClick={() => setCategory(tab.id as any)}
                         className={`p-2.5 rounded-xl border text-xs font-bold flex items-center gap-2 justify-center transition-all cursor-pointer ${
                           category === tab.id
-                            ? 'bg-[#171711] text-[#e6edb0] border-[#171711] shadow-2xs'
-                            : 'bg-[#f7f5ee] border-[#e4e0d5] text-[#6c6b63] hover:text-[#171711]'
+                            ? 'bg-[var(--accent)] text-[var(--accent-foreground)] border-[var(--accent)] shadow-2xs'
+                            : 'bg-[var(--subtle)] border-[var(--border)] text-[var(--muted)] hover:text-[var(--foreground)] hover:border-[var(--accent)]'
                         }`}
                       >
                         {tab.icon}
@@ -652,7 +652,7 @@ export default function HelpPage() {
                     type="checkbox"
                     checked={includeDiagnostics}
                     onChange={(e) => setIncludeDiagnostics(e.target.checked)}
-                    className="w-4 h-4 rounded border-[#e4e0d5] text-[#171711] focus:ring-[#171711] cursor-pointer"
+                    className="laterbox-checkbox w-4 h-4 rounded border-[var(--border)] cursor-pointer"
                   />
                 </div>
 
@@ -667,7 +667,7 @@ export default function HelpPage() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#171711] text-[#e6edb0] font-bold text-xs hover:bg-[#2c2b22] transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-foreground)] font-bold text-xs hover:brightness-95 transition-all disabled:opacity-50 cursor-pointer shadow-xs"
                   >
                     {isSubmitting ? (
                       <>
@@ -716,7 +716,7 @@ export default function HelpPage() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('report')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#171711] text-[#e6edb0] text-xs font-bold hover:bg-[#2c2b22] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--accent)] text-[var(--accent-foreground)] text-xs font-bold hover:brightness-95 transition-all cursor-pointer"
                 >
                   <Bug className="w-3.5 h-3.5" />
                   <span>New Report</span>
@@ -748,7 +748,7 @@ export default function HelpPage() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('report')}
-                  className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#171711] text-[#e6edb0] text-xs font-bold cursor-pointer"
+                  className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--accent)] text-[var(--accent-foreground)] text-xs font-bold hover:brightness-95 cursor-pointer"
                 >
                   <Bug className="w-3 h-3" />
                   <span>Report a Problem</span>
@@ -779,8 +779,8 @@ export default function HelpPage() {
                       return (
                         <tr
                           key={ticket.id}
-                          className={`hover:bg-[#fbfaf7] transition-colors ${
-                            isSelected ? 'bg-[#e6edb0]/20' : ''
+                          className={`hover:bg-[var(--subtle)] transition-colors ${
+                            isSelected ? 'bg-[color-mix(in_srgb,var(--accent)_18%,transparent)]' : ''
                           }`}
                         >
                           <td className="py-2.5 px-3 font-mono font-bold text-[#171711] whitespace-nowrap">
