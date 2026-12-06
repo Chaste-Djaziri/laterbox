@@ -300,7 +300,11 @@ html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-tabs > button [cl
 }
 html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-rows {
   background: #222426;
-  border-color: rgba(255,255,255,.075) !important;
+  border-color: rgba(255,255,255,.06) !important;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-rows > *,
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-row {
+  border-color: rgba(255,255,255,.06) !important;
 }
 html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-row {
   background: #222426 !important;
