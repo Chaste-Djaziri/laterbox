@@ -142,17 +142,17 @@ export default function InAppGuidePage() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-      <header className="overflow-hidden rounded-3xl border border-[#e4e0d5] bg-[#171711] text-white shadow-sm">
+    <main className="w-full px-3 py-4 sm:px-4 sm:py-5 lg:px-5">
+      <header className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[#171711] text-white shadow-sm">
         <div className="grid gap-8 px-5 py-7 sm:px-8 sm:py-9 lg:grid-cols-[1fr_auto] lg:items-end">
           <div className="max-w-2xl">
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-[#e6edb0]">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-[var(--accent)]">
               <Zap className="size-3.5" aria-hidden="true" /><span>Quick start for your device</span>
             </div>
             <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Start saving with LaterBox</h1>
             <p className="mt-3 max-w-xl text-sm leading-6 text-white/70 sm:text-base">Choose your device for exact setup, capture, and organization instructions. Most people save their first item in under two minutes.</p>
           </div>
-          <div className="flex items-center gap-3 text-xs text-white/60"><ShieldCheck className="size-4 text-[#e6edb0]" aria-hidden="true" /><span>Version {APP_VERSION} · Local first and private</span></div>
+          <div className="flex items-center gap-3 text-xs text-white/60"><ShieldCheck className="size-4 text-[var(--accent)]" aria-hidden="true" /><span>Version {APP_VERSION} · Local first and private</span></div>
         </div>
       </header>
 
@@ -163,9 +163,9 @@ export default function InAppGuidePage() {
             const isDetected = device.id === detectedDevice;
             return (
               <button key={device.id} type="button" role="tab" aria-selected={isActive} aria-controls="device-guide" onClick={() => setActiveDevice(device.id)}
-                className={`relative inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#171711] focus-visible:ring-offset-2 ${isActive ? 'border-[#171711] bg-[#171711] text-white shadow-sm' : 'border-[#e4e0d5] bg-white text-[#59584f] hover:border-[#b9b4a6] hover:text-[#171711]'}`}>
+                className={`relative inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 ${isActive ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)] shadow-sm font-bold' : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--foreground)]'}`}>
                 <span className="[&>svg]:size-4">{device.icon}</span><span>{device.label}</span>
-                {isDetected && <span className={`rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider ${isActive ? 'bg-white/15 text-[#e6edb0]' : 'bg-[#eef2c8] text-[#494b1f]'}`}>This device</span>}
+                {isDetected && <span className={`rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider ${isActive ? 'bg-[#171711] text-[var(--accent)]' : 'bg-[color-mix(in_srgb,var(--accent)_28%,var(--subtle))] text-[var(--foreground)]'}`}>This device</span>}
               </button>
             );
           })}
@@ -173,21 +173,21 @@ export default function InAppGuidePage() {
       </nav>
 
       <section id="device-guide" role="tabpanel" className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="overflow-hidden rounded-3xl border border-[#e4e0d5] bg-white shadow-sm">
-          <div className="border-b border-[#e4e0d5] bg-[#fbfaf6] px-5 py-6 sm:px-7">
-            <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#77756c]">{guide.eyebrow}</p>
+        <div className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--card)] shadow-sm">
+          <div className="border-b border-[var(--border)] bg-[var(--subtle)] px-5 py-6 sm:px-7">
+            <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[var(--muted)]">{guide.eyebrow}</p>
             <div className="mt-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <div><h2 className="text-2xl font-extrabold tracking-tight text-[#171711]">{guide.label}</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-[#66645c]">{guide.intro}</p></div>
-              <Link href={guide.primaryHref} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#dce884] px-4 py-2.5 text-sm font-extrabold text-[#171711] transition hover:bg-[#d1df70] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#171711] focus-visible:ring-offset-2"><Download className="size-4" aria-hidden="true" />{guide.primaryAction}</Link>
+              <div><h2 className="text-2xl font-extrabold tracking-tight text-[var(--foreground)]">{guide.label}</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">{guide.intro}</p></div>
+              <Link href={guide.primaryHref} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-extrabold text-[var(--accent-foreground)] transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2"><Download className="size-4" aria-hidden="true" />{guide.primaryAction}</Link>
             </div>
           </div>
-          <ol className="divide-y divide-[#ece8de] px-5 sm:px-7">
+          <ol className="divide-y divide-[var(--border)] px-5 sm:px-7">
             {guide.steps.map((step, index) => (
               <li key={step.title} className="grid gap-4 py-6 sm:grid-cols-[3rem_1fr]">
-                <div className="flex size-11 items-center justify-center rounded-xl bg-[#f0eee6] text-[#393832] [&>svg]:size-5" aria-hidden="true">{step.icon}</div>
+                <div className="flex size-11 items-center justify-center rounded-xl bg-[var(--subtle)] border border-[var(--border)] text-[var(--foreground)] [&>svg]:size-5" aria-hidden="true">{step.icon}</div>
                 <div className="flex items-start gap-3">
-                  <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[#171711] text-[10px] font-extrabold text-white">{index + 1}</span>
-                  <div><h3 className="font-bold text-[#171711]">{step.title}</h3><p className="mt-1 text-sm leading-6 text-[#55544d]">{step.description}</p><p className="mt-2 rounded-lg bg-[#f7f5ee] px-3 py-2 text-xs leading-5 text-[#706e65]">{step.detail}</p></div>
+                  <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[10px] font-extrabold text-[var(--accent-foreground)]">{index + 1}</span>
+                  <div><h3 className="font-bold text-[var(--foreground)]">{step.title}</h3><p className="mt-1 text-sm leading-6 text-[var(--muted)]">{step.description}</p><p className="mt-2 rounded-lg bg-[var(--subtle)] border border-[var(--border)] px-3 py-2 text-xs leading-5 text-[var(--muted)]">{step.detail}</p></div>
                 </div>
               </li>
             ))}
@@ -195,38 +195,38 @@ export default function InAppGuidePage() {
         </div>
 
         <aside className="space-y-5 lg:sticky lg:top-6 lg:self-start" aria-label={`${guide.shortLabel} quick reference`}>
-          <div className="rounded-2xl border border-[#e4e0d5] bg-white p-5 shadow-sm">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#77756c]">Quick reference</p>
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 shadow-sm">
+            <p className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Quick reference</p>
             <div className="mt-4 space-y-4">
-              <div><p className="text-xs text-[#77756c]">Works with</p><p className="mt-1 text-sm font-semibold leading-5 text-[#24231f]">{guide.requirement}</p></div>
-              <div className="border-t border-[#ece8de] pt-4">
-                <p className="text-xs text-[#77756c]">{guide.captureLabel}</p>
-                <button type="button" onClick={copyCaptureShortcut} className="mt-2 flex min-h-11 w-full items-center justify-between rounded-xl border border-[#d9d5ca] bg-[#f7f5ee] px-3 py-2 text-left text-sm font-bold text-[#171711] transition hover:border-[#aaa597] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#171711]" aria-label={`Copy ${guide.captureKeys}`}>
-                  <span>{guide.captureKeys}</span>{copied ? <Check className="size-4 text-emerald-700" aria-hidden="true" /> : <Copy className="size-4 text-[#77756c]" aria-hidden="true" />}
+              <div><p className="text-xs text-[var(--muted)]">Works with</p><p className="mt-1 text-sm font-semibold leading-5 text-[var(--foreground)]">{guide.requirement}</p></div>
+              <div className="border-t border-[var(--border)] pt-4">
+                <p className="text-xs text-[var(--muted)]">{guide.captureLabel}</p>
+                <button type="button" onClick={copyCaptureShortcut} className="mt-2 flex min-h-11 w-full items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--subtle)] px-3 py-2 text-left text-sm font-bold text-[var(--foreground)] transition hover:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] cursor-pointer" aria-label={`Copy ${guide.captureKeys}`}>
+                  <span>{guide.captureKeys}</span>{copied ? <Check className="size-4 text-emerald-500" aria-hidden="true" /> : <Copy className="size-4 text-[var(--muted)]" aria-hidden="true" />}
                 </button>
-                <p className="mt-1.5 text-[11px] text-[#858279]" aria-live="polite">{copied ? 'Copied to clipboard' : 'Select to copy'}</p>
+                <p className="mt-1.5 text-[11px] text-[var(--muted)]" aria-live="polite">{copied ? 'Copied to clipboard' : 'Select to copy'}</p>
               </div>
             </div>
           </div>
-          <div className="rounded-2xl border border-[#dbe28f] bg-[#f2f5d5] p-5">
-            <div className="flex items-center gap-2 font-bold text-[#2d3014]"><CheckCircle2 className="size-4" aria-hidden="true" /><h2>Good to know</h2></div>
-            <ul className="mt-3 space-y-3">{guide.tips.map((tip) => <li key={tip} className="flex gap-2 text-xs leading-5 text-[#55582c]"><ChevronRight className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" /><span>{tip}</span></li>)}</ul>
+          <div className="rounded-2xl border border-[color-mix(in_srgb,var(--accent)_42%,transparent)] bg-[color-mix(in_srgb,var(--accent)_14%,var(--subtle))] p-5">
+            <div className="flex items-center gap-2 font-bold text-[var(--foreground)]"><CheckCircle2 className="size-4 text-[color-mix(in_srgb,var(--accent)_52%,var(--foreground)_48%)]" aria-hidden="true" /><h2>Good to know</h2></div>
+            <ul className="mt-3 space-y-3">{guide.tips.map((tip) => <li key={tip} className="flex gap-2 text-xs leading-5 text-[var(--muted)]"><ChevronRight className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" /><span>{tip}</span></li>)}</ul>
           </div>
-          <div className="rounded-2xl border border-[#e4e0d5] bg-[#171711] p-5 text-white">
-            <div className="flex items-center gap-2 font-bold"><CircleHelp className="size-4 text-[#e6edb0]" aria-hidden="true" /><h2>Need more help?</h2></div>
+          <div className="rounded-2xl border border-[var(--border)] bg-[#171711] p-5 text-white">
+            <div className="flex items-center gap-2 font-bold"><CircleHelp className="size-4 text-[var(--accent)]" aria-hidden="true" /><h2>Need more help?</h2></div>
             <p className="mt-2 text-xs leading-5 text-white/65">Connect your extension, browse downloads, or read the complete documentation.</p>
             <div className="mt-4 space-y-1">
-              <Link href="/extension/connect" className="flex min-h-11 items-center justify-between rounded-lg px-2 text-sm font-semibold hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e6edb0]">Connect extension <ArrowRight className="size-4" aria-hidden="true" /></Link>
-              <a href="https://docs.laterbox.dev" target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center justify-between rounded-lg px-2 text-sm font-semibold hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e6edb0]">Full documentation <ExternalLink className="size-4" aria-hidden="true" /></a>
+              <Link href="/extension/connect" className="flex min-h-11 items-center justify-between rounded-lg px-2 text-sm font-semibold hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]">Connect extension <ArrowRight className="size-4" aria-hidden="true" /></Link>
+              <a href="https://docs.laterbox.dev" target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center justify-between rounded-lg px-2 text-sm font-semibold hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]">Full documentation <ExternalLink className="size-4" aria-hidden="true" /></a>
             </div>
           </div>
         </aside>
       </section>
 
-      <section className="mt-5 grid gap-4 rounded-2xl border border-[#e4e0d5] bg-white p-5 sm:grid-cols-3 sm:p-6" aria-labelledby="every-device-title">
-        <div><Search className="size-5 text-[#777e2d]" aria-hidden="true" /><h2 id="every-device-title" className="mt-2 font-bold text-[#171711]">Search everything</h2><p className="mt-1 text-xs leading-5 text-[#6c6b63]">Find titles, notes, URLs, and summaries from one search.</p></div>
-        <div><ShieldCheck className="size-5 text-[#777e2d]" aria-hidden="true" /><h2 className="mt-2 font-bold text-[#171711]">Available offline</h2><p className="mt-1 text-xs leading-5 text-[#6c6b63]">The native apps keep a local library ready without a connection.</p></div>
-        <div><Globe2 className="size-5 text-[#777e2d]" aria-hidden="true" /><h2 className="mt-2 font-bold text-[#171711]">One account</h2><p className="mt-1 text-xs leading-5 text-[#6c6b63]">Sign in on your devices to keep saves and organization in sync.</p></div>
+      <section className="mt-5 grid gap-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 sm:grid-cols-3 sm:p-6" aria-labelledby="every-device-title">
+        <div><Search className="size-5 text-[color-mix(in_srgb,var(--accent)_52%,var(--foreground)_48%)]" aria-hidden="true" /><h2 id="every-device-title" className="mt-2 font-bold text-[var(--foreground)]">Search everything</h2><p className="mt-1 text-xs leading-5 text-[var(--muted)]">Find titles, notes, URLs, and summaries from one search.</p></div>
+        <div><ShieldCheck className="size-5 text-[color-mix(in_srgb,var(--accent)_52%,var(--foreground)_48%)]" aria-hidden="true" /><h2 className="mt-2 font-bold text-[var(--foreground)]">Available offline</h2><p className="mt-1 text-xs leading-5 text-[var(--muted)]">The native apps keep a local library ready without a connection.</p></div>
+        <div><Globe2 className="size-5 text-[color-mix(in_srgb,var(--accent)_52%,var(--foreground)_48%)]" aria-hidden="true" /><h2 className="mt-2 font-bold text-[var(--foreground)]">One account</h2><p className="mt-1 text-xs leading-5 text-[var(--muted)]">Sign in on your devices to keep saves and organization in sync.</p></div>
       </section>
     </main>
   );
