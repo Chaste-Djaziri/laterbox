@@ -202,6 +202,31 @@ html[data-laterbox-theme="dark"] .laterbox-app .laterbox-grain-sidebar {
   background: transparent;
 }
 
+/* Sidebar scroll-more indicator button (light & dark, accent-themed on hover) */
+.laterbox-app .laterbox-sidebar-scroll-btn {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: var(--border);
+  color: var(--muted);
+  box-shadow: 0 4px 12px rgba(23, 23, 17, 0.08);
+  backdrop-filter: blur(8px);
+}
+.laterbox-app .laterbox-sidebar-scroll-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-foreground);
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-sidebar-scroll-btn {
+  background: rgba(41, 44, 46, 0.92);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #c5cac4;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.36);
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-sidebar-scroll-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-foreground);
+}
+
 /* Settings inherits the dashboard's paper/graphite canvas.
    Restrict the remaining legacy neutral corrections to Settings so
    intentional branded illustrations and marketing pages are unchanged. */

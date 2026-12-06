@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  Archive, CalendarClock, CalendarDays, Check, CheckCircle2, Clock, Compass,
+  Archive, CalendarClock, CalendarDays, Check, CheckCircle2, ChevronDown, Clock, Compass,
   Crown, Download, FolderOpen, HelpCircle, Inbox, Minus, Pencil, Plus,
   Settings, Star, Trash2, X, Coins, ShieldCheck,
 } from 'lucide-react';
@@ -50,10 +50,32 @@ export function AppSidebar({ onOpenCapture }: AppSidebarProps) {
   const [tooltip, setTooltip] = useState<{ label: string; left: number; top: number } | null>(null);
 
   const sidebarRef = useRef<HTMLElement>(null);
+  const navScrollRef = useRef<HTMLDivElement>(null);
   const collectionPanelRef = useRef<HTMLDivElement>(null);
   const collectionButtonRef = useRef<HTMLButtonElement>(null);
   const collectionInputRef = useRef<HTMLInputElement>(null);
   const [panelAnchor, setPanelAnchor] = useState({ top: 88, arrowTop: 82 });
+  const [scrollCue, setScrollCue] = useState({ canScrollUp: false, canScrollDown: false });
+
+  const updateScrollCue = useCallback(() => {
+    const el = navScrollRef.current;
+    if (!el) return;
+    const canScrollUp = el.scrollTop > 4;
+    const canScrollDown = el.scrollTop + el.clientHeight < el.scrollHeight - 4;
+    setScrollCue(prev =>
+      prev.canScrollUp === canScrollUp && prev.canScrollDown === canScrollDown
+        ? prev
+        : { canScrollUp, canScrollDown }
+    );
+  }, []);
+
+  const handleScrollDown = () => {
+    const el = navScrollRef.current;
+    if (!el) return;
+    setTooltip(null);
+    const step = Math.max(180, Math.round(el.clientHeight * 0.65));
+    el.scrollBy({ top: step, behavior: 'smooth' });
+  };
 
   const updateCollectionPosition = useCallback(() => {
     const button = collectionButtonRef.current;
@@ -200,6 +222,31 @@ export function AppSidebar({ onOpenCapture }: AppSidebarProps) {
       ? [{ href: adminUrl, label: 'Admin', icon: ShieldCheck, isExternal: isExternalAdmin }]
       : []),
   ], [hasAdminAccess, adminUrl, isExternalAdmin]);
+
+  useEffect(() => {
+    const el = navScrollRef.current;
+    if (!el) return;
+    const frame = window.requestAnimationFrame(updateScrollCue);
+    const onScroll = () => updateScrollCue();
+    el.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', updateScrollCue);
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateScrollCue) : null;
+    observer?.observe(el);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      el.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', updateScrollCue);
+      observer?.disconnect();
+    };
+  }, [updateScrollCue, systemLinks.length]);
+
+  const navMask = scrollCue.canScrollUp && scrollCue.canScrollDown
+    ? 'linear-gradient(to bottom, transparent 0%, black 20px, black calc(100% - 48px), transparent 100%)'
+    : scrollCue.canScrollDown
+      ? 'linear-gradient(to bottom, black 0%, black calc(100% - 48px), transparent 100%)'
+      : scrollCue.canScrollUp
+        ? 'linear-gradient(to bottom, transparent 0%, black 20px, black 100%)'
+        : undefined;
 
   const isActive = (href: string) => {
     if (href === '/inbox') return pathname === '/inbox' || pathname === '/';
@@ -376,46 +423,68 @@ export function AppSidebar({ onOpenCapture }: AppSidebarProps) {
         <Plus className="h-[28px] w-[28px] transition-transform group-hover:rotate-90" strokeWidth={2.6} aria-hidden="true" />
       </button>
 
-      <div className="mt-4 min-h-0 w-full flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <nav aria-label="Dashboard navigation" className="flex flex-col items-center gap-1.5">
-          {coreLinks.map(renderLink)}
-        </nav>
+      <div className="relative mt-4 flex min-h-0 w-full flex-1 flex-col">
+        <div
+          ref={navScrollRef}
+          style={navMask ? { maskImage: navMask, WebkitMaskImage: navMask } : undefined}
+          className="min-h-0 w-full flex-1 overflow-y-auto overflow-x-hidden pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          <nav aria-label="Dashboard navigation" className="flex flex-col items-center gap-1.5">
+            {coreLinks.map(renderLink)}
+          </nav>
 
-        <div className="my-4 flex justify-center" aria-hidden="true"><span className="h-px w-9 bg-[#e5e2d6]" /></div>
+          <div className="my-4 flex justify-center" aria-hidden="true"><span className="h-px w-9 bg-[#e5e2d6]" /></div>
 
-        <div className="flex flex-col items-center gap-1.5">
-          <button
-            ref={collectionButtonRef}
-            type="button"
-            aria-label="Collections"
-            aria-expanded={collectionsOpen}
-            aria-controls="laterbox-collections-panel"
-            {...tooltipHandlers('Collections')}
-            onClick={() => {
-              setTooltip(null);
-              if (collectionsOpen) closeCollections();
-              else {
-                updateCollectionPosition();
-                setCollectionsOpen(true);
-                setCollectionError('');
-              }
-            }}
-            className={railItemClass(collectionsOpen || pathname.startsWith('/library/')) + ' mx-auto'}
-          >
-            <FolderOpen className="h-[26px] w-[26px]" strokeWidth={2} aria-hidden="true" />
-            {collections.length > 0 && (
-              <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 h-[8px] w-[8px] rounded-full bg-[#7b9652]" />
-            )}
-          </button>
+          <div className="flex flex-col items-center gap-1.5">
+            <button
+              ref={collectionButtonRef}
+              type="button"
+              aria-label="Collections"
+              aria-expanded={collectionsOpen}
+              aria-controls="laterbox-collections-panel"
+              {...tooltipHandlers('Collections')}
+              onClick={() => {
+                setTooltip(null);
+                if (collectionsOpen) closeCollections();
+                else {
+                  updateCollectionPosition();
+                  setCollectionsOpen(true);
+                  setCollectionError('');
+                }
+              }}
+              className={railItemClass(collectionsOpen || pathname.startsWith('/library/')) + ' mx-auto'}
+            >
+              <FolderOpen className="h-[26px] w-[26px]" strokeWidth={2} aria-hidden="true" />
+              {collections.length > 0 && (
+                <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 h-[8px] w-[8px] rounded-full bg-[#7b9652]" />
+              )}
+            </button>
 
-          {renderLink({ href: '/earn', label: 'Earn', icon: Coins })}
+            {renderLink({ href: '/earn', label: 'Earn', icon: Coins })}
+          </div>
+
+          <div className="my-4 flex justify-center" aria-hidden="true"><span className="h-px w-9 bg-[#e5e2d6]" /></div>
+
+          <nav aria-label="Dashboard utilities" className="flex flex-col items-center gap-1.5">
+            {systemLinks.map(renderLink)}
+          </nav>
         </div>
 
-        <div className="my-4 flex justify-center" aria-hidden="true"><span className="h-px w-9 bg-[#e5e2d6]" /></div>
-
-        <nav aria-label="Dashboard utilities" className="flex flex-col items-center gap-1.5">
-          {systemLinks.map(renderLink)}
-        </nav>
+        <button
+          type="button"
+          onClick={handleScrollDown}
+          aria-label="Scroll down for more tabs"
+          aria-hidden={!scrollCue.canScrollDown}
+          tabIndex={scrollCue.canScrollDown ? 0 : -1}
+          {...(scrollCue.canScrollDown ? tooltipHandlers('More tabs') : {})}
+          className={`laterbox-sidebar-scroll-btn absolute bottom-0.5 left-1/2 z-10 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full border transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
+            scrollCue.canScrollDown
+              ? 'translate-y-0 opacity-100 cursor-pointer'
+              : 'pointer-events-none translate-y-1 opacity-0'
+          }`}
+        >
+          <ChevronDown className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
+        </button>
       </div>
 
       <div className="mt-3 flex w-full shrink-0 flex-col items-center gap-2 border-t border-[#e5e2d6] pt-3">
