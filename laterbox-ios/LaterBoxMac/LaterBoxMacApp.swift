@@ -307,6 +307,7 @@ private struct MacAuthError: Decodable {
     let msg: String?
     let message: String?
     let error_description: String?
+    let error: String?
 }
 
 @MainActor
@@ -324,6 +325,8 @@ private final class MacAuthModel: ObservableObject {
     @Published var showPassword = false
 
     private let base = "https://ltjisrgldssqskcylcbj.supabase.co"
+    private let authOrigin = "https://app.laterbox.dev"
+    private var verificationType = "email"
     private let publicKey = "sb_publishable_Rc4e_ik2LE4SR0UrfX-OEQ_5Mu_lw9p"
     private var appleNonce: String?
     private var appleAttemptRevision: Int?
@@ -338,7 +341,7 @@ private final class MacAuthModel: ObservableObject {
         case .email: return validEmail
         case .password: return !password.isEmpty
         case .signup: return validEmail && password.count >= 6 && password == confirmPassword
-        case .verify: return code.count == 8
+        case .verify: return (6...8).contains(code.count) && code.allSatisfy(\.isNumber)
         case .authenticated: return true
         }
     }
@@ -516,25 +519,51 @@ private final class MacAuthModel: ObservableObject {
     func back() {
         error = nil
         info = nil
-        if step == .verify { step = .signup }
-        else { step = .email }
+        if step == .verify {
+            code = ""
+            step = verificationType == "signup" ? .signup : .password
+        } else { step = .email }
     }
 
     func sendSignInCode() {
         Task {
             await perform {
-                _ = try await post("/auth/v1/otp", body: ["email": email, "create_user": false])
-                self.step = .verify
-                self.info = "Check your email for the verification code."
+                try await requestEmailCode(mode: "login")
+                verificationType = "email"
+                code = ""
+                password = ""
+                step = .verify
+                info = "Check your email for the verification code."
             }
         }
     }
 
-    private func post(_ path: String, body: [String: Any]) async throws -> Data {
-        guard let url = URL(string: base + path) else { throw URLError(.badURL) }
+    func resendCode() {
+        Task {
+            await perform {
+                try await requestEmailCode(mode: verificationType == "signup" ? "resend_signup" : "login")
+                code = ""
+                info = "A new verification code was sent."
+            }
+        }
+    }
+
+    private func requestEmailCode(mode: String, signupPassword: String? = nil) async throws {
+        var body = ["email": email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(), "mode": mode]
+        if let signupPassword { body["password"] = signupPassword }
+        let data = try await post("/api/auth/otp", body: body, useLaterBoxEmail: true)
+        guard let payload = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              payload["success"] as? Bool == true,
+              mode != "signup" || payload["requiresConfirmation"] as? Bool == true else {
+            throw URLError(.badServerResponse)
+        }
+    }
+
+    private func post(_ path: String, body: [String: Any], useLaterBoxEmail: Bool = false) async throws -> Data {
+        guard let url = URL(string: (useLaterBoxEmail ? authOrigin : base) + path) else { throw URLError(.badURL) }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.setValue(publicKey, forHTTPHeaderField: "apikey")
+        if !useLaterBoxEmail { request.setValue(publicKey, forHTTPHeaderField: "apikey") }
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         request.timeoutInterval = 30
@@ -543,7 +572,7 @@ private final class MacAuthModel: ObservableObject {
         guard (200...299).contains(response.statusCode) else {
             let payload = try? JSONDecoder().decode(MacAuthError.self, from: data)
             throw NSError(domain: "LaterBoxAuth", code: response.statusCode, userInfo: [
-                NSLocalizedDescriptionKey: payload?.msg ?? payload?.message ?? payload?.error_description ?? "Authentication failed."
+                NSLocalizedDescriptionKey: payload?.error ?? payload?.msg ?? payload?.message ?? payload?.error_description ?? "Authentication failed."
             ])
         }
         return data
@@ -571,20 +600,14 @@ private final class MacAuthModel: ObservableObject {
 
     private func signUp() async {
         await perform {
-            let data = try await post("/auth/v1/signup", body: [
-                "email": email, "password": password
-            ])
-            let tokens = try JSONDecoder().decode(MacAuthResponse.self, from: data)
-            if tokens.access_token != nil {
-                try storeSession(data)
-                password = ""
-                confirmPassword = ""
-                step = .authenticated
-            } else {
-                code = ""
-                step = .verify
-                info = "Check your email for the verification code."
-            }
+            email = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            try await requestEmailCode(mode: "signup", signupPassword: password)
+            verificationType = "signup"
+            password = ""
+            confirmPassword = ""
+            code = ""
+            step = .verify
+            info = "Check your email for the verification code."
         }
     }
 
@@ -592,13 +615,13 @@ private final class MacAuthModel: ObservableObject {
         await perform {
             do {
                 let data = try await post("/auth/v1/verify", body: [
-                    "email": email, "token": code, "type": "signup"
+                    "email": email, "token": code, "type": verificationType
                 ])
                 try storeSession(data)
             } catch {
-                // Existing email/password users may use email OTP instead of signup.
+                // Supabase's legacy verification types vary between magic links and signup.
                 let data = try await post("/auth/v1/verify", body: [
-                    "email": email, "token": code, "type": "email"
+                    "email": email, "token": code, "type": verificationType == "signup" ? "email" : "magiclink"
                 ])
                 try storeSession(data)
             }
@@ -774,7 +797,7 @@ private struct MacAuthInput: View {
         case .email: return "Email address"
         case .password: return "Password"
         case .confirmation: return "Confirm password"
-        case .code: return "8-digit code"
+        case .code: return "Verification code"
         }
     }
 
@@ -987,9 +1010,14 @@ struct MacLoginView: View {
                             .font(.system(size: 12))
                             .padding(.top, 6)
                         } else if auth.step == .verify {
-                            Button("Back", action: auth.back)
-                                .font(.system(size: 12))
-                                .buttonStyle(.plain)
+                            HStack(spacing: 16) {
+                                Button("Resend code", action: auth.resendCode)
+                                    .disabled(auth.busy)
+                                Button("Back", action: auth.back)
+                                    .disabled(auth.busy)
+                            }
+                            .font(.system(size: 12))
+                            .buttonStyle(.plain)
                         }
                     }
                     .textFieldStyle(.roundedBorder)
