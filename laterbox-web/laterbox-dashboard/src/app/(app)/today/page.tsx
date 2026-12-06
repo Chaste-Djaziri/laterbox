@@ -32,16 +32,16 @@ export default function TodayPage() {
       loading={loading}
       sortByInboxArrival
       topBanner={
-        <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#e4e7d8] bg-[#f4f7e9] px-4 py-3 text-[#4d6240]">
+        <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-2xl border border-[color-mix(in_srgb,var(--accent)_42%,transparent)] bg-[color-mix(in_srgb,var(--accent)_14%,var(--card))] px-4 py-3 text-[var(--foreground)]">
           <div className="flex items-center gap-2.5">
-            <Clock3 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <Clock3 className="h-4 w-4 shrink-0 text-[color-mix(in_srgb,var(--accent)_52%,var(--foreground)_48%)]" aria-hidden="true" />
             <p className="text-xs leading-5 sm:text-sm">
               <strong className="font-extrabold">Last 24 hours.</strong>{' '}
-              Items that arrived in your Inbox, including scheduled returns.
+              <span className="text-[var(--muted)]">Items that arrived in your Inbox, including scheduled returns.</span>
             </p>
           </div>
           {!loading && (
-            <span className="rounded-full bg-[var(--accent)] px-3 py-1 text-xs font-extrabold tabular-nums text-[#33452b]">
+            <span className="rounded-full bg-[var(--accent)] px-3 py-1 text-xs font-extrabold tabular-nums text-[var(--accent-foreground)]">
               {arrivals.length} {arrivals.length === 1 ? 'arrival' : 'arrivals'}
             </span>
           )}
