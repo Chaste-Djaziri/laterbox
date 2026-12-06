@@ -65,7 +65,7 @@ function SourcePreviewImage({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt={alt} onError={onError} className="h-full w-full object-cover" />
       {href && (
-        <span className="pointer-events-none absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-[#171711]/85 px-3 py-1.5 text-[11px] font-bold text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+        <span className="pointer-events-none absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-black/75 backdrop-blur-md border border-white/15 px-3 py-1.5 text-[11px] font-bold text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
           Open source <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
         </span>
       )}
@@ -79,7 +79,7 @@ function SourcePreviewImage({
       rel="noopener noreferrer"
       aria-label={`Open original source for ${alt}`}
       title="Open original source in a new tab"
-      className="group absolute inset-0 block cursor-pointer focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-[#e6edb0]"
+      className="group absolute inset-0 block cursor-pointer focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-[var(--accent)]"
     >
       {visual}
     </a>
@@ -138,13 +138,13 @@ function AttachmentRow({ attachment }: { attachment: Attachment }) {
   };
 
   return (
-    <div className="p-4 rounded-2xl bg-[#faf9f5] border border-[#e4e0d5] flex flex-col gap-3 transition-all">
+    <div className="p-4 rounded-2xl bg-[var(--subtle)] border border-[var(--border)] flex flex-col gap-3 transition-all">
       {/* Live Preview Media Area */}
       {mediaUrl && (
         <>
           {/* Image Preview */}
           {isImage && (
-            <div className="w-full max-h-96 rounded-2xl overflow-hidden bg-white border border-[#e4e0d5] flex items-center justify-center">
+            <div className="w-full max-h-96 rounded-2xl overflow-hidden bg-[var(--card)] border border-[var(--border)] flex items-center justify-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={mediaUrl}
@@ -156,9 +156,9 @@ function AttachmentRow({ attachment }: { attachment: Attachment }) {
 
           {/* PDF Viewer */}
           {isPdf && (
-            <div className="w-full rounded-2xl overflow-hidden bg-white border border-[#e4e0d5]">
-              <div className="p-2.5 bg-[#fef2f2] border-b border-[#fca5a5]/40 flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[#991b1b] flex items-center gap-1.5">
+            <div className="w-full rounded-2xl overflow-hidden bg-[var(--card)] border border-[var(--border)]">
+              <div className="p-2.5 bg-red-500/10 border-b border-red-500/20 flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-red-700 dark:text-red-300 flex items-center gap-1.5">
                   <FileText className="w-3.5 h-3.5" /> PDF Preview
                 </span>
                 <div className="flex items-center gap-3">
@@ -166,7 +166,7 @@ function AttachmentRow({ attachment }: { attachment: Attachment }) {
                     href={mediaUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-bold text-[#991b1b] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-red-700 dark:text-red-300 hover:underline cursor-pointer"
                     title="Open PDF in external tab"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -175,7 +175,7 @@ function AttachmentRow({ attachment }: { attachment: Attachment }) {
                   <button
                     type="button"
                     onClick={() => setExpanded(!expanded)}
-                    className="text-xs font-semibold text-[#991b1b] flex items-center gap-1 hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-red-700 dark:text-red-300 flex items-center gap-1 hover:underline cursor-pointer"
                   >
                     {expanded ? (
                       <>
@@ -216,27 +216,27 @@ function AttachmentRow({ attachment }: { attachment: Attachment }) {
       {/* Attachment Details Footer */}
       <div className="flex items-center justify-between gap-3 pt-1">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center shrink-0 border border-[#e4e0d5] shadow-2xs">
+          <div className="w-9 h-9 rounded-xl bg-[var(--card)] flex items-center justify-center shrink-0 border border-[var(--border)] shadow-2xs">
             {isImage ? (
-              <ImageIcon className="w-4 h-4 text-[#0284c7]" />
+              <ImageIcon className="w-4 h-4 text-sky-500" />
             ) : isPdf ? (
-              <FileText className="w-4 h-4 text-red-600" />
+              <FileText className="w-4 h-4 text-red-500" />
             ) : isVideo ? (
-              <PlayCircle className="w-4 h-4 text-rose-600" />
+              <PlayCircle className="w-4 h-4 text-rose-500" />
             ) : isAudio ? (
-              <Music2 className="w-4 h-4 text-emerald-600" />
+              <Music2 className="w-4 h-4 text-emerald-500" />
             ) : (
-              <Paperclip className="w-4 h-4 text-[#6c6b63]" />
+              <Paperclip className="w-4 h-4 text-[var(--muted)]" />
             )}
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-bold text-[#171711] truncate">
+            <p className="text-xs font-bold text-[var(--foreground)] truncate">
               {attachment.original_file_name}
             </p>
-            <div className="flex items-center gap-2 text-[10px] text-[#6c6b63]">
+            <div className="flex items-center gap-2 text-[10px] text-[var(--muted)]">
               <span>{attachment.file_extension.toUpperCase()} • {formatBytes(attachment.byte_size)}</span>
               {attachment.r2_object_key && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-1.5 py-0.5 font-semibold text-emerald-700">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-1.5 py-0.5 font-semibold text-emerald-700 dark:text-emerald-300">
                   <CheckCircle className="h-2.5 w-2.5" /> Cloud synced
                 </span>
               )}
@@ -249,7 +249,7 @@ function AttachmentRow({ attachment }: { attachment: Attachment }) {
           onClick={handleDownload}
           disabled={downloading}
           title={`Download ${attachment.original_file_name}`}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-[#ebe7dc] border border-[#e4e0d5] text-xs font-bold text-[#171711] shadow-2xs transition-colors cursor-pointer shrink-0"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--card)] hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)] border border-[var(--border)] text-xs font-bold text-[var(--foreground)] shadow-2xs transition-colors cursor-pointer shrink-0"
         >
           <Download className="w-3.5 h-3.5" />
           <span>{downloading ? 'Downloading…' : 'Download'}</span>
@@ -308,12 +308,12 @@ export function ItemDetailView({
   if (!item) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-16 text-center space-y-4">
-        <h2 className="text-xl font-bold text-[#171711]">Item Not Found</h2>
-        <p className="text-sm text-[#6c6b63]">The item you are looking for does not exist or was deleted.</p>
+        <h2 className="text-xl font-bold text-[var(--foreground)]">Item Not Found</h2>
+        <p className="text-sm text-[var(--muted)]">The item you are looking for does not exist or was deleted.</p>
         <Link
           href={backHref}
           onClick={handleBackClick}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#171711] text-white text-xs font-bold shadow-xs hover:bg-[#282723] transition-colors"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-foreground)] text-xs font-bold shadow-xs hover:brightness-95 transition-all"
         >
           <span>Back to Inbox</span>
         </Link>
@@ -446,12 +446,12 @@ export function ItemDetailView({
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         {/* The embedded email-view header owns these actions; standalone route keeps them here. */}
         {!embedded && (
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#e4e0d5]">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
           {!embedded && (
             <Link
               href={backHref}
               onClick={handleBackClick}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold text-[#6c6b63] hover:text-[#171711] bg-white border border-[#e4e0d5] hover:bg-[#faf8f5] transition-colors shadow-2xs"
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold text-[var(--muted)] hover:text-[var(--foreground)] bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--subtle)] transition-colors shadow-2xs"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back to Inbox</span>
@@ -466,8 +466,8 @@ export function ItemDetailView({
               title={item.favorite ? 'Unstar' : 'Star'}
               className={`p-2 rounded-xl transition-colors cursor-pointer ${
                 item.favorite
-                  ? 'text-amber-500 hover:bg-amber-50 bg-amber-50/50'
-                  : 'text-[#9e9b92] hover:text-[#171711] hover:bg-[#ebe7dc]/60'
+                  ? 'text-amber-500 bg-amber-500/10 hover:bg-amber-500/15'
+                  : 'text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--subtle)]'
               }`}
             >
               <Star className={`w-5 h-5 ${item.favorite ? 'fill-amber-500' : ''}`} />
@@ -479,7 +479,7 @@ export function ItemDetailView({
                 type="button"
                 onClick={() => keepItem(item.id)}
                 title="Keep in Library"
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#e6edb0] hover:bg-[#dbe49e] text-[#171711] transition-colors cursor-pointer shadow-2xs"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[var(--accent)] hover:brightness-95 text-[var(--accent-foreground)] transition-all cursor-pointer shadow-2xs"
               >
                 <CheckCircle className="w-4 h-4" />
                 <span className="hidden sm:inline">Keep</span>
@@ -489,7 +489,7 @@ export function ItemDetailView({
                 type="button"
                 onClick={() => archiveItem(item.id)}
                 title="Archive"
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-[#6c6b63] hover:text-[#171711] hover:bg-[#ebe7dc]/60 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--subtle)] transition-colors cursor-pointer"
               >
                 <Archive className="w-4 h-4" />
                 <span className="hidden sm:inline">Archive</span>
@@ -499,7 +499,7 @@ export function ItemDetailView({
                 type="button"
                 onClick={() => markUnseen(item.id)}
                 title="Move back to Inbox"
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-[#171711] bg-[#e6edb0] hover:bg-[#dbe49e] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[var(--accent)] hover:brightness-95 text-[var(--accent-foreground)] transition-all cursor-pointer"
               >
                 <Inbox className="w-4 h-4" />
                 <span className="hidden sm:inline">Move to Inbox</span>
@@ -511,9 +511,9 @@ export function ItemDetailView({
               type="button"
               onClick={() => setCollectionModalOpen(true)}
               title="Add to Collection"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-[#171711] bg-white hover:bg-[#ebe7dc] border border-[#e4e0d5] transition-colors cursor-pointer shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-[var(--foreground)] bg-[var(--card)] hover:bg-[var(--subtle)] border border-[var(--border)] transition-colors cursor-pointer shadow-2xs"
             >
-              <FolderPlus className="w-4 h-4 text-[#0369a1]" />
+              <FolderPlus className="w-4 h-4 text-[var(--muted)]" />
               <span className="hidden sm:inline">Collections</span>
             </button>
 
@@ -522,9 +522,9 @@ export function ItemDetailView({
               type="button"
               onClick={handleCopyLink}
               title={item.url ? 'Copy Link' : 'Copy Text'}
-              className="p-2 rounded-xl text-[#9e9b92] hover:text-[#171711] hover:bg-[#ebe7dc]/60 transition-colors cursor-pointer"
+              className="p-2 rounded-xl text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--subtle)] transition-colors cursor-pointer"
             >
-              {copied ? <Check className="w-5 h-5 text-emerald-600" /> : <Copy className="w-5 h-5" />}
+              {copied ? <Check className="w-5 h-5 text-emerald-500" /> : <Copy className="w-5 h-5" />}
             </button>
 
             {/* External source Link */}
@@ -534,7 +534,7 @@ export function ItemDetailView({
                 target="_blank"
                 rel="noreferrer"
                 title="Open Source in New Tab"
-                className="p-2 rounded-xl text-[#9e9b92] hover:text-[#171711] hover:bg-[#ebe7dc]/60 transition-colors"
+                className="p-2 rounded-xl text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--subtle)] transition-colors"
               >
                 <ExternalLink className="w-5 h-5" />
               </a>
@@ -545,7 +545,7 @@ export function ItemDetailView({
               type="button"
               onClick={handleDelete}
               title="Delete Item"
-              className="p-2 rounded-xl text-[#9e9b92] hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+              className="p-2 rounded-xl text-[var(--muted)] hover:text-red-600 dark:hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
             >
               <Trash2 className="w-5 h-5" />
             </button>
@@ -554,11 +554,11 @@ export function ItemDetailView({
         )}
 
         {item.status === 'inbox' && (
-          <div className="flex items-center gap-2 rounded-2xl border border-[#e4e0d5] bg-white px-4 py-3 text-sm text-[#171711]">
-            <Clock className="h-4 w-4 shrink-0 text-[#6c6b63]" aria-hidden="true" />
+          <div className="flex items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-sm text-[var(--foreground)]">
+            <Clock className="h-4 w-4 shrink-0 text-[var(--muted)]" aria-hidden="true" />
             <div>
               <span className="font-semibold">In Inbox</span>
-              <p className="mt-0.5 text-xs text-[#6c6b63]">
+              <p className="mt-0.5 text-xs text-[var(--muted)]">
                 {formatInboxAge(item, now) ?? 'Inbox entry time unavailable for this older item'}
               </p>
             </div>
@@ -567,7 +567,7 @@ export function ItemDetailView({
 
         {/* Reschedule is available in the email view header for embedded details. */}
         {!embedded && (
-        <div className="bg-[#faf8f5] p-4 rounded-2xl border border-[#e4e0d5]">
+        <div className="bg-[var(--card)] p-4 rounded-2xl border border-[var(--border)]">
           <ReturnTimePicker
             value={item.return_at ?? null}
             onChange={(value) => {
@@ -580,17 +580,17 @@ export function ItemDetailView({
         {/* ========================================================================= */}
         {/* Main Item Card: Multi-Platform Identification & Visual Previews */}
         {/* ========================================================================= */}
-        <article className="rounded-[28px] sm:rounded-[34px] bg-white border-2 border-[#171711] shadow-[0_20px_60px_rgba(0,0,0,0.06)] overflow-hidden transition-all duration-200">
+        <article className="rounded-[28px] sm:rounded-[34px] bg-[var(--card)] border border-[var(--border)] shadow-[0_20px_60px_rgba(0,0,0,0.06)] dark:shadow-[0_20px_60px_rgba(0,0,0,0.35)] overflow-hidden transition-all duration-200">
           {/* FORMAT 1: PSD / Design File */}
           {isTask ? (
-            <div className="flex items-center justify-between border-b border-[#e4e0d5] bg-[#f5f8e9] px-6 py-5">
+            <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--subtle)] px-6 py-5">
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#e6edb0] text-[#314125]">
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--accent)] text-[var(--accent-foreground)]">
                   <CheckCircle className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-sm font-black text-[#29351d]">{checklistEntries ? 'Task group' : 'Task'}</p>
-                  <p className="mt-0.5 text-xs text-[#75836a]">
+                  <p className="text-sm font-black text-[var(--foreground)]">{checklistEntries ? 'Task group' : 'Task'}</p>
+                  <p className="mt-0.5 text-xs text-[var(--muted)]">
                     {checklistProgress
                       ? `${checklistProgress.done} of ${checklistProgress.total} tasks completed`
                       : 'Something to get done'}
@@ -598,11 +598,13 @@ export function ItemDetailView({
                 </div>
               </div>
               <span className={`rounded-full px-3 py-1 text-xs font-bold ${
-                taskCompleted ? 'bg-[#dcebc7] text-[#4b6d33]' : 'bg-white text-[#7d866f]'
+                taskCompleted
+                  ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
+                  : 'border border-[var(--border)] bg-[var(--card)] text-[var(--muted)]'
               }`}>{taskCompleted ? 'Completed' : 'To do'}</span>
             </div>
           ) : isPsd ? (
-            <div className="relative w-full h-52 sm:h-64 bg-gradient-to-tr from-[#1e1b4b] via-[#701a75] via-[#ec4899] to-[#84cc16] overflow-hidden flex items-center justify-center border-b border-[#e4e0d5]">
+            <div className="relative w-full h-52 sm:h-64 bg-gradient-to-tr from-[#1e1b4b] via-[#701a75] via-[#ec4899] to-[#84cc16] overflow-hidden flex items-center justify-center border-b border-[var(--border)]">
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/20" />
               <div className="absolute top-4 right-4 px-3 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
                 <span className="w-2 h-2 rounded-full bg-white/80" />
@@ -614,13 +616,13 @@ export function ItemDetailView({
             </div>
           ) : isPdf ? (
             /* FORMAT 2: PDF Document Simulated Sheet */
-            <div className="relative w-full h-52 sm:h-64 bg-[#f8f7f4] flex items-center justify-center overflow-hidden border-b border-[#e4e0d5]">
-              <div className="w-52 sm:w-60 h-36 sm:h-44 bg-white rounded-xl shadow-md border border-[#e4e0d5] p-5 space-y-2.5 flex flex-col justify-center">
-                <div className="h-2 bg-[#e4e0d5] rounded-full w-full" />
-                <div className="h-2 bg-[#e4e0d5] rounded-full w-5/6" />
-                <div className="h-2 bg-[#e4e0d5] rounded-full w-4/6" />
-                <div className="h-2 bg-[#e4e0d5] rounded-full w-full" />
-                <div className="h-2 bg-[#e4e0d5] rounded-full w-3/4" />
+            <div className="relative w-full h-52 sm:h-64 bg-[var(--subtle)] flex items-center justify-center overflow-hidden border-b border-[var(--border)]">
+              <div className="w-52 sm:w-60 h-36 sm:h-44 bg-[var(--card)] rounded-xl shadow-md border border-[var(--border)] p-5 space-y-2.5 flex flex-col justify-center">
+                <div className="h-2 bg-[var(--border)] rounded-full w-full" />
+                <div className="h-2 bg-[var(--border)] rounded-full w-5/6" />
+                <div className="h-2 bg-[var(--border)] rounded-full w-4/6" />
+                <div className="h-2 bg-[var(--border)] rounded-full w-full" />
+                <div className="h-2 bg-[var(--border)] rounded-full w-3/4" />
               </div>
               <div className="absolute top-4 right-4 px-3 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
                 <span className="w-2 h-2 rounded-full bg-white/80" />
@@ -632,7 +634,7 @@ export function ItemDetailView({
             </div>
           ) : isVideo ? (
             /* FORMAT 3: Video with Rich OG Image / Player */
-            <div className="relative w-full h-52 sm:h-72 bg-black overflow-hidden border-b border-[#e4e0d5]">
+            <div className="relative w-full h-52 sm:h-72 bg-black overflow-hidden border-b border-[var(--border)]">
               {previewImage && !imgError ? (
                 <SourcePreviewImage
                   src={previewImage}
@@ -656,7 +658,7 @@ export function ItemDetailView({
             </div>
           ) : isMusic ? (
             /* FORMAT 4: Music / Audio with Artwork & Floating Play Button */
-            <div className={`relative w-full h-52 sm:h-72 overflow-hidden border-b border-[#e4e0d5] ${isLyrica ? 'bg-purple-950' : 'bg-neutral-900'}`}>
+            <div className={`relative w-full h-52 sm:h-72 overflow-hidden border-b border-[var(--border)] ${isLyrica ? 'bg-purple-950' : 'bg-neutral-900'}`}>
               {previewImage && !imgError ? (
                 <SourcePreviewImage
                   src={previewImage}
@@ -681,25 +683,25 @@ export function ItemDetailView({
               </div>
               {/* Floating Circular Play Button */}
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                <div className={`w-14 h-14 rounded-full text-white flex items-center justify-center shadow-xl pl-1 ${isLyrica ? 'bg-purple-600/90' : 'bg-white/95 text-[#171711]'}`}>
-                  <Play className={`w-6 h-6 ${isLyrica ? 'fill-white' : 'fill-[#171711]'}`} />
+                <div className={`w-14 h-14 rounded-full text-white flex items-center justify-center shadow-xl pl-1 border border-white/20 backdrop-blur-md ${isLyrica ? 'bg-purple-600/90' : 'bg-black/75'}`}>
+                  <Play className="w-6 h-6 fill-white" />
                 </div>
               </div>
             </div>
           ) : isNote ? (
             /* FORMAT 5: Note Banner */
-            <div className="p-6 bg-white border-b border-[#e4e0d5] flex items-center justify-between">
-              <div className="w-10 h-10 rounded-2xl bg-[#e6edb0] border border-[#171711]/20 flex items-center justify-center text-[#171711]">
+            <div className="p-6 bg-[var(--subtle)] border-b border-[var(--border)] flex items-center justify-between">
+              <div className="w-10 h-10 rounded-2xl bg-[var(--accent)] flex items-center justify-center text-[var(--accent-foreground)]">
                 <StickyNote className="w-5 h-5" />
               </div>
-              <div className="px-3 py-1 rounded-full bg-[#ebe7dc] text-[#171711] text-xs font-bold flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#171711]" />
+              <div className="px-3 py-1 rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] text-xs font-bold flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)]" />
                 <span>Note</span>
               </div>
             </div>
           ) : previewImage && !imgError ? (
             /* FORMAT 6: Rich OpenGraph Hero Image for Web Articles & Links */
-            <div className="relative w-full h-52 sm:h-72 bg-neutral-900 overflow-hidden border-b border-[#e4e0d5]">
+            <div className="relative w-full h-52 sm:h-72 bg-neutral-900 overflow-hidden border-b border-[var(--border)]">
               <SourcePreviewImage
                 src={previewImage}
                 alt={title}
@@ -708,23 +710,23 @@ export function ItemDetailView({
               />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20" />
               {domain && (
-                <div className="absolute top-4 left-4 px-3 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+                <div className="absolute top-4 left-4 px-3 py-1 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
                   <span>{domain}</span>
                 </div>
               )}
-              <div className="absolute top-4 right-4 px-3 py-1 rounded-full bg-white/95 backdrop-blur-md text-[#171711] text-xs font-bold flex items-center gap-1.5 shadow-sm">
-                <Globe className="w-3.5 h-3.5 text-[#0369a1]" />
+              <div className="absolute top-4 right-4 px-3 py-1 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+                <Globe className="w-3.5 h-3.5 text-[var(--accent)]" />
                 <span className="capitalize">{item.metadata?.content_type || 'Web'}</span>
               </div>
             </div>
           ) : isArticle ? (
             /* FORMAT 7: Article Banner (fallback when no preview image) */
-            <div className="p-6 bg-white border-b border-[#e4e0d5] flex items-center justify-between">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-[#e4e0d5] text-xs font-bold text-[#171711] shadow-2xs">
-                <Globe className="w-4 h-4 text-[#0369a1]" />
+            <div className="p-6 bg-[var(--subtle)] border-b border-[var(--border)] flex items-center justify-between">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-xs font-bold text-[var(--foreground)] shadow-2xs">
+                <Globe className="w-4 h-4 text-[var(--muted)]" />
                 <span>{domain || 'Article'}</span>
               </div>
-              <div className="px-3 py-1 rounded-full bg-[#ebe7dc] text-[#171711] text-xs font-bold flex items-center gap-1.5">
+              <div className="px-3 py-1 rounded-full bg-[var(--accent)] text-[var(--accent-foreground)] text-xs font-bold flex items-center gap-1.5">
                 <span>Article</span>
               </div>
             </div>
@@ -733,7 +735,7 @@ export function ItemDetailView({
           {/* Card Body Details */}
           <div className="p-6 sm:p-8 space-y-6">
             {/* Metadata Top Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#9e9b92]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted)]">
               <div className="flex flex-wrap items-center gap-2">
                 {item.metadata?.favicon_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -746,9 +748,9 @@ export function ItemDetailView({
                     }}
                   />
                 ) : (
-                  <Link2 className="w-4 h-4 text-[#9e9b92]" />
+                  <Link2 className="w-4 h-4 text-[var(--muted)]" />
                 )}
-                {domain && <span className="font-bold text-[#171711]">{domain}</span>}
+                {domain && <span className="font-bold text-[var(--foreground)]">{domain}</span>}
                 {domain && <span>•</span>}
                 <div className="flex items-center gap-1">
                   <Clock className="w-3.5 h-3.5" />
@@ -782,7 +784,7 @@ export function ItemDetailView({
                   if (!osLabel) return null;
 
                   return (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#ebe7dc] text-[#6c6b63] border border-[#e4e0d5]/60">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[var(--subtle)] text-[var(--muted)] border border-[var(--border)]">
                       {osLabel === 'macOS' || osLabel === 'iOS' ? (
                         <Apple className="w-2.5 h-2.5" />
                       ) : osLabel === 'Windows' ? (
@@ -804,11 +806,9 @@ export function ItemDetailView({
                 {/* Status Badge */}
                 <span
                   className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
-                    item.status === 'inbox' || item.status === 'deferred'
-                      ? 'bg-[#e0f2fe] text-[#0369a1]'
-                      : item.status === 'saved'
-                      ? 'bg-[#e6edb0] text-[#171711]'
-                      : 'bg-[#f4f4f5] text-[#71717a]'
+                    item.status === 'inbox' || item.status === 'deferred' || item.status === 'saved'
+                      ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
+                      : 'border border-[var(--border)] bg-[var(--subtle)] text-[var(--muted)]'
                   }`}
                 >
                   {isDue(item, now)
@@ -829,15 +829,15 @@ export function ItemDetailView({
             {/* Collections Pill Bar */}
             {itemCollections.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                <span className="text-xs font-semibold text-[#9e9b92] mr-1 flex items-center gap-1">
-                  <Folder className="w-3.5 h-3.5 text-[#0369a1]" />
+                <span className="text-xs font-semibold text-[var(--muted)] mr-1 flex items-center gap-1">
+                  <Folder className="w-3.5 h-3.5 text-[var(--muted)]" />
                   <span>In:</span>
                 </span>
                 {itemCollections.map((col) => (
                   <Link
                     key={col.id}
                     href={`/library/${col.id}`}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-[#e0f2fe] hover:bg-[#bae6fd] text-[#0369a1] transition-colors"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-[var(--accent)] text-[var(--accent-foreground)] hover:brightness-95 transition-all"
                   >
                     <span>{col.name}</span>
                   </Link>
@@ -845,7 +845,7 @@ export function ItemDetailView({
                 <button
                   type="button"
                   onClick={() => setCollectionModalOpen(true)}
-                  className="text-xs text-[#0369a1] hover:underline font-semibold ml-1 cursor-pointer"
+                  className="text-xs text-[var(--muted)] hover:text-[var(--foreground)] hover:underline font-semibold ml-1 cursor-pointer"
                 >
                   + Edit
                 </button>
@@ -854,11 +854,11 @@ export function ItemDetailView({
 
             {/* Title & Subtitle */}
             <div className="space-y-1">
-              <h1 className="text-2xl sm:text-3xl font-black text-[#171711] tracking-tight leading-snug">
+              <h1 className="text-2xl sm:text-3xl font-black text-[var(--foreground)] tracking-tight leading-snug">
                 {title}
               </h1>
               {description && description !== item.text_content && (
-                <p className="text-sm sm:text-base text-[#6c6b63] leading-relaxed">
+                <p className="text-sm sm:text-base text-[var(--muted)] leading-relaxed">
                   {description}
                 </p>
               )}
@@ -874,7 +874,7 @@ export function ItemDetailView({
             )}
 
             {isTask && !checklistEntries && (
-              <section aria-label="Task completion" className="rounded-2xl border border-[#dfe7ca] bg-[#f8fbf0] p-4 sm:p-5">
+              <section aria-label="Task completion" className="rounded-2xl border border-[var(--border)] bg-[var(--subtle)] p-4 sm:p-5">
                 <button
                   type="button"
                   role="checkbox"
@@ -882,36 +882,36 @@ export function ItemDetailView({
                   aria-label={taskCompleted ? 'Reopen completed task' : 'Mark task as complete'}
                   disabled={taskSaving || Boolean(item.deleted_at)}
                   onClick={() => void toggleTaskCompletion()}
-                  className="group flex w-full items-center gap-3 text-left disabled:cursor-not-allowed disabled:opacity-60 focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-[#7d9454]"
+                  className="group flex w-full items-center gap-3 text-left disabled:cursor-not-allowed disabled:opacity-60 focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                 >
                   <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 transition-colors ${
                     taskCompleted
-                      ? 'border-[#789850] bg-[#e6edb0] text-[#3a5428]'
-                      : 'border-[#abb79c] bg-white text-transparent group-hover:border-[#789850]'
+                      ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]'
+                      : 'border-[var(--border)] bg-[var(--card)] text-transparent group-hover:border-[var(--accent)]'
                   }`}>
                     <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className={`block text-sm font-black ${taskCompleted ? 'text-[#63755b] line-through' : 'text-[#24321d]'}`}>
+                    <span className={`block text-sm font-black ${taskCompleted ? 'text-[var(--muted)] line-through' : 'text-[var(--foreground)]'}`}>
                       {taskCompleted ? 'Task completed' : 'Mark as completed'}
                     </span>
-                    <span className="mt-1 block text-xs text-[#7b8773]">
+                    <span className="mt-1 block text-xs text-[var(--muted)]">
                       {taskCompleted ? 'Checked off. Select again to reopen this task.' : 'Check this when the task is done.'}
                     </span>
                   </span>
                 </button>
-                {taskError && <p role="alert" className="mt-3 text-xs font-semibold text-red-700">{taskError}</p>}
+                {taskError && <p role="alert" className="mt-3 text-xs font-semibold text-red-600 dark:text-red-400">{taskError}</p>}
               </section>
             )}
 
             {/* Multi-Platform Tags */}
             {tags.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                <Tag className="w-3 h-3 text-[#9e9b92] mr-1" />
+                <Tag className="w-3 h-3 text-[var(--muted)] mr-1" />
                 {tags.map((t) => (
                   <span
                     key={t}
-                    className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#f4f3ed] text-[#6c6b63] border border-[#e4e0d5]"
+                    className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--subtle)] text-[var(--muted)] border border-[var(--border)]"
                   >
                     #{t}
                   </span>
@@ -932,8 +932,8 @@ export function ItemDetailView({
 
             {/* Highlighted Quote Fragment (if user specifically captured a highlight) */}
             {item.url && item.text_content && item.text_selector && (
-              <div className="p-4 rounded-2xl bg-[#fef3c7]/60 border border-[#fde68a] text-[#b45309] space-y-2">
-                <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#b45309]">
+              <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 space-y-2">
+                <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
                   <Quote className="w-4 h-4" />
                   <span>Captured Highlight</span>
                 </div>
@@ -946,7 +946,7 @@ export function ItemDetailView({
                       href={destinationUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-[#b45309] hover:underline"
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-800 dark:text-amber-300 hover:underline"
                     >
                       <span>View in source context</span>
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -959,16 +959,16 @@ export function ItemDetailView({
             {/* Text for notes and task instructions is content, not article-reader input. */}
             {!item.url && item.text_content && !primaryAttachment && !showArticleReader &&
               (!isTask || hasTaskDetails) && (
-              <section className="rounded-2xl border border-[#e4e0d5] bg-[#faf9f5] p-4 sm:p-5">
-                <h2 className="mb-2 text-xs font-black uppercase tracking-wide text-[#78816e]">
+              <section className="rounded-2xl border border-[var(--border)] bg-[var(--subtle)] p-4 sm:p-5">
+                <h2 className="mb-2 text-xs font-black uppercase tracking-wide text-[var(--muted)]">
                   {isTask ? 'Task details' : isNote ? 'Note' : 'Saved text'}
                 </h2>
-                <div className="whitespace-pre-wrap break-words text-sm leading-7 text-[#2d3328]">{item.text_content}</div>
+                <div className="whitespace-pre-wrap break-words text-sm leading-7 text-[var(--foreground)]">{item.text_content}</div>
               </section>
             )}
 
             {item.content?.truncated && (
-              <p role="status" className="text-sm text-amber-700">This saved snapshot was shortened. Open the source for the full content.</p>
+              <p role="status" className="text-sm text-amber-700 dark:text-amber-300">This saved snapshot was shortened. Open the source for the full content.</p>
             )}
             {/* Multi-Format Article Reader: Formatted, Markdown, HTML View */}
             {showArticleReader && (
@@ -985,9 +985,9 @@ export function ItemDetailView({
 
             {/* Attached Files & Assets */}
             {attachments.length > 0 && (
-              <div className="pt-4 border-t border-[#e4e0d5]/70 space-y-4">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#171711] uppercase tracking-wider">
-                  <Paperclip className="w-3.5 h-3.5 text-[#0284c7]" />
+              <div className="pt-4 border-t border-[var(--border)] space-y-4">
+                <div className="flex items-center gap-2 text-xs font-bold text-[var(--foreground)] uppercase tracking-wider">
+                  <Paperclip className="w-3.5 h-3.5 text-[var(--muted)]" />
                   <span>Attachments ({attachments.length})</span>
                 </div>
                 <div className="space-y-4">
@@ -999,8 +999,8 @@ export function ItemDetailView({
             )}
 
             {/* Platform Branding Footer */}
-            <div className="flex items-center justify-between pt-4 border-t border-[#f4f3ed]">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#6c6b63]">
+            <div className="flex items-center justify-between pt-4 border-t border-[var(--border)]">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--muted)]">
                 {isMusic ? (
                   <div className="flex items-center gap-1.5 text-[#1db954]">
                     <MusicSourceIcon source={musicSource} className="w-4 h-4" />
@@ -1012,25 +1012,25 @@ export function ItemDetailView({
                     <span className="font-bold">YouTube</span>
                   </div>
                 ) : isArticle ? (
-                  <div className="flex items-center gap-1.5 text-[#171711]">
+                  <div className="flex items-center gap-1.5 text-[var(--foreground)]">
                     <Globe className="h-4 w-4" aria-hidden="true" />
                     <span className="font-bold">Article</span>
                   </div>
                 ) : isPsd ? (
-                  <div className="flex items-center gap-1.5 text-[#001e36]">
+                  <div className="flex items-center gap-1.5 text-[var(--foreground)]">
                     <div className="w-4 h-4 rounded-xs bg-[#001e36] text-[#31a8ff] text-[9px] font-black flex items-center justify-center">
                       Ps
                     </div>
                     <span className="font-bold">Adobe Photoshop</span>
                   </div>
                 ) : isPdf ? (
-                  <div className="flex items-center gap-1.5 text-red-600">
+                  <div className="flex items-center gap-1.5 text-red-600 dark:text-red-400">
                     <FileText className="w-4 h-4" />
                     <span className="font-bold">PDF Document</span>
                   </div>
                 ) : (
                   <div className="flex items-center gap-1.5">
-                    <StickyNote className="w-4 h-4 text-[#8c897f]" />
+                    <StickyNote className="w-4 h-4 text-[var(--muted)]" />
                     <span>{isTask ? 'Task' : isNote ? 'Personal Note' : 'Saved Item'}</span>
                   </div>
                 )}
@@ -1043,7 +1043,7 @@ export function ItemDetailView({
                   href={destinationUrl || item.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#171711] hover:bg-black text-xs font-bold text-white shadow-xs transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--accent)] hover:brightness-95 text-xs font-bold text-[var(--accent-foreground)] shadow-xs transition-all cursor-pointer"
                 >
                   <span>
                     {isMusic
