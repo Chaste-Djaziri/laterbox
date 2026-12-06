@@ -1,10 +1,18 @@
 # Free extension and local library
 
+- **[Web / Dashboard theme variant]** Bind Tailwind CSS v4 `dark:` utilities to `data-laterbox-theme="dark"` so light-mode warning and status text never switches to dark-mode colors when the OS is in dark mode.
+
 - **[Web / Dashboard tab & settings theming]** Add horizontal scroll indicators to Settings top tabs and replace remaining hardcoded green banners, icons, buttons, and accents across all Settings sub-pages and dashboard tab pages (`/today`, `/downloads`, `/tutorial`, `/earn`, `/help`) with the active app accent and light/dark theme tokens.
 
 - **[Web / Dashboard Quick Capture theme]** Replace all hardcoded green borders, glow shadows, task callouts, checklist surfaces, and focus states in `QuickCaptureModal` with the active app accent and light/dark theme tokens.
 
+- **[Web / Dashboard Quick Capture theme]** Replace all hardcoded green borders, glow shadows, task callouts, checklist surfaces, and focus states in `QuickCaptureModal` with the active app accent and light/dark theme tokens.
+
 - **[Web / Dashboard sidebar scroll]** Add a mirrored top fade mask and clickable scroll-up arrow button when the sidebar rail can scroll back up.
+
+- **[Web / Dashboard sidebar scroll]** Add a mirrored top fade mask and clickable scroll-up arrow button when the sidebar rail can scroll back up.
+
+- **[Web / Dashboard settings layout]** Replace the secondary Settings sidebar with a horizontal top tab bar and expand Settings content to fill the full page width cleanly.
 
 - **[Web / Dashboard settings layout]** Replace the secondary Settings sidebar with a horizontal top tab bar and expand Settings content to fill the full page width cleanly.
 
