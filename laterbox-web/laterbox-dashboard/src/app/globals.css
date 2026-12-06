@@ -392,6 +392,55 @@ html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-row .laterbox-ema
 html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-row:hover .laterbox-email-preview-fade {
   background: linear-gradient(to right, #2d3032 2%, rgba(45,48,50,.9) 24%, rgba(45,48,50,.3) 75%, transparent 100%) !important;
 }
+/* Seen item dimming (light & dark mode): soften the whole row surface,
+   preview artwork, and text hierarchy while keeping hover actions crisp. */
+.laterbox-app .laterbox-email-row-seen > * {
+  opacity: 0.66;
+  transition: opacity 150ms ease;
+}
+.laterbox-app .laterbox-email-row-seen:hover > * {
+  opacity: 0.9;
+}
+.laterbox-app .laterbox-email-row-seen:hover > :last-child {
+  opacity: 1;
+}
+.laterbox-app .laterbox-email-row-seen:not([class~="bg-[#f5f8df]"]) .laterbox-email-preview-fade {
+  background: linear-gradient(to right, rgba(244,242,235,.96) 2%, rgba(244,242,235,.72) 32%, transparent 100%);
+}
+.laterbox-app .laterbox-email-row-seen:not([class~="bg-[#f5f8df]"]):hover .laterbox-email-preview-fade {
+  background: linear-gradient(to right, rgba(236,234,224,.96) 2%, rgba(236,234,224,.72) 32%, transparent 100%);
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-row.laterbox-email-row-seen:not([class~="bg-[#f5f8df]"]) {
+  background: #1a1c1e !important;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-row.laterbox-email-row-seen:not([class~="bg-[#f5f8df]"]):hover {
+  background: #25282a !important;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-row-seen > * {
+  opacity: 0.56;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-row-seen:hover > * {
+  opacity: 0.88;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-row-seen:hover > :last-child {
+  opacity: 1;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-row-seen .laterbox-email-seen-primary {
+  color: #9ea39d !important;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-row-seen:hover .laterbox-email-seen-primary {
+  color: #e4e6e2 !important;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-row-seen .laterbox-email-seen-secondary {
+  color: #6e736e !important;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-row-seen:not([class~="bg-[#f5f8df]"]) .laterbox-email-preview-fade {
+  background: linear-gradient(to right, #1a1c1e 2%, rgba(26,28,30,.9) 24%, rgba(26,28,30,.35) 75%, transparent 100%) !important;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-row-seen:not([class~="bg-[#f5f8df]"]):hover .laterbox-email-preview-fade {
+  background: linear-gradient(to right, #25282a 2%, rgba(37,40,42,.9) 24%, rgba(37,40,42,.35) 75%, transparent 100%) !important;
+}
+
 html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-row .laterbox-email-actions {
   background: rgba(38,41,43,.92) !important;
   color: #d6d9d5 !important;

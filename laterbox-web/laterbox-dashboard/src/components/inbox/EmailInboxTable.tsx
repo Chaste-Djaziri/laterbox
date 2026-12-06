@@ -1461,6 +1461,7 @@ export function EmailInboxTable({
           {pagedItems.map((item) => {
             const isSelected = selectedIds.has(item.id);
             const isStarred = Boolean(item.favorite);
+            const isSeen = Boolean(item.seen);
             const sender = getEmailSender(item);
             const title =
               item.metadata?.title ||
@@ -1485,6 +1486,7 @@ export function EmailInboxTable({
                 onClick={() => openItemDetails(item.id)}
                 role="link"
                 tabIndex={0}
+                data-seen={isSeen ? 'true' : undefined}
                 aria-label={`View details for ${title}`}
                 onKeyDown={event => {
                   if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
@@ -1492,10 +1494,12 @@ export function EmailInboxTable({
                     openItemDetails(item.id);
                   }
                 }}
-                className={`laterbox-email-row group relative flex items-center gap-2.5 sm:gap-3 px-3 sm:px-4 py-2.5 transition-colors cursor-pointer select-none overflow-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#7a9055] last:rounded-b-2xl ${
+                className={`laterbox-email-row ${isSeen ? 'laterbox-email-row-seen' : ''} group relative flex items-center gap-2.5 sm:gap-3 px-3 sm:px-4 py-2.5 transition-colors cursor-pointer select-none overflow-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#7a9055] last:rounded-b-2xl ${
                   isSelected
                     ? 'bg-[#f5f8df] hover:bg-[#eef3d0]'
-                    : 'bg-white hover:bg-[#faf8f5]'
+                    : isSeen
+                      ? 'bg-[#f4f2eb] hover:bg-[#eceae0]'
+                      : 'bg-white hover:bg-[#faf8f5]'
                 }`}
               >
                 {/* 1. Checkbox */}
@@ -1531,16 +1535,28 @@ export function EmailInboxTable({
                   />
                 </button>
 
-                {/* 3. Sender Column (Fixed Width, Truncated, Bold) */}
+                {/* 3. Sender Column (Fixed Width, Truncated, Bold when unseen) */}
                 <div className="w-28 sm:w-44 shrink-0 truncate relative z-10">
-                  <span className="text-xs sm:text-sm font-bold text-[#171711] group-hover:text-black">
+                  <span
+                    className={`text-xs sm:text-sm ${
+                      isSeen
+                        ? 'laterbox-email-seen-primary font-medium text-[#6f6e66] group-hover:text-[#171711]'
+                        : 'font-bold text-[#171711] group-hover:text-black'
+                    }`}
+                  >
                     {sender}
                   </span>
                 </div>
 
                 {/* 4. Subject & Snippet Inline Flex */}
                 <div className="flex-1 min-w-0 flex items-center gap-1.5 text-xs sm:text-sm overflow-hidden whitespace-nowrap relative z-10">
-                  <span className="font-bold text-[#171711] truncate shrink-0 max-w-[50%] sm:max-w-[42%] group-hover:text-black">
+                  <span
+                    className={`truncate shrink-0 max-w-[50%] sm:max-w-[42%] ${
+                      isSeen
+                        ? 'laterbox-email-seen-primary font-medium text-[#6f6e66] group-hover:text-[#171711]'
+                        : 'font-bold text-[#171711] group-hover:text-black'
+                    }`}
+                  >
                     {title}
                   </span>
                   {groupProgress && (
@@ -1553,7 +1569,11 @@ export function EmailInboxTable({
                     </span>
                   )}
                   <span className="text-[#9e9b92] shrink-0 font-bold">–</span>
-                  <span className="text-[#6c6b63] truncate flex-1 min-w-0 font-normal">
+                  <span
+                    className={`truncate flex-1 min-w-0 font-normal ${
+                      isSeen ? 'laterbox-email-seen-secondary text-[#98968e]' : 'text-[#6c6b63]'
+                    }`}
+                  >
                     {snippet}
                   </span>
 
