@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Web / Dashboard Quick Capture theme]** Replace all hardcoded green borders, glow shadows, task callouts, checklist surfaces, and focus states in `QuickCaptureModal` with the active app accent and light/dark theme tokens.
+
 - **[Web / Dashboard sidebar scroll]** Add a mirrored top fade mask and clickable scroll-up arrow button when the sidebar rail can scroll back up.
 
 - **[Web / Dashboard settings layout]** Replace the secondary Settings sidebar with a horizontal top tab bar and expand Settings content to fill the full page width cleanly.
