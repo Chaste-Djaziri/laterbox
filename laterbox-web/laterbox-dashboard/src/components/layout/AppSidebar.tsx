@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  Archive, CalendarClock, CalendarDays, Check, CheckCircle2, ChevronDown, Clock, Compass,
+  Archive, CalendarClock, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronUp, Clock, Compass,
   Crown, Download, FolderOpen, HelpCircle, Inbox, Minus, Pencil, Plus,
   Settings, Star, Trash2, X, Coins, ShieldCheck,
 } from 'lucide-react';
@@ -68,6 +68,14 @@ export function AppSidebar({ onOpenCapture }: AppSidebarProps) {
         : { canScrollUp, canScrollDown }
     );
   }, []);
+
+  const handleScrollUp = () => {
+    const el = navScrollRef.current;
+    if (!el) return;
+    setTooltip(null);
+    const step = Math.max(180, Math.round(el.clientHeight * 0.65));
+    el.scrollBy({ top: -step, behavior: 'smooth' });
+  };
 
   const handleScrollDown = () => {
     const el = navScrollRef.current;
@@ -241,11 +249,11 @@ export function AppSidebar({ onOpenCapture }: AppSidebarProps) {
   }, [updateScrollCue, systemLinks.length]);
 
   const navMask = scrollCue.canScrollUp && scrollCue.canScrollDown
-    ? 'linear-gradient(to bottom, transparent 0%, black 20px, black calc(100% - 48px), transparent 100%)'
+    ? 'linear-gradient(to bottom, transparent 0%, black 48px, black calc(100% - 48px), transparent 100%)'
     : scrollCue.canScrollDown
       ? 'linear-gradient(to bottom, black 0%, black calc(100% - 48px), transparent 100%)'
       : scrollCue.canScrollUp
-        ? 'linear-gradient(to bottom, transparent 0%, black 20px, black 100%)'
+        ? 'linear-gradient(to bottom, transparent 0%, black 48px, black 100%)'
         : undefined;
 
   const isActive = (href: string) => {
@@ -420,6 +428,22 @@ export function AppSidebar({ onOpenCapture }: AppSidebarProps) {
       </button>
 
       <div className="relative mt-4 flex min-h-0 w-full flex-1 flex-col">
+        <button
+          type="button"
+          onClick={handleScrollUp}
+          aria-label="Scroll up for more tabs"
+          aria-hidden={!scrollCue.canScrollUp}
+          tabIndex={scrollCue.canScrollUp ? 0 : -1}
+          {...(scrollCue.canScrollUp ? tooltipHandlers('More tabs above') : {})}
+          className={`laterbox-sidebar-scroll-btn absolute top-0.5 left-1/2 z-10 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full border transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
+            scrollCue.canScrollUp
+              ? 'translate-y-0 opacity-100 cursor-pointer'
+              : 'pointer-events-none -translate-y-1 opacity-0'
+          }`}
+        >
+          <ChevronUp className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
+        </button>
+
         <div
           ref={navScrollRef}
           style={navMask ? { maskImage: navMask, WebkitMaskImage: navMask } : undefined}
