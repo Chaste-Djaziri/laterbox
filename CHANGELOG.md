@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Web / Dashboard sidebar theme]** Theme all sidebar navigation tabs, count badges, collections indicator, capture button, storage usage ring/popover, and cloud sync indicator to the active app accent with polished dark-mode contrast and hover states.
+
 - **[Web / Dashboard selection theme]** Theme selected email table rows, checkboxes, and preview fades to the active app accent in both light and dark modes instead of fixed green tints.
 
 - **[Web / Dashboard sidebar]** Add a bottom fade mask and clickable scroll-down arrow indicator when more navigation tabs exist below the visible sidebar rail.
