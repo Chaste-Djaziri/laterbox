@@ -202,6 +202,109 @@ html[data-laterbox-theme="dark"] .laterbox-app .laterbox-grain-sidebar {
   background: transparent;
 }
 
+/* Sidebar rail items, capture button, tab indicators, and tooltips (light & dark, accent-themed) */
+.laterbox-app .laterbox-sidebar-item {
+  border-color: transparent;
+  color: var(--muted);
+}
+.laterbox-app .laterbox-sidebar-item:hover {
+  background: #ffffff;
+  border-color: var(--border);
+  color: #171711;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-sidebar-item {
+  color: #9ba09a;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-sidebar-item:hover {
+  background: rgba(255, 255, 255, 0.085);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f6f6f2;
+}
+.laterbox-app .laterbox-sidebar-item.laterbox-sidebar-item-active,
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-sidebar-item.laterbox-sidebar-item-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-foreground);
+  box-shadow: 0 0 0 1px var(--accent), 0 4px 14px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+.laterbox-app .laterbox-sidebar-item.laterbox-sidebar-item-active:hover,
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-sidebar-item.laterbox-sidebar-item-active:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-foreground);
+  filter: brightness(0.97);
+}
+.laterbox-app .laterbox-sidebar-capture-btn {
+  background: #171711;
+  border-color: #171711;
+  color: var(--accent);
+  box-shadow: 0 6px 14px rgba(23, 23, 17, 0.14);
+}
+.laterbox-app .laterbox-sidebar-capture-btn:hover {
+  background: #2b2c25;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-sidebar-capture-btn {
+  background: #2a2e32;
+  border-color: color-mix(in srgb, var(--accent) 44%, transparent);
+  color: var(--accent);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.34);
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-sidebar-capture-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-foreground);
+}
+.laterbox-app .laterbox-sidebar-badge {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border: 2px solid var(--background);
+  box-shadow: 0 1px 4px rgba(23, 23, 17, 0.14);
+}
+.laterbox-app .laterbox-sidebar-badge.laterbox-sidebar-badge-active {
+  background: #171711;
+  color: var(--accent);
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-sidebar-badge {
+  border-color: #1c1e21;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.44);
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-sidebar-badge.laterbox-sidebar-badge-active {
+  background: #171711;
+  color: var(--accent);
+  border-color: #1c1e21;
+}
+.laterbox-sidebar-tooltip {
+  background: #171711;
+  color: #ffffff;
+  box-shadow: 0 10px 28px rgba(19, 24, 14, 0.24);
+}
+.laterbox-sidebar-tooltip-arrow {
+  background: #171711;
+}
+html[data-laterbox-theme="dark"] .laterbox-sidebar-tooltip {
+  background: #2b2f33;
+  color: #f6f6f2;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+}
+html[data-laterbox-theme="dark"] .laterbox-sidebar-tooltip-arrow {
+  background: #2b2f33;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+.laterbox-app .laterbox-storage-ring-normal {
+  stroke: color-mix(in srgb, var(--accent) 72%, #171711 28%);
+}
+.laterbox-app .laterbox-storage-bar-normal {
+  background-color: color-mix(in srgb, var(--accent) 72%, #171711 28%);
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-storage-ring-normal {
+  stroke: var(--accent);
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-storage-bar-normal {
+  background-color: var(--accent);
+}
+
 /* Sidebar scroll-more indicator button (light & dark, accent-themed on hover) */
 .laterbox-app .laterbox-sidebar-scroll-btn {
   background: rgba(255, 255, 255, 0.94);
