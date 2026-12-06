@@ -53,6 +53,7 @@ const required = [
   'NEXT_PUBLIC_SUPABASE_URL',
   'NEXT_PUBLIC_SUPABASE_ANON_KEY',
   'SUPABASE_SERVICE_ROLE_KEY',
+  'RESEND_API_KEY',
   ...referralTrialPlanKeys,
 ];
 for (const name of required) {
@@ -83,7 +84,7 @@ const prodEnv = {
   NEXT_PUBLIC_APP_ORIGIN: productionOrigin,
 };
 const secretPayload = Object.fromEntries(
-  [...required,...optionalEarnSecrets.filter(name => Boolean(env[name]))]
+  [...required,...optionalEarnSecrets.filter(name => Boolean(env[name])), ...['RESEND_AUTH_FROM_EMAIL'].filter(name => Boolean(env[name]))]
     .map(name => [name, env[name]])
 );
 const missingEarnSecrets=optionalEarnSecrets.filter(name=>!env[name]);

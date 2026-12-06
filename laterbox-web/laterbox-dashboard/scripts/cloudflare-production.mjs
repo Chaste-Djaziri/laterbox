@@ -11,7 +11,7 @@ if (!['validate', 'build', 'sync-secrets', 'deploy'].includes(mode)) throw new E
 const env = parseEnv(await readFile(new URL('../.env', import.meta.url), 'utf8'));
 const local = parseEnv(await readFile(new URL('../.env.local', import.meta.url), 'utf8').catch(() => ''));
 const planNames = ['PLUS','PLUS50','VAULT','VAULT250','VAULT500','VAULT1TB','VAULT2TB'].flatMap(tier => ['MONTHLY','YEARLY'].map(period => `WHOP_${tier}_${period}_REFERRAL_TRIAL_PLAN_ID`));
-const required = ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'WHOP_COMPANY_API_KEY', 'WHOP_SANDBOX', ...planNames];
+const required = ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'WHOP_COMPANY_API_KEY', 'WHOP_SANDBOX', 'RESEND_API_KEY', ...planNames];
 const missing = required.filter(key => !env[key]);
 if (missing.length) throw new Error('Missing production variables: ' + missing.join(', '));
 if (!/^https:\/\/[\w.-]+\.supabase\.co\/?$/.test(env.NEXT_PUBLIC_SUPABASE_URL) || env.WHOP_SANDBOX !== 'false') throw new Error('Production Supabase and live Whop configuration required');
