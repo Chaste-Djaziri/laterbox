@@ -7,9 +7,17 @@
     "build": "next build",
     "start": "next start -p 3001",
     "lint": "eslint src next.config.ts",
-    "test": "tsx --test src/**/*.test.ts"
+    "test": "tsx --test src/**/*.test.ts",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:sync-secrets": "node scripts/cloudflare-production.mjs sync-secrets",
+    "cf:deploy-production": "node scripts/cloudflare-production.mjs deploy",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv ./cloudflare-env.d.ts"
   },
   "dependencies": {
+    "@opennextjs/cloudflare": "^1.20.20",
     "@supabase/supabase-js": "^2.112.3",
     "@videojs/react": "^10.0.1",
     "@whop/elements": "^1.9.0",
@@ -35,6 +43,7 @@
     "fake-indexeddb": "^6.2.5",
     "tailwindcss": "^4",
     "tsx": "^4.20.6",
-    "typescript": "^5.7.4"
+    "typescript": "^5.7.4",
+    "wrangler": "^4.171.0"
   }
 }

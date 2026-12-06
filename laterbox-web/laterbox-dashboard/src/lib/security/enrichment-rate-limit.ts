@@ -1,46 +1,32 @@
+// laterbox-web/laterbox-dashboard/src/lib/security/enrichment-rate-limit.ts
 import { isIP } from 'node:net';
 
-const WINDOW_MS = 60_000;
-const PER_IP_LIMIT = 30;
-const GLOBAL_LIMIT = 300;
-const buckets = new Map<string, { count: number; resetAt: number }>();
+type RateLimiter = { limit(input: { key: string }): Promise<{ success: boolean }> };
+export type EnrichmentLimitBindings = { ENRICH_IP_LIMIT?: RateLimiter; ENRICH_LOCATION_LIMIT?: RateLimiter };
 
-function consumeBucket(key: string, limit: number, now: number): boolean {
-  const existing = buckets.get(key);
-  if (!existing || existing.resetAt <= now) {
-    buckets.set(key, { count: 1, resetAt: now + WINDOW_MS });
-    return true;
-  }
-  if (existing.count >= limit) return false;
-  existing.count += 1;
-  return true;
-}
-
-function resolveClientIp(request: Request): string {
-  const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '';
-  const realIp = request.headers.get('x-real-ip')?.trim() || '';
-  const cfIp = request.headers.get('cf-connecting-ip')?.trim() || '';
-  for (const candidate of [cfIp, realIp, forwarded]) {
-    if (candidate && isIP(candidate)) return candidate.toLowerCase();
-  }
-  return 'unknown';
+export async function checkEnrichmentLimits(request: Request, bindings: EnrichmentLimitBindings): Promise<Response | null> {
+  const unavailable = () => Response.json({ error: 'URL enrichment is temporarily unavailable.' }, {
+    status: 503, headers: { 'Cache-Control': 'no-store' },
+  });
+  // Only trust the Cloudflare-supplied header when the Worker bindings exist.
+  // Missing IPs share one bucket rather than allowing caller-supplied identities.
+  if (!bindings.ENRICH_IP_LIMIT || !bindings.ENRICH_LOCATION_LIMIT) return unavailable();
+  const rawIp = request.headers.get('cf-connecting-ip') || '';
+  const ip = isIP(rawIp) ? rawIp.toLowerCase() : 'unknown';
+  const denied = () => Response.json({ error: 'Too many URL enrichment requests. Try again shortly.' }, {
+    status: 429, headers: { 'Retry-After': '60', 'Cache-Control': 'no-store' },
+  });
+  try {
+    if (!(await bindings.ENRICH_IP_LIMIT.limit({ key: ip })).success) return denied();
+    if (!(await bindings.ENRICH_LOCATION_LIMIT.limit({ key: 'all' })).success) return denied();
+    return null;
+  } catch { return unavailable(); }
 }
 
 export async function enforceEnrichmentLimits(request: Request): Promise<Response | null> {
-  const now = Date.now();
-  // Prune stale buckets periodically to keep memory bounded in long-lived Node runtimes.
-  if (buckets.size > 500) {
-    for (const [key, entry] of buckets.entries()) {
-      if (entry.resetAt <= now) buckets.delete(key);
-    }
-  }
-  const ip = resolveClientIp(request);
-  const denied = () =>
-    Response.json(
-      { error: 'Too many URL enrichment requests. Try again shortly.' },
-      { status: 429, headers: { 'Retry-After': '60', 'Cache-Control': 'no-store' } }
-    );
-  if (!consumeBucket(`ip:${ip}`, PER_IP_LIMIT, now)) return denied();
-  if (!consumeBucket('global', GLOBAL_LIMIT, now)) return denied();
-  return null;
+  try {
+    const { getCloudflareContext } = await import('@opennextjs/cloudflare');
+    const context = getCloudflareContext();
+    return await checkEnrichmentLimits(request, context.env as EnrichmentLimitBindings);
+  } catch { return await checkEnrichmentLimits(request, {}); }
 }
