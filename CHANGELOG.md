@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Web / Dashboard settings layout]** Replace the secondary Settings sidebar with a horizontal top tab bar and expand Settings content to fill the full page width cleanly.
+
 - **[Web / Dashboard sidebar theme]** Theme all sidebar navigation tabs, count badges, collections indicator, capture button, storage usage ring/popover, and cloud sync indicator to the active app accent with polished dark-mode contrast and hover states.
 
 - **[Web / Dashboard selection theme]** Theme selected email table rows, checkboxes, and preview fades to the active app accent in both light and dark modes instead of fixed green tints.
