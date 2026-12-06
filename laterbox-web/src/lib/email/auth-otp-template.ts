@@ -135,26 +135,22 @@ export function renderAuthOtpHtml(options: AuthOtpTemplateOptions): string {
 
   const darkRules = `
         body, .email-bg { background-color: #181a1c !important; color: #f6f6f2 !important; }
-        .email-card { background-color: #222528 !important; border-color: #34383d !important; }
-        .card-divider { border-bottom-color: #303439 !important; }
-        .badge-pill { background-color: #2c3035 !important; border-color: #3b4046 !important; color: #c7cac6 !important; }
+        .hairline { border-bottom-color: #2e3236 !important; border-top-color: #2e3236 !important; }
+        .badge-pill { background-color: #26292d !important; border-color: #363a40 !important; color: #c7cac6 !important; }
         .primary-text { color: #f6f6f2 !important; }
         .muted-text { color: #a8aba7 !important; }
-        .subtle-box { background-color: #1b1d1f !important; border-color: #303439 !important; }
-        .otp-vault { background-color: #141618 !important; border-color: #34383d !important; }
+        .otp-vault { background-color: #222528 !important; border-color: #34383d !important; }
         .footer-link { color: #c7cac6 !important; }
         .logo-light { display: none !important; max-height: 0 !important; overflow: hidden !important; mso-hide: all !important; }
         .logo-dark { display: block !important; max-height: none !important; overflow: visible !important; }`;
 
   const ogscRules = `
       [data-ogsc] .email-bg, [data-ogsb] .email-bg { background-color: #181a1c !important; color: #f6f6f2 !important; }
-      [data-ogsc] .email-card, [data-ogsb] .email-card { background-color: #222528 !important; border-color: #34383d !important; }
-      [data-ogsc] .card-divider, [data-ogsb] .card-divider { border-bottom-color: #303439 !important; }
-      [data-ogsc] .badge-pill, [data-ogsb] .badge-pill { background-color: #2c3035 !important; border-color: #3b4046 !important; color: #c7cac6 !important; }
+      [data-ogsc] .hairline, [data-ogsb] .hairline { border-bottom-color: #2e3236 !important; border-top-color: #2e3236 !important; }
+      [data-ogsc] .badge-pill, [data-ogsb] .badge-pill { background-color: #26292d !important; border-color: #363a40 !important; color: #c7cac6 !important; }
       [data-ogsc] .primary-text, [data-ogsb] .primary-text { color: #f6f6f2 !important; }
       [data-ogsc] .muted-text, [data-ogsb] .muted-text { color: #a8aba7 !important; }
-      [data-ogsc] .subtle-box, [data-ogsb] .subtle-box { background-color: #1b1d1f !important; border-color: #303439 !important; }
-      [data-ogsc] .otp-vault, [data-ogsb] .otp-vault { background-color: #141618 !important; border-color: #34383d !important; }
+      [data-ogsc] .otp-vault, [data-ogsb] .otp-vault { background-color: #222528 !important; border-color: #34383d !important; }
       [data-ogsc] .footer-link, [data-ogsb] .footer-link { color: #c7cac6 !important; }
       [data-ogsc] .logo-light, [data-ogsb] .logo-light { display: none !important; max-height: 0 !important; overflow: hidden !important; }
       [data-ogsc] .logo-dark, [data-ogsb] .logo-dark { display: block !important; max-height: none !important; overflow: visible !important; }`;
@@ -182,9 +178,7 @@ export function renderAuthOtpHtml(options: AuthOtpTemplateOptions): string {
         supported-color-schemes: light dark;
       }
       @media only screen and (max-width: 480px) {
-        .outer-pad { padding: 20px 12px !important; }
-        .card-header { padding: 24px 24px 18px !important; }
-        .card-body { padding: 26px 24px 28px !important; }
+        .outer-pad { padding: 28px 20px !important; }
         .heading-h1 { font-size: 26px !important; line-height: 32px !important; }
         .otp-code { font-size: 26px !important; letter-spacing: 5px !important; padding-left: 5px !important; line-height: 34px !important; }
       }
@@ -200,10 +194,10 @@ export function renderAuthOtpHtml(options: AuthOtpTemplateOptions): string {
     </div>
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="email-bg" style="width:100%; border-collapse:collapse; background-color:#f4f2ea;">
       <tr>
-        <td align="center" class="outer-pad" style="padding:40px 16px;">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="email-card" style="width:100%; max-width:540px; border-collapse:separate; background-color:#ffffff; border:1px solid #e4e0d5; border-radius:24px; overflow:hidden;">
+        <td align="center" class="outer-pad" style="padding:48px 24px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%; max-width:520px; border-collapse:collapse; background-color:transparent;">
             <tr>
-              <td class="card-header card-divider" style="padding:28px 36px 22px; border-bottom:1px solid #efede5;">
+              <td class="hairline" style="padding:0 0 24px; border-bottom:1px solid #e2dfd4;">
                 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%; border-collapse:collapse;">
                   <tr>
                     <td align="left" valign="middle">
@@ -215,7 +209,7 @@ export function renderAuthOtpHtml(options: AuthOtpTemplateOptions): string {
                       </a>
                     </td>
                     <td align="right" valign="middle">
-                      <span class="badge-pill" style="display:inline-block; padding:5px 11px; border-radius:999px; background-color:#f4f2ea; border:1px solid #e4e0d5; color:#6b6a62; font-size:10px; font-weight:800; letter-spacing:0.9px; line-height:14px; text-transform:uppercase; white-space:nowrap;">
+                      <span class="badge-pill" style="display:inline-block; padding:5px 11px; border-radius:999px; background-color:#ebe8de; border:1px solid #ddd9cc; color:#6b6a62; font-size:10px; font-weight:800; letter-spacing:0.9px; line-height:14px; text-transform:uppercase; white-space:nowrap;">
                         One-time code
                       </span>
                     </td>
@@ -224,20 +218,20 @@ export function renderAuthOtpHtml(options: AuthOtpTemplateOptions): string {
               </td>
             </tr>
             <tr>
-              <td class="card-body" style="padding:32px 36px 36px;">
+              <td style="padding:32px 0 0;">
                 <p class="muted-text" style="margin:0 0 10px; color:#6b6a62; font-size:11px; font-weight:800; letter-spacing:1.2px; line-height:16px; text-transform:uppercase;">
                   ${eyebrowText}
                 </p>
-                <h1 class="heading-h1 primary-text" style="margin:0 0 12px; color:#171711; font-size:30px; font-weight:800; letter-spacing:-0.7px; line-height:36px;">
+                <h1 class="heading-h1 primary-text" style="margin:0 0 12px; color:#171711; font-size:32px; font-weight:800; letter-spacing:-0.8px; line-height:38px;">
                   ${headingText}
                 </h1>
-                <p class="muted-text" style="margin:0 0 24px; color:#5a5952; font-size:15px; line-height:24px;">
+                <p class="muted-text" style="margin:0 0 28px; color:#5a5952; font-size:15px; line-height:24px;">
                   ${leadText}
                 </p>
 
                 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="otp-vault" style="width:100%; border-collapse:separate; background-color:#171711; border:1px solid #2b2d2f; border-radius:18px;">
                   <tr>
-                    <td align="center" style="padding:22px 18px 24px;">
+                    <td align="center" style="padding:24px 18px 26px;">
                       <p style="margin:0 0 10px; color:#a3a6a3; font-size:11px; font-weight:700; letter-spacing:1.3px; line-height:14px; text-transform:uppercase;">
                         Verification code
                       </p>
@@ -251,28 +245,26 @@ export function renderAuthOtpHtml(options: AuthOtpTemplateOptions): string {
                   </tr>
                 </table>
 
-                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="subtle-box" style="width:100%; margin-top:20px; border-collapse:separate; background-color:#f7f5ee; border:1px solid #eae6dc; border-radius:14px;">
-                  <tr>
-                    <td style="padding:14px 16px;">
-                      ${recipientRow}
-                      <p class="muted-text" style="margin:0; color:#6b6a62; font-size:12px; line-height:19px;">
-                        Never share this verification code with anyone. LaterBox support will never ask for it.
-                      </p>
-                    </td>
-                  </tr>
-                </table>
-
-                <p class="muted-text" style="margin:22px 0 0; color:#77766f; font-size:13px; line-height:20px;">
-                  ${ignoreText}
+                <div style="margin-top:26px;">
+                  ${recipientRow}
+                  <p class="muted-text" style="margin:0; color:#6b6a62; font-size:13px; line-height:20px;">
+                    Never share this verification code with anyone. LaterBox support will never ask for it.
+                  </p>
+                  <p class="muted-text" style="margin:12px 0 0; color:#77766f; font-size:13px; line-height:20px;">
+                    ${ignoreText}
+                  </p>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td class="hairline" style="padding:28px 0 0;">
+                <p class="muted-text hairline" style="margin:0; padding-top:20px; border-top:1px solid #e2dfd4; color:#85837b; font-size:12px; line-height:18px;">
+                  LaterBox &middot; Put it here. Find it later. &middot;
+                  <a href="https://laterbox.dev" target="_blank" rel="noopener noreferrer" class="footer-link" style="color:#5a5952; text-decoration:underline;">laterbox.dev</a>
                 </p>
               </td>
             </tr>
           </table>
-
-          <p class="muted-text" style="margin:20px 0 0; color:#85837b; font-size:12px; line-height:18px; text-align:center;">
-            LaterBox &middot; Put it here. Find it later. &middot;
-            <a href="https://laterbox.dev" target="_blank" rel="noopener noreferrer" class="footer-link" style="color:#5a5952; text-decoration:underline;">laterbox.dev</a>
-          </p>
         </td>
       </tr>
     </table>
