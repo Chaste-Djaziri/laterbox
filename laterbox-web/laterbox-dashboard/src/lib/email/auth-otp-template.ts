@@ -46,16 +46,15 @@ function expiryPhrase(minutes: number): string {
   return `${minutes} minutes`;
 }
 
-export function getAuthOtpSubject(code: string, mode: AuthOtpMode = 'login'): string {
-  const cleanCode = normalizeCode(code);
+export function getAuthOtpSubject(mode: AuthOtpMode = 'login'): string {
   return mode === 'signup'
-    ? `${cleanCode} is your LaterBox verification code`
-    : `${cleanCode} is your LaterBox sign-in code`;
+    ? 'Your Verification Code - LaterBox'
+    : 'Your Sign-In Code - LaterBox';
 }
 
 /**
  * Plain-text OTP email formatted for Gmail OTP extraction, Apple Mail,
- * and domain-bound WebOTP / iOS AutoFill.
+ * and compatible domain-bound autofill clients.
  */
 export function renderAuthOtpText(options: AuthOtpTemplateOptions): string {
   const mode: AuthOtpMode = options.mode ?? 'login';
@@ -64,8 +63,8 @@ export function renderAuthOtpText(options: AuthOtpTemplateOptions): string {
   const domain = (options.domain || 'app.laterbox.dev').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
 
   const heading = mode === 'signup'
-    ? `Your LaterBox verification code is: ${code}`
-    : `Your LaterBox sign-in code is: ${code}`;
+    ? 'Your one-time password for verifying your LaterBox email address is:'
+    : 'Your one-time password for signing in to LaterBox is:';
 
   const actionLine = mode === 'signup'
     ? 'Enter this one-time verification code in LaterBox to confirm your email and finish creating your account.'
@@ -73,6 +72,8 @@ export function renderAuthOtpText(options: AuthOtpTemplateOptions): string {
 
   const lines = [
     heading,
+    '',
+    code,
     '',
     actionLine,
     `This code expires in ${expires} and can only be used once.`,
@@ -98,9 +99,8 @@ export function renderAuthOtpText(options: AuthOtpTemplateOptions): string {
 }
 
 /**
- * Bulletproof responsive HTML OTP email designed so Gmail, Apple Mail,
- * and mobile OS AutoFill reliably recognize the contiguous numeric token
- * and surface Gmail's native "Copy code" action.
+ * Responsive HTML OTP email with a clearly labelled, contiguous code.
+ * Gmail and other clients decide whether to offer native code extraction.
  */
 export function renderAuthOtpHtml(options: AuthOtpTemplateOptions): string {
   const mode: AuthOtpMode = options.mode ?? 'login';
@@ -115,14 +115,14 @@ export function renderAuthOtpHtml(options: AuthOtpTemplateOptions): string {
   const eyebrowText = isSignup ? 'VERIFY YOUR EMAIL' : 'SECURE SIGN IN';
   const headingText = isSignup ? 'Confirm your email' : 'Your sign-in code';
   const leadText = isSignup
-    ? 'Enter this one-time verification code in LaterBox to finish creating your account. You can paste it straight into the app.'
-    : 'Enter this one-time verification code in LaterBox to sign in. You can paste it straight into the app.';
+    ? 'Your one-time password for verifying your LaterBox email address is:'
+    : 'Your one-time password for signing in to LaterBox is:';
   const ignoreText = isSignup
     ? 'If you did not create a LaterBox account, you can safely ignore this email.'
     : 'If you did not request this sign-in code, you can safely ignore this email.';
   const preheaderText = isSignup
-    ? `Your LaterBox verification code is ${safeCode}. Enter this one-time code to confirm your account. Expires in ${expires}.`
-    : `Your LaterBox sign-in code is ${safeCode}. Enter this one-time code to sign in. Expires in ${expires}.`;
+    ? 'Use your one-time password to verify your LaterBox email address.'
+    : 'Use your one-time password to sign in to LaterBox.';
 
   const preheaderSpacer = '&nbsp;&zwnj;'.repeat(36);
 
@@ -235,9 +235,7 @@ export function renderAuthOtpHtml(options: AuthOtpTemplateOptions): string {
                       <p style="margin:0 0 10px; color:#a3a6a3; font-size:11px; font-weight:700; letter-spacing:1.3px; line-height:14px; text-transform:uppercase;">
                         Verification code
                       </p>
-                      <p class="otp-code" style="margin:0; padding-left:8px; color:#ffffff; font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size:34px; font-weight:800; letter-spacing:8px; line-height:42px; text-align:center; white-space:nowrap; font-variant-numeric:tabular-nums; user-select:all; -webkit-user-select:all;">
-                        ${safeCode}
-                      </p>
+                      <p class="otp-code" style="margin:0; padding-left:8px; color:#ffffff; font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size:34px; font-weight:800; letter-spacing:8px; line-height:42px; text-align:center; white-space:nowrap; font-variant-numeric:tabular-nums; user-select:all; -webkit-user-select:all;">${safeCode}</p>
                       <p style="margin:12px 0 0; color:#a3a6a3; font-size:12px; font-weight:500; line-height:18px;">
                         Expires in ${escapeHtml(expires)} &middot; Single use only
                       </p>
@@ -303,8 +301,8 @@ export async function sendAuthOtpEmail(
   const from =
     options.from ||
     process.env.RESEND_AUTH_FROM_EMAIL?.trim() ||
-    'LaterBox <notifications@laterbox.dev>';
-  const subject = getAuthOtpSubject(code, mode);
+    'LaterBox <noreply@auth.laterbox.dev>';
+  const subject = getAuthOtpSubject(mode);
   const html = renderAuthOtpHtml({
     ...options,
     code,

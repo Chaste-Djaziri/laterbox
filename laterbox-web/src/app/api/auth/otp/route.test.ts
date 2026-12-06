@@ -35,10 +35,11 @@ test('LaterBox OTP delivery routes login, signup and resend through Resend witho
     if (url.hostname === 'api.resend.com' && url.pathname === '/emails') {
       sendCount++;
       const body = JSON.parse(String(init?.body));
-      assert.ok(body.subject.includes(otp));
-      assert.equal(body.from, 'LaterBox <notifications@laterbox.dev>');
+      assert.ok(!body.subject.includes(otp));
+      assert.equal(body.from, 'LaterBox <noreply@auth.laterbox.dev>');
       assert.ok(body.text.includes('@app.laterbox.dev #'+otp));
-      assert.ok(body.subject.includes(generateType === 'signup' ? 'verification code' : 'sign-in code'));
+      assert.equal(body.subject, generateType === 'signup' ? 'Your Verification Code - LaterBox' : 'Your Sign-In Code - LaterBox');
+      assert.ok(body.html.includes(otp));
       return deliveryFails ? json({ message: 'provider error' }, 502) : json({ id: 'fixture-message' });
     }
     throw new Error('Unexpected external request: '+url.pathname);

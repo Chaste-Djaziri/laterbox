@@ -7,9 +7,9 @@ import {
   sendAuthOtpEmail,
 } from './auth-otp-template';
 
-test('getAuthOtpSubject places the contiguous code first for Gmail and mobile previews', () => {
-  assert.equal(getAuthOtpSubject('48291037', 'login'), '48291037 is your LaterBox sign-in code');
-  assert.equal(getAuthOtpSubject('48291037', 'signup'), '48291037 is your LaterBox verification code');
+test('getAuthOtpSubject uses an explicit purpose without exposing the code in the subject', () => {
+  assert.equal(getAuthOtpSubject('login'), 'Your Sign-In Code - LaterBox');
+  assert.equal(getAuthOtpSubject('signup'), 'Your Verification Code - LaterBox');
 });
 
 test('renderAuthOtpHtml renders a contiguous, unbroken numeric token with light and dark styling', () => {
@@ -19,8 +19,9 @@ test('renderAuthOtpHtml renders a contiguous, unbroken numeric token with light 
     recipientEmail: 'alex@laterbox.dev',
   });
 
-  // Contiguous numeric code appears cleanly in preheader and body without split tags
-  assert.ok(html.includes('Your LaterBox sign-in code is 48291037.'));
+  // One visible, contiguous code and explicit one-time-password wording.
+  assert.ok(html.includes('Your one-time password for signing in to LaterBox is:'));
+  assert.equal(html.split('48291037').length - 1, 1);
   assert.ok(html.includes('>48291037<') || /\s48291037\s/.test(html));
   assert.ok(!html.includes('word-break:break-all'));
   assert.ok(html.includes('white-space:nowrap'));
@@ -51,7 +52,7 @@ test('renderAuthOtpText includes clear OTP line and WebOTP/AutoFill domain tag',
     domain: 'app.laterbox.dev',
   });
 
-  assert.ok(text.includes('Your LaterBox sign-in code is: 48291037'));
+  assert.ok(text.includes('Your one-time password for signing in to LaterBox is:\n\n48291037\n'));
   assert.ok(text.includes('@app.laterbox.dev #48291037'));
 });
 
@@ -80,10 +81,21 @@ test('sendAuthOtpEmail sends multipart HTML + plain text with unique X-Entity-Re
   assert.equal(result.id, 'email_123');
   assert.equal(captured.url, 'https://api.resend.com/emails');
   assert.ok(captured.body);
-  assert.equal(captured.body.from, 'LaterBox <notifications@laterbox.dev>');
-  assert.equal(captured.body.subject, '48291037 is your LaterBox sign-in code');
+  assert.equal(captured.body.from, 'LaterBox <noreply@auth.laterbox.dev>');
+  assert.equal(captured.body.subject, 'Your Sign-In Code - LaterBox');
   assert.ok(typeof captured.body.html === 'string' && captured.body.html.includes('48291037'));
   assert.ok(typeof captured.body.text === 'string' && captured.body.text.includes('@app.laterbox.dev #48291037'));
   const headers = captured.body.headers as Record<string, string> | undefined;
   assert.ok(headers?.['X-Entity-Ref-ID']?.startsWith('auth-otp-login-'));
+});
+
+
+test('six- and eight-digit codes preserve leading zeros in both message formats', () => {
+  for (const code of ['012345', '00123456']) {
+    const html = renderAuthOtpHtml({ code, mode: 'signup' });
+    const text = renderAuthOtpText({ code, mode: 'signup' });
+    assert.ok(html.includes('Your one-time password for verifying your LaterBox email address is:'));
+    assert.ok(html.includes('>'+code+'</p>') || html.includes('\n'+code+'</p>'));
+    assert.ok(text.includes('\n'+code+'\n'));
+  }
 });
