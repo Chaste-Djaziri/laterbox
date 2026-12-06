@@ -26,6 +26,9 @@ test('renderAuthOtpHtml renders a contiguous, unbroken numeric token with light 
   assert.ok(html.includes('white-space:nowrap'));
   assert.ok(html.includes('user-select:all'));
   assert.ok(html.includes('prefers-color-scheme: dark'));
+  assert.ok(html.includes('[data-ogsc] .logo-dark'));
+  assert.ok(html.includes('laterbox-logo.png'));
+  assert.ok(html.includes('laterbox-logo-white.png'));
   assert.ok(html.includes('alex@laterbox.dev'));
 });
 
