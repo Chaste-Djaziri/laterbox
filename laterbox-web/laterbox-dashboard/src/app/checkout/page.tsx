@@ -155,104 +155,103 @@ function CheckoutContent() {
       : 'See Whop checkout';
 
   return (
-    <main className="laterbox-app laterbox-grain-canvas min-h-screen px-4 pb-16 pt-6 text-[var(--foreground)] sm:px-6 sm:pt-10">
-      <div className="mx-auto max-w-xl">
-        {/* Top bar */}
-        <nav className="flex items-center justify-between gap-3" aria-label="Checkout navigation">
+    <main className="laterbox-app laterbox-grain-canvas min-h-screen flex flex-col text-[var(--foreground)]">
+      {/* Full-width top bar */}
+      <header className="w-full border-b border-[var(--border)] px-5 py-4 sm:px-10">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           {step === 2 ? (
             <button
               type="button"
               onClick={() => goToStep(1)}
-              className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card)] px-3.5 py-2 text-xs font-bold text-[var(--muted)] transition-colors hover:text-[var(--foreground)] cursor-pointer"
+              className="inline-flex items-center gap-2 text-xs font-bold text-[var(--muted)] transition-colors hover:text-[var(--foreground)] cursor-pointer"
             >
-              <ArrowLeft size={14} /> Change plan
+              <ArrowLeft size={15} /> Change plan
             </button>
           ) : (
             <Link
               href="/plans"
-              className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card)] px-3.5 py-2 text-xs font-bold text-[var(--muted)] transition-colors hover:text-[var(--foreground)]"
+              className="inline-flex items-center gap-2 text-xs font-bold text-[var(--muted)] transition-colors hover:text-[var(--foreground)]"
             >
-              <ArrowLeft size={14} /> Back to plans
+              <ArrowLeft size={15} /> Back to plans
             </Link>
           )}
+
+          {/* Centered 2-step indicator */}
+          <ol className="flex items-center gap-2.5 sm:gap-3" aria-label="Checkout steps">
+            <li>
+              <button
+                type="button"
+                onClick={() => goToStep(1)}
+                className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer"
+              >
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent)] text-[11px] font-black text-[var(--accent-foreground)]">
+                  {step === 2 ? <Check size={13} strokeWidth={3} /> : '1'}
+                </span>
+                <span className={`hidden sm:inline ${step === 1 ? 'text-[var(--foreground)]' : 'text-[var(--muted)]'}`}>
+                  Storage
+                </span>
+              </button>
+            </li>
+            <li
+              aria-hidden="true"
+              className={`h-0.5 w-8 sm:w-16 rounded-full transition-colors ${
+                step === 2 ? 'bg-[var(--accent)]' : 'bg-[var(--border)]'
+              }`}
+            />
+            <li>
+              <button
+                type="button"
+                onClick={() => goToStep(2)}
+                className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer"
+              >
+                <span
+                  className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-black transition-colors ${
+                    step === 2
+                      ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
+                      : 'border border-[var(--border)] text-[var(--muted)]'
+                  }`}
+                >
+                  2
+                </span>
+                <span className={`hidden sm:inline ${step === 2 ? 'text-[var(--foreground)]' : 'text-[var(--muted)]'}`}>
+                  Payment
+                </span>
+              </button>
+            </li>
+          </ol>
+
           <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--muted)]">
-            <LockKeyhole size={13} /> Secure checkout
+            <LockKeyhole size={13} />
+            <span className="hidden sm:inline">Secure checkout</span>
           </span>
-        </nav>
+        </div>
+      </header>
 
-        {/* Step Indicator */}
-        <ol className="mt-7 flex items-center gap-3" aria-label="Checkout steps">
-          <li className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => goToStep(1)}
-              className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer"
-            >
-              <span
-                className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-black transition-colors ${
-                  step === 1
-                    ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
-                    : 'bg-[var(--accent)] text-[var(--accent-foreground)]'
-                }`}
-              >
-                {step === 2 ? <Check size={13} strokeWidth={3} /> : '1'}
-              </span>
-              <span className={step === 1 ? 'text-[var(--foreground)]' : 'text-[var(--muted)]'}>
-                Storage
-              </span>
-            </button>
-          </li>
-          <li
-            aria-hidden="true"
-            className={`h-0.5 flex-1 rounded-full transition-colors ${
-              step === 2 ? 'bg-[var(--accent)]' : 'bg-[var(--border)]'
-            }`}
-          />
-          <li className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => goToStep(2)}
-              className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer"
-            >
-              <span
-                className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-black transition-colors ${
-                  step === 2
-                    ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
-                    : 'border border-[var(--border)] bg-[var(--card)] text-[var(--muted)]'
-                }`}
-              >
-                2
-              </span>
-              <span className={step === 2 ? 'text-[var(--foreground)]' : 'text-[var(--muted)]'}>
-                Payment
-              </span>
-            </button>
-          </li>
-        </ol>
-
-        {/* STEP 1: Choose Storage & Billing Cycle */}
+      {/* Full-screen centered stage — no outer containers */}
+      <div className="flex flex-1 flex-col justify-center px-5 py-10 sm:px-10 sm:py-14">
         {step === 1 ? (
-          <section className="mt-6 rounded-3xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-sm sm:p-8">
-            <div className="flex items-center gap-3.5">
+          /* STEP 1: Choose Storage & Billing Cycle directly on background */
+          <section className="mx-auto w-full max-w-2xl">
+            <div className="flex items-center gap-4">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--accent)] text-[var(--accent-foreground)]">
                 {plan.storage === 'vault' ? <HardDrive size={22} /> : <Cloud size={22} />}
               </div>
               <div>
-                <h1 className="text-xl font-black tracking-tight text-[var(--foreground)] sm:text-2xl">
+                <h1 className="text-2xl font-black tracking-tight text-[var(--foreground)] sm:text-3xl">
                   Choose your storage
                 </h1>
-                <p className="mt-0.5 text-xs text-[var(--muted)]">
+                <p className="mt-1 text-sm text-[var(--muted)]">
                   Pick your capacity and billing cycle, then continue to payment.
                 </p>
               </div>
             </div>
 
             {/* Billing Cycle Toggle */}
-            <div className="mt-6">
+            <div className="mt-8">
               <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--muted)]">
                 Billing cycle
               </p>
-              <div className="mt-2.5 grid grid-cols-2 gap-2 rounded-2xl border border-[var(--border)] bg-[var(--subtle)] p-1.5">
+              <div className="mt-2.5 grid grid-cols-2 gap-2 rounded-2xl border border-[var(--border)] bg-[var(--card)]/60 p-1.5">
                 {(['month', 'year'] as const).map((value) => {
                   const isSelected = interval === value;
                   return (
@@ -261,7 +260,7 @@ function CheckoutContent() {
                       type="button"
                       onClick={() => updateSelection(storage, value, 1)}
                       aria-pressed={isSelected}
-                      className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold transition-all cursor-pointer ${
+                      className={`flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition-all cursor-pointer ${
                         isSelected
                           ? 'bg-[var(--accent)] text-[var(--accent-foreground)] shadow-2xs'
                           : 'text-[var(--muted)] hover:text-[var(--foreground)]'
@@ -286,11 +285,11 @@ function CheckoutContent() {
             </div>
 
             {/* Storage Plan Grid */}
-            <div className="mt-6">
+            <div className="mt-7">
               <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--muted)]">
                 Storage size
               </p>
-              <div className="mt-2.5 grid grid-cols-2 gap-2">
+              <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                 {variantOptions.map((tier) => {
                   const isSelected = storage === tier.slug;
                   return (
@@ -299,10 +298,10 @@ function CheckoutContent() {
                       type="button"
                       onClick={() => updateSelection(tier.slug, interval, 1)}
                       aria-pressed={isSelected}
-                      className={`flex items-center justify-between rounded-2xl border px-3.5 py-3 text-left text-xs font-bold transition-all cursor-pointer ${
+                      className={`flex items-center justify-between rounded-2xl border px-4 py-3.5 text-left text-xs font-bold transition-all cursor-pointer ${
                         isSelected
                           ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)] shadow-2xs'
-                          : 'border-[var(--border)] bg-[var(--subtle)] text-[var(--foreground)] hover:border-[var(--accent)]/60'
+                          : 'border-[var(--border)] bg-[var(--card)]/50 text-[var(--foreground)] hover:border-[var(--accent)]/60'
                       }`}
                     >
                       <span className="inline-flex items-center gap-2 truncate">
@@ -322,19 +321,19 @@ function CheckoutContent() {
               </div>
             </div>
 
-            {/* Price Summary */}
-            <div className="mt-6 border-t border-[var(--border)] pt-5">
-              <div className="flex items-end justify-between gap-3">
+            {/* Price Summary + Continue CTA */}
+            <div className="mt-8 border-t border-[var(--border)] pt-6">
+              <div className="flex items-end justify-between gap-4">
                 <div>
-                  <p className="text-xs font-bold text-[var(--foreground)]">
+                  <p className="text-sm font-bold text-[var(--foreground)]">
                     LaterBox {plan.label} · {plan.quotaLabel}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-[var(--muted)]">
+                  <p className="mt-0.5 text-xs text-[var(--muted)]">
                     Taxes &amp; local currency calculated by Whop
                   </p>
                 </div>
                 <div className="text-right">
-                  <span className="text-2xl font-black tracking-tight text-[var(--foreground)]">
+                  <span className="text-3xl font-black tracking-tight text-[var(--foreground)]">
                     {priceDisplay}
                   </span>
                   {quote && (
@@ -361,7 +360,7 @@ function CheckoutContent() {
               <button
                 type="button"
                 onClick={() => goToStep(2)}
-                className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] px-5 py-3.5 text-sm font-bold text-[var(--accent-foreground)] shadow-xs transition-all hover:brightness-95 cursor-pointer"
+                className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] px-6 py-4 text-sm font-bold text-[var(--accent-foreground)] shadow-xs transition-all hover:brightness-95 cursor-pointer"
               >
                 <span>Continue to payment</span>
                 <ArrowRight size={16} />
@@ -369,16 +368,16 @@ function CheckoutContent() {
             </div>
           </section>
         ) : (
-          /* STEP 2: Payment Only */
-          <section className="mt-6 rounded-3xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-sm sm:p-8">
-            {/* Compact selected plan summary */}
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--subtle)] px-4 py-3">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)] text-[var(--accent-foreground)]">
-                  {plan.storage === 'vault' ? <HardDrive size={17} /> : <Cloud size={17} />}
+          /* STEP 2: Payment directly on background — no card container */
+          <section className="mx-auto w-full max-w-xl">
+            {/* Compact hairline plan summary */}
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] pb-5">
+              <div className="flex min-w-0 items-center gap-3.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)] text-[var(--accent-foreground)]">
+                  {plan.storage === 'vault' ? <HardDrive size={18} /> : <Cloud size={18} />}
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-black text-[var(--foreground)]">
+                  <p className="truncate text-base font-black text-[var(--foreground)]">
                     LaterBox {plan.label} · {plan.quotaLabel}
                   </p>
                   <p className="text-xs text-[var(--muted)]">
@@ -390,7 +389,7 @@ function CheckoutContent() {
               <button
                 type="button"
                 onClick={() => goToStep(1)}
-                className="shrink-0 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-1.5 text-xs font-bold text-[var(--foreground)] transition-colors hover:border-[var(--accent)] cursor-pointer"
+                className="shrink-0 rounded-full border border-[var(--border)] px-3.5 py-1.5 text-xs font-bold text-[var(--foreground)] transition-colors hover:border-[var(--accent)] cursor-pointer"
               >
                 Change
               </button>
@@ -398,37 +397,37 @@ function CheckoutContent() {
 
             <div className="mt-6">
               {!user ? (
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--subtle)] p-6 text-center">
-                  <h2 className="text-base font-black text-[var(--foreground)]">Sign in to complete checkout</h2>
-                  <p className="mt-1.5 text-xs leading-5 text-[var(--muted)]">
+                <div className="py-10 text-center">
+                  <h2 className="text-lg font-black text-[var(--foreground)]">Sign in to complete checkout</h2>
+                  <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
                     Link your purchase to your LaterBox account so your storage unlocks across devices.
                   </p>
                   <Link
                     href={`/login?next=${encodeURIComponent(nextUrl)}`}
-                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-3 text-xs font-bold text-[var(--accent-foreground)] transition-all hover:brightness-95"
+                    className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-[var(--accent)] px-6 py-3.5 text-sm font-bold text-[var(--accent-foreground)] transition-all hover:brightness-95"
                   >
                     Sign in to continue <ArrowRight size={15} />
                   </Link>
                 </div>
               ) : active ? (
-                <div className="rounded-2xl border border-[var(--accent)] bg-[var(--subtle)] p-6">
-                  <h2 className="flex items-center gap-2 text-base font-black text-[var(--foreground)]">
-                    <BadgeCheck size={18} /> You&apos;re already subscribed
+                <div className="py-10 text-center">
+                  <h2 className="inline-flex items-center gap-2 text-lg font-black text-[var(--foreground)]">
+                    <BadgeCheck size={20} /> You&apos;re already subscribed
                   </h2>
-                  <p className="mt-2 text-xs leading-5 text-[var(--muted)]">
+                  <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
                     Manage your existing {entitlement.provider} plan before upgrading to avoid duplicate charges.
                   </p>
                   <Link
                     href="/plans"
-                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-xs font-bold text-[var(--accent-foreground)] transition-all hover:brightness-95"
+                    className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-[var(--accent)] px-6 py-3.5 text-sm font-bold text-[var(--accent-foreground)] transition-all hover:brightness-95"
                   >
                     View your subscription <ArrowRight size={14} />
                   </Link>
                 </div>
               ) : (
-                <div className="space-y-5">
-                  {/* Optional collapsible referral code */}
-                  <div className="rounded-2xl border border-[var(--border)] bg-[var(--subtle)] px-4 py-3">
+                <div className="space-y-6">
+                  {/* Minimal inline collapsible referral code */}
+                  <div className="border-b border-[var(--border)] pb-4">
                     <button
                       type="button"
                       onClick={() => setReferralOpen((open) => !open)}
@@ -448,7 +447,7 @@ function CheckoutContent() {
                     </button>
 
                     {referralOpen && (
-                      <div className="mt-3 space-y-2 border-t border-[var(--border)] pt-3">
+                      <div className="mt-3 space-y-2">
                         <div className="flex gap-2">
                           <input
                             aria-label="Referral code"
@@ -460,13 +459,13 @@ function CheckoutContent() {
                             }}
                             maxLength={32}
                             placeholder="Enter referral code"
-                            className="min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--field)] px-3.5 py-2 font-mono text-xs text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
+                            className="min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--field)] px-3.5 py-2.5 font-mono text-xs text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
                           />
                           <button
                             type="button"
                             onClick={() => void validateReferral()}
                             disabled={checkingReferral || !referralInput.trim()}
-                            className="rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-foreground)] transition-all hover:brightness-95 disabled:opacity-40 cursor-pointer"
+                            className="rounded-xl bg-[var(--accent)] px-4 py-2.5 text-xs font-bold text-[var(--accent-foreground)] transition-all hover:brightness-95 disabled:opacity-40 cursor-pointer"
                           >
                             {checkingReferral ? 'Checking…' : 'Apply'}
                           </button>
@@ -480,7 +479,7 @@ function CheckoutContent() {
                     )}
                   </div>
 
-                  {/* Whop Embedded Payment Form */}
+                  {/* Whop Embedded Payment Form directly on background */}
                   <WhopCheckout
                     key={`${planKey}:${appliedReferral?.plan === planKey ? appliedReferral.code : ''}`}
                     planKey={planKey}
@@ -492,19 +491,19 @@ function CheckoutContent() {
             </div>
           </section>
         )}
-
-        {/* Compact Footer */}
-        <p className="mt-6 text-center text-[11px] leading-5 text-[var(--muted)]">
-          Cancel anytime ·{' '}
-          <Link className="underline underline-offset-2 hover:text-[var(--foreground)]" href="/terms">
-            Terms
-          </Link>{' '}
-          ·{' '}
-          <Link className="underline underline-offset-2 hover:text-[var(--foreground)]" href="/refund">
-            Refund policy
-          </Link>
-        </p>
       </div>
+
+      {/* Subtle bottom footer */}
+      <footer className="w-full px-5 pb-7 text-center text-[11px] leading-5 text-[var(--muted)]">
+        Cancel anytime ·{' '}
+        <Link className="underline underline-offset-2 hover:text-[var(--foreground)]" href="/terms">
+          Terms
+        </Link>{' '}
+        ·{' '}
+        <Link className="underline underline-offset-2 hover:text-[var(--foreground)]" href="/refund">
+          Refund policy
+        </Link>
+      </footer>
     </main>
   );
 }
