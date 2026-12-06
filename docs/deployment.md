@@ -34,9 +34,22 @@ The two Workers do not share secrets automatically, even though both use the sam
 
 ### Automatic deployments
 
-**GitHub Actions (existing release workflow):** `.github/workflows/release.yml` builds both projects, uploads separate Worker artifacts, and verifies both production commit revisions. Set repository variable `CLOUDFLARE_SPLIT_READY=true` only after initial domain ownership and secrets are configured. Until then, the workflow builds without deploying. Configure `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as before; the token must have permission to deploy both Workers and manage the zone's Worker routes.
+Production domain ownership was split on December 6, 2026. Use **one deployment owner per Worker**; do not connect a second automatic deployment system to the same Worker.
 
-**Cloudflare Workers Builds (alternative):** connect both Workers to the same GitHub repository, select branch main, and use the separate root directories, build and deploy commands in the table. Configure production public variables in each Worker's build settings, separately from runtime secrets. If using Workers Builds for production deployments, leave `CLOUDFLARE_SPLIT_READY` unset to prevent competing GitHub Actions deployments. The existing Apple configuration step in GitHub Actions will also be disabled; preserve or manage its credentials separately.
+| Worker | Default deployment owner | GitHub repository variable | Native build watch paths when using Workers Builds |
+| --- | --- | --- | --- |
+| `laterbox-web` | GitHub Actions | `CLOUDFLARE_WEB_DEPLOYER` unset or `github-actions` | Include `laterbox-web/**` and `version.json`; exclude `laterbox-web/laterbox-dashboard/**` |
+| `laterbox-dashboard` | Cloudflare Workers Builds | `CLOUDFLARE_DASHBOARD_DEPLOYER` unset or `workers-builds` | Include `laterbox-web/laterbox-dashboard/**` and `version.json` |
+
+Both deploy only from `main`. The old `CLOUDFLARE_SPLIT_READY` cutover gate is retired. The release workflow validates both projects and backend contracts and uses the full push diff to select only the affected GitHub-managed Worker deployments. A manual release dispatch selects both, subject to ownership. Changes exclusively under `supabase/` validate backend contracts without redeploying a Worker.
+
+For GitHub Actions, keep `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in GitHub Actions secrets and production public build values in repository variables. After deploying a selected Worker, CI verifies its live service identity and commit SHA. Apple purchase-verification secrets remain on the web Worker.
+
+For Workers Builds, connect the repo to the correct Worker, select branch main, use the root directory and commands in the table above, and configure the build watch paths in Settings → Builds. `next.config.ts` automatically records the Cloudflare-provided `WORKERS_CI_COMMIT_SHA` when no explicit `NEXT_PUBLIC_DEPLOY_COMMIT` is set. Both Wrangler configs preserve dashboard-managed runtime variables using `keep_vars`; keep all private keys as encrypted secrets.
+
+To switch the marketing Worker to Cloudflare's own Git integration, first set `CLOUDFLARE_WEB_DEPLOYER=workers-builds` in GitHub Actions variables, then connect it to the repository in Cloudflare. To switch the dashboard to GitHub Actions instead, first disable the dashboard's automatic native Cloudflare builds, then set `CLOUDFLARE_DASHBOARD_DEPLOYER=github-actions`. Do not enable both deployers for the same Worker.
+
+Verify production after deployment with `/api/health`. Each domain must report its expected service and the commit that last changed that Worker; unrelated platform commits need not be deployed to both Workers. Native Cloudflare watch-path settings and build variables are configured in the Cloudflare dashboard, not in this Git repository.
 
 ## Apple
 
@@ -66,7 +79,7 @@ Windows and Linux native packaging is future work; the legacy platform runners a
 
 ## Web release triggers
 
-The web workflow watches web source, extension source, root `version.json`, release scripts, the changelog, and its own workflow on main pushes. Supabase changes also trigger PR contract checks. Inspect `release.yml` before relying on a backend-only push to deploy anything.
+The web workflow watches both web projects, Supabase contracts, root `version.json`, and its deployment routing scripts on main pushes. Native and extension workflows have independent path filters. Supabase production deployment is managed separately from the web workflow; confirm the connected project's deployment or deploy explicitly using the existing Supabase process.
 
 Every platform workflow uploads `CHANGELOG.md` as a build artifact and includes it in the shared GitHub Release. `scripts/prepare_release_assets.sh` carries forward assets already present on the current release and then the previous non-draft release, so a web-only, iOS-only, Android-only, or extension-only build does not remove the other platform downloads.
 
