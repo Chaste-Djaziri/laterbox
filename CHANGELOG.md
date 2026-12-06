@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[iOS / Release]** Advance the native release to 1.1.6 following Apple's approval of 1.1.5; keep the app and embedded extensions on matching marketing versions.
+
 - **[Web / Dashboard Checkout]** Simplify `/checkout` into a full-screen, containerless two-step flow (Step 1: choose storage plan & billing cycle; Step 2: payment & optional referral code) matching the embedded Whop checkout canvas (`#ffffff` light / `#151518` dark) with the active app accent and native Whop Elements theme syncing.
 
 - **[Web / Dashboard Plans page theme]** Fix unreadable dark-on-dark typography, bright dividers, and hardcoded green accents in `StoragePricingPage` so all three plan cards, billing toggle, vault slider, and value pillars use semantic light/dark theme tokens and the active app accent.

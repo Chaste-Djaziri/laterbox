@@ -75,8 +75,8 @@ class ReleaseTests(unittest.TestCase):
         project = (root / "laterbox-ios/laterbox-ios.xcodeproj/project.pbxproj").read_text()
         swift = (root / "laterbox-ios/laterbox-ios/AppVersion.swift").read_text()
 
-        self.assertEqual(ios["version"], "1.1.3")
-        self.assertEqual((ios["major"], ios["minor"], ios["patch"]), (1, 1, 3))
+        self.assertGreaterEqual(version(ios["version"]), (1, 1, 6))
+        self.assertEqual(version(ios["version"]), (ios["major"], ios["minor"], ios["patch"]))
         self.assertNotEqual(shared["version"], ios["version"])
         self.assertEqual(project.count("MARKETING_VERSION = " + ios["version"] + ";"), 10)
         self.assertIn('marketingVersion = "' + ios["version"] + '"', swift)
