@@ -2,7 +2,20 @@
 
 LaterBox supports eight digit email codes on web, macOS, iOS, Android, and Windows. The same authentication screens support account confirmation after password sign up and passwordless sign in for existing accounts.
 
-## Supabase configuration
+## Web Resend delivery (replaces Supabase built-in login OTP email)
+
+On web (`laterbox-dashboard` and `laterbox-web`), requesting a passwordless login code calls `POST /api/auth/otp`:
+
+1. Verifies the account already exists in Supabase Auth (preserving `shouldCreateUser: false` so login never creates ghost accounts).
+2. Generates a real Supabase OTP via `supabaseAdmin.auth.admin.generateLink({ type: 'magiclink', email })` without firing Supabase's built-in mailer.
+3. Sends a multipart HTML + plain-text email via **Resend** (`RESEND_API_KEY`, `RESEND_FROM_EMAIL` defaulting to `LaterBox <notifications@laterbox.dev>`) with:
+   - The contiguous numeric code first in the subject (`48291037 is your LaterBox sign-in code`), hidden preheader, unbroken HTML monospace block (`white-space: nowrap`, `user-select: all`), and clean `text/plain` body (`@app.laterbox.dev #48291037`) so Gmail automatically recognizes the code and surfaces its native **Copy code** button.
+   - A unique `X-Entity-Ref-ID` header per email so Gmail never collapses consecutive OTP emails into a stale thread.
+4. Verifies the submitted code client-side with `supabase.auth.verifyOtp`.
+
+You can preview the live rendered HTML template in a browser at `/api/emails/auth-otp` (`?mode=login|signup&code=48291037`). If `RESEND_API_KEY` or `SUPABASE_SERVICE_ROLE_KEY` is absent in a local environment, the client gracefully falls back to `supabase.auth.signInWithOtp`.
+
+## Supabase configuration (fallback & native signup emails)
 
 In the Supabase dashboard, open **Authentication > Providers > Email** and enable **Confirm email** when new accounts must verify their address.
 
