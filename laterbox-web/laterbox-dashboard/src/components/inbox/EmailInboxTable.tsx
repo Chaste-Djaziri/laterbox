@@ -273,7 +273,7 @@ export function EmailInboxTable({
     {
       id: 'primary' as const,
       label: 'Primary',
-      icon: <Inbox className="w-4 h-4 shrink-0 text-[#171711]" />,
+      icon: <Inbox className="w-4 h-4 shrink-0" />,
       count: tabBuckets.primary.length,
       snippet: tabBuckets.primary[0]
         ? `${getEmailSender(tabBuckets.primary[0])} — ${tabBuckets.primary[0].title || 'Saved item'}`
@@ -282,7 +282,7 @@ export function EmailInboxTable({
     {
       id: 'articles' as const,
       label: 'Articles',
-      icon: <Tag className="w-4 h-4 shrink-0 text-emerald-600" />,
+      icon: <Tag className="w-4 h-4 shrink-0" />,
       count: tabBuckets.articles.length,
       snippet: tabBuckets.articles[0]
         ? `${getEmailSender(tabBuckets.articles[0])} — ${tabBuckets.articles[0].title || 'Reading'}`
@@ -291,7 +291,7 @@ export function EmailInboxTable({
     {
       id: 'media' as const,
       label: 'Media',
-      icon: <Video className="w-4 h-4 shrink-0 text-blue-600" />,
+      icon: <Video className="w-4 h-4 shrink-0" />,
       count: tabBuckets.media.length,
       snippet: tabBuckets.media[0]
         ? `${getEmailSender(tabBuckets.media[0])} — ${tabBuckets.media[0].title || 'Media'}`
@@ -300,7 +300,7 @@ export function EmailInboxTable({
     {
       id: 'updates' as const,
       label: 'Updates',
-      icon: <Info className="w-4 h-4 shrink-0 text-amber-600" />,
+      icon: <Info className="w-4 h-4 shrink-0" />,
       count: tabBuckets.updates.length,
       snippet: tabBuckets.updates[0]
         ? `${getEmailSender(tabBuckets.updates[0])} — ${tabBuckets.updates[0].title || 'Note'}`
@@ -1356,17 +1356,17 @@ export function EmailInboxTable({
                   setPage(1);
                   setSelectedIds(new Set());
                 }}
-                className={`relative flex-1 min-w-[150px] sm:min-w-[200px] py-3 px-4 flex items-center gap-3 transition-colors cursor-pointer text-left select-none ${
-                  isActive ? 'bg-[#faf8f5]/60' : 'hover:bg-[#faf8f5]'
-                }`}
+                className={`laterbox-email-tab ${
+                  isActive ? 'laterbox-email-tab-active' : ''
+                } relative flex-1 min-w-[150px] sm:min-w-[200px] py-3 px-4 flex items-center gap-3 transition-colors cursor-pointer text-left select-none`}
               >
                 {/* Active Underline Indicator Bar */}
                 {isActive && (
-                  <span className="absolute bottom-0 left-0 right-0 h-[3px] bg-[#171711] rounded-t-sm" />
+                  <span className="laterbox-email-tab-indicator absolute bottom-0 left-0 right-0 h-[3px] rounded-t-sm" />
                 )}
 
                 {/* Tab Icon */}
-                <div className="shrink-0">{tab.icon}</div>
+                <div className="laterbox-email-tab-icon shrink-0 transition-colors">{tab.icon}</div>
 
                 {/* Tab Title, Badge & Subtitle */}
                 <div className="min-w-0 flex-1">

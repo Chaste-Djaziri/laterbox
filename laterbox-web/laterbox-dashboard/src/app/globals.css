@@ -276,16 +276,45 @@ html[data-laterbox-theme="dark"] .laterbox-settings select {
   border-color: var(--border);
 }
 
-/* Theme-aware email table tab count badges and collection folder badges */
+/* Theme-aware email table category tabs, icons, indicator bar, and badges */
+.laterbox-app .laterbox-email-tab {
+  background: transparent;
+}
+.laterbox-app .laterbox-email-tab:hover {
+  background: color-mix(in srgb, var(--accent) 11%, #ffffff);
+}
+.laterbox-app .laterbox-email-tab.laterbox-email-tab-active {
+  background: color-mix(in srgb, var(--accent) 20%, #ffffff);
+}
+.laterbox-app .laterbox-email-tab-indicator {
+  background: color-mix(in srgb, var(--accent) 76%, #171711 24%);
+}
+.laterbox-app .laterbox-email-tab-icon {
+  color: var(--muted);
+}
+.laterbox-app .laterbox-email-tab:hover .laterbox-email-tab-icon,
+.laterbox-app .laterbox-email-tab-active .laterbox-email-tab-icon {
+  color: color-mix(in srgb, var(--accent) 44%, #171711 56%);
+}
 .laterbox-app .laterbox-email-tab-badge {
-  background: color-mix(in srgb, var(--accent) 42%, var(--subtle));
-  color: var(--accent-foreground);
-  border: 1px solid color-mix(in srgb, var(--accent) 72%, transparent);
+  background: color-mix(in srgb, var(--accent) 34%, #ffffff);
+  color: color-mix(in srgb, var(--accent) 32%, #171711 68%);
+  border: 1px solid color-mix(in srgb, var(--accent) 68%, transparent);
 }
 .laterbox-app .laterbox-email-tab-badge-active {
   background: var(--accent);
   color: var(--accent-foreground);
-  border-color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 78%, #171711 22%);
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-tab-indicator {
+  background: var(--accent) !important;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-tab-icon {
+  color: #8c928c;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-tab:hover .laterbox-email-tab-icon,
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-tab-active .laterbox-email-tab-icon {
+  color: var(--accent);
 }
 html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-tab-badge {
   background: color-mix(in srgb, var(--accent) 16%, transparent);
@@ -352,7 +381,10 @@ html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-tabs > button {
   background: transparent !important;
 }
 html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-tabs > button:hover {
-  background: rgba(255,255,255,.045) !important;
+  background: color-mix(in srgb, var(--accent) 7%, #252729) !important;
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-tabs > button.laterbox-email-tab-active {
+  background: color-mix(in srgb, var(--accent) 11%, #252729) !important;
 }
 html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-tabs > button [class~="text-[#171711]"] {
   color: #f4f4f1 !important;
