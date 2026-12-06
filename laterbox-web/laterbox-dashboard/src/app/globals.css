@@ -1,4 +1,6 @@
-@import "tailwindcss";
+/* Scan application source only; generated Next.js and Wrangler output must not invalidate CSS. */
+@import "tailwindcss" source(none);
+@source "../";
 @custom-variant dark (&:where([data-laterbox-theme="dark"], [data-laterbox-theme="dark"] *));
 
 :root {
