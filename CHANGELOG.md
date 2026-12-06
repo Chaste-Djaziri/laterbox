@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Chrome extension / Capture]** Support detailed capture schedules and existing or new collections on connected accounts; preserve the idempotent extension outbox and account ownership checks.
+
 - **[Authentication email]** Include the proposed origin-bound `OTP-Token` email header and explicit manual-copy guidance for clients that do not offer native code extraction.
 
 - **[Authentication email]** Use the verified dedicated Resend sender and simpler, explicit one-time-password wording in HTML and text to improve email-client code recognition without changing OTP length or the LaterBox layout.

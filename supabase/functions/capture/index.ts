@@ -64,6 +64,9 @@ async function readBoundedJson(request: Request, maxBytes: number): Promise<unkn
 
 type CaptureBody = {
   captureId?: unknown;
+  returnAt?: unknown;
+  collectionId?: unknown;
+  newCollection?: unknown;
   kind?: unknown;
   markdown?: unknown;
   canonicalUrl?: unknown;
@@ -144,7 +147,21 @@ export const createCaptureHandler = (
 
     let body: CaptureBody;
     try {
-      body = await readBoundedJson(request, MAX_CAPTURE_BODY_BYTES) as CaptureBody;
+      const raw = await readBoundedJson(request, MAX_CAPTURE_BODY_BYTES) as Record<string, unknown>;
+      if (raw.action === 'options') {
+        if (!token.startsWith('lb_ext_')) return json({error:'Extension session required'},401);
+        const owner = await authenticateExtension(token, dependencies);
+        if (!owner) return json({error:'Invalid access token'},401);
+        const collections = await listCollections(owner, dependencies);
+        if (!collections) return json({error:'Collections unavailable'},502);
+        return json({ collections, detailsVersion: 1 },200);
+      }
+      if (raw.action === 'save-details') {
+        if (!token.startsWith('lb_ext_')) return json({error:'Extension session required'},401);
+        if (!raw.capture || typeof raw.capture !== 'object' || Array.isArray(raw.capture)) return json({error:'Invalid capture'},400);
+        body = raw.capture as CaptureBody;
+        if (!body.captureId || !Object.hasOwn(body,'returnAt')) return json({error:'Missing capture details'},400);
+      } else body = raw as CaptureBody;
     } catch (error) {
       if (error instanceof BodyError) {
         return json({ error: error.message }, error.status);
@@ -164,6 +181,22 @@ export const createCaptureHandler = (
     if (userId === null) return json({ error: "Invalid access token" }, 401);
     // Authenticated connected capture is free. Storage quotas apply to file uploads, not links.
 
+    if ((capture.collectionId || capture.newCollection) && (!capture.captureId || !token.startsWith('lb_ext_'))) return json({error:'Detailed extension capture required'},400);
+    // Verify the selected collection against the authenticated owner, never a caller-supplied user ID.
+    let collectionId = capture.collectionId;
+    if (collectionId || capture.newCollection) {
+      const collections = await listCollections(userId, dependencies);
+      if (!collections) return json({error:'Collections unavailable'},502);
+      if (collectionId && !collections.some(c => c.id === collectionId)) return json({error:'Collection not available'},400);
+      if (capture.newCollection) {
+        const match = collections.find(c => normalizedCollection(c.name) === normalizedCollection(capture.newCollection!));
+        collectionId = match?.id ?? null;
+        if (!collectionId) {
+          collectionId = await createCollection(userId, capture.newCollection, dependencies);
+          if (!collectionId) return json({error:'Could not create collection'},502);
+        }
+      }
+    }
     if (token.startsWith("lb_ext_")) capture.source = "browserExtension";
     const itemId = dependencies.createId();
     let originInstallationId: string | null = null;
@@ -192,7 +225,7 @@ export const createCaptureHandler = (
       type: capture.kind === "highlight" ? "link" : capture.kind === "social" ? "link" : capture.text !== null ? "note" : "link",
       favorite: false,
       status: "deferred",
-      return_at: null,
+      return_at: capture.returnAt,
       created_at: timestamp,
       updated_at: timestamp,
     };
@@ -246,6 +279,15 @@ export const createCaptureHandler = (
       }
     }
 
+    // Membership is an idempotent upsert. If it fails, do not acknowledge the
+    // capture; the same capture ID can retry without duplicating the item.
+    if (collectionId) {
+      const membership = await dependencies.fetch(`${dependencies.supabaseUrl}/rest/v1/collection_items?on_conflict=collection_id,item_id`, {
+        method:'POST', headers:{...serviceHeaders(dependencies),prefer:'resolution=merge-duplicates,return=minimal'},
+        body: JSON.stringify({collection_id:collectionId,item_id:savedId,user_id:userId,created_at:timestamp,updated_at:timestamp,deleted_at:null}),
+      });
+      if (!membership.ok) return json({error:'Could not assign collection'},502);
+    }
     return json(
       {
         id: savedId,
@@ -256,6 +298,33 @@ export const createCaptureHandler = (
     );
   };
 };
+
+type CollectionOption = { id: string; name: string };
+function normalizedCollection(name: string): string { return name.trim().toLowerCase(); }
+function serviceHeaders(deps: CaptureDependencies): Record<string,string> {
+  return {apikey:deps.serviceRoleKey,authorization:`Bearer ${deps.serviceRoleKey}`,'content-type':'application/json'};
+}
+async function listCollections(owner: string, deps: CaptureDependencies): Promise<CollectionOption[] | null> {
+  const result: CollectionOption[] = [];
+  for (let offset=0; offset<10000; offset+=500) {
+    const query = new URLSearchParams({select:'id,name',user_id:`eq.${owner}`,deleted_at:'is.null',order:'name.asc,id.asc',limit:'500',offset:String(offset)});
+    const response = await deps.fetch(`${deps.supabaseUrl}/rest/v1/collections?${query}`,{headers:serviceHeaders(deps)});
+    if (!response.ok) return null;
+    const rows = await response.json();
+    if (!Array.isArray(rows) || !rows.every(row=>typeof row.id==='string' && typeof row.name==='string')) return null;
+    result.push(...rows);
+    if (rows.length<500) return result;
+  }
+  return null;
+}
+async function createCollection(owner:string,name:string,deps:CaptureDependencies):Promise<string|null>{
+  const id=deps.createId(), timestamp=deps.now().toISOString();
+  const response=await deps.fetch(`${deps.supabaseUrl}/rest/v1/collections`,{method:'POST',headers:{...serviceHeaders(deps),prefer:'return=minimal'},body:JSON.stringify({id,user_id:owner,name,created_at:timestamp,updated_at:timestamp})});
+  if(response.ok)return id;
+  // A concurrent save may have created the same normalized name. Reuse it.
+  if(response.status===409)return (await listCollections(owner,deps))?.find(c=>normalizedCollection(c.name)===normalizedCollection(name))?.id ?? null;
+  return null;
+}
 
 function bearerToken(value: string | null): string | null {
   if (value === null) return null;
@@ -325,6 +394,9 @@ async function hash(value: string): Promise<string> {
 
 export function validateCaptureBody(body: CaptureBody): {
   captureId: string | null;
+  returnAt: string | null;
+  collectionId: string | null;
+  newCollection: string | null;
   kind: string;
   markdown: string;
   canonicalUrl: string | null;
@@ -345,6 +417,11 @@ export function validateCaptureBody(body: CaptureBody): {
   if (!body || typeof body !== "object") return null;
   const captureId = typeof body.captureId === "string" ? body.captureId : null;
   if (body.captureId !== undefined && (!captureId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(captureId))) return null;
+  const returnAt = body.returnAt == null ? null : typeof body.returnAt === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/.test(body.returnAt) && Number.isFinite(Date.parse(body.returnAt)) ? new Date(body.returnAt).toISOString() : undefined;
+  if (returnAt === undefined) return null;
+  const collectionId = body.collectionId == null ? null : typeof body.collectionId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.collectionId) ? body.collectionId : undefined;
+  const newCollection = body.newCollection == null ? null : typeof body.newCollection === 'string' && body.newCollection.trim().length > 0 && body.newCollection.trim().length <= 80 && !/[\x00-\x1f\x7f]/.test(body.newCollection) ? body.newCollection.trim() : undefined;
+  if (collectionId === undefined || newCollection === undefined || (collectionId && newCollection)) return null;
   const kind = typeof body.kind === "string" ? body.kind : "page";
   if (!["page","link","highlight","social"].includes(kind)) return null;
   const markdown = typeof body.markdown === "string" ? body.markdown : "";
@@ -404,7 +481,7 @@ export function validateCaptureBody(body: CaptureBody): {
   if (!CAPTURE_SOURCES.has(source)) return null;
 
   return {
-    captureId, kind, markdown, canonicalUrl, author, publishedAt, truncated: body.truncated === true,
+    captureId, returnAt, collectionId, newCollection, kind, markdown, canonicalUrl, author, publishedAt, truncated: body.truncated === true,
     url: url.length > 0 ? url : null,
     text: text.length > 0 ? text : null,
     title: title.length > 0 ? title : null,

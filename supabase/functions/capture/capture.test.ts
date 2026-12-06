@@ -218,3 +218,46 @@ Deno.test("capture rejects unsafe media schemes and oversized payloads", async (
   assertEquals(oversized.status, 413);
   assertEquals(oversized.headers.get("cache-control"), "no-store");
 });
+
+Deno.test("detailed capture lists only the authenticated owner's collections and persists the requested schedule", async () => {
+  const collectionId = "00000000-0000-4000-8000-000000000022";
+  const captureId = "00000000-0000-4000-8000-000000000023";
+  const itemId = "00000000-0000-4000-8000-000000000024";
+  let saved: Record<string, unknown> = {};
+  let membership: Record<string, unknown> = {};
+  let ownsCollection = true;
+  let membershipFails = false;
+  const handler = createCaptureHandler({
+    supabaseUrl:"https://project.supabase.co",serviceRoleKey:"test-service",now:()=>new Date("2026-12-06T12:00:00Z"),
+    createId:()=>itemId,
+    fetch:async(input,init)=>{
+      const req=new Request(input,init);const url=new URL(req.url);
+      if(url.pathname.endsWith("/extension_sessions")) return req.method==="PATCH" ? new Response(null,{status:204}) : Response.json([{user_id:userId}]);
+      if(url.pathname.endsWith("/collections")){
+        assertEquals(url.searchParams.get("user_id"),"eq."+userId);
+        assertEquals(url.searchParams.get("deleted_at"),"is.null");
+        return Response.json(ownsCollection?[{id:collectionId,name:"Piano"}]:[]);
+      }
+      if(url.pathname.endsWith("/save_extension_capture")) {saved=await req.json();return Response.json(itemId);}
+      if(url.pathname.endsWith("/collection_items")) {membership=await req.json();return new Response(null,{status:membershipFails?500:201});}
+      throw new Error("Unexpected request");
+    }
+  });
+  const call=(body:unknown)=>handler(new Request("https://example.test/capture",{method:"POST",headers:{authorization:"Bearer lb_ext_test"},body:JSON.stringify(body)}));
+  const options=await call({action:"options"});
+  assertEquals(await options.json(),{collections:[{id:collectionId,name:"Piano"}],detailsVersion:1});
+  const capture={captureId,url:"https://example.com",returnAt:"2026-12-07T08:00:00.000Z",collectionId,source:"browserExtension"};
+  const request={action:"save-details",capture};
+  assertEquals((await call(request)).status,201);
+  assertEquals((saved.p_item as Record<string,unknown>).return_at,capture.returnAt);
+  assertEquals(membership.collection_id,collectionId);
+  assertEquals(membership.user_id,userId);
+  assertEquals(membership.item_id,itemId);
+  membershipFails=true;
+  assertEquals((await call(request)).status,502);
+  membershipFails=false;
+  assertEquals((await call(request)).status,201);
+  ownsCollection=false;
+  assertEquals((await call(request)).status,400);
+  assertEquals((await call({action:"save-details",capture:{...capture,returnAt:"invalid"}})).status,400);
+});
