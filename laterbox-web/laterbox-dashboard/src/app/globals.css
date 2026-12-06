@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where([data-laterbox-theme="dark"], [data-laterbox-theme="dark"] *));
 
 :root {
   --background: #f7f5ee;
