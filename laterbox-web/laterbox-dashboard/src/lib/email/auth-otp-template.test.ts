@@ -53,8 +53,10 @@ test('renderAuthOtpText includes clear OTP line and WebOTP/AutoFill domain tag',
 });
 
 test('sendAuthOtpEmail sends multipart HTML + plain text with unique X-Entity-Ref-ID via Resend', async () => {
-  let capturedUrl = '';
-  let capturedBody: Record<string, unknown> | null = null;
+  const captured: { url: string; body: Record<string, unknown> | null } = {
+    url: '',
+    body: null,
+  };
 
   const result = await sendAuthOtpEmail({
     to: 'alex@laterbox.dev',
@@ -62,8 +64,8 @@ test('sendAuthOtpEmail sends multipart HTML + plain text with unique X-Entity-Re
     mode: 'login',
     apiKey: 're_test_key',
     fetchFn: (async (url: string | URL | Request, init?: RequestInit) => {
-      capturedUrl = String(url);
-      capturedBody = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+      captured.url = String(url);
+      captured.body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
       return new Response(JSON.stringify({ id: 'email_123' }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
@@ -73,10 +75,11 @@ test('sendAuthOtpEmail sends multipart HTML + plain text with unique X-Entity-Re
 
   assert.equal(result.success, true);
   assert.equal(result.id, 'email_123');
-  assert.equal(capturedUrl, 'https://api.resend.com/emails');
-  assert.equal(capturedBody?.subject, '48291037 is your LaterBox sign-in code');
-  assert.ok(typeof capturedBody?.html === 'string' && capturedBody.html.includes('48291037'));
-  assert.ok(typeof capturedBody?.text === 'string' && capturedBody.text.includes('@app.laterbox.dev #48291037'));
-  const headers = capturedBody?.headers as Record<string, string> | undefined;
+  assert.equal(captured.url, 'https://api.resend.com/emails');
+  assert.ok(captured.body);
+  assert.equal(captured.body.subject, '48291037 is your LaterBox sign-in code');
+  assert.ok(typeof captured.body.html === 'string' && captured.body.html.includes('48291037'));
+  assert.ok(typeof captured.body.text === 'string' && captured.body.text.includes('@app.laterbox.dev #48291037'));
+  const headers = captured.body.headers as Record<string, string> | undefined;
   assert.ok(headers?.['X-Entity-Ref-ID']?.startsWith('auth-otp-login-'));
 });
