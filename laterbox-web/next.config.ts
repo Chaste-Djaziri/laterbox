@@ -1,6 +1,12 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 
+// Workers Builds exposes the checked-out revision independently of GitHub Actions.
+// Inject only the public commit SHA; runtime credentials remain Worker bindings.
+if (!process.env.NEXT_PUBLIC_DEPLOY_COMMIT && /^[a-f0-9]{40}$/i.test(process.env.WORKERS_CI_COMMIT_SHA || '')) {
+  process.env.NEXT_PUBLIC_DEPLOY_COMMIT = process.env.WORKERS_CI_COMMIT_SHA;
+}
+
 const nextConfig: NextConfig = {
   turbopack: {
     root: path.resolve(__dirname),
