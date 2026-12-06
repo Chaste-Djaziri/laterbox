@@ -399,7 +399,7 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
             ) : isPro && entitlement.provider === 'apple' ? (
               <AppleSubscriptionDetails entitlement={entitlement} />
             ) : (
-              <Link href="/plans" className="rounded-xl bg-[var(--accent)] hover:bg-[#d8e09e] px-4 py-2.5 text-center text-xs font-black text-[#171711] transition-colors">View storage plans</Link>
+              <Link href="/plans" className="rounded-xl bg-[var(--accent)] hover:brightness-95 px-4 py-2.5 text-center text-xs font-black text-[var(--accent-foreground)] transition-all">View storage plans</Link>
             )}
           </div>
         </section>
@@ -488,7 +488,7 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
           <section className="overflow-hidden rounded-[24px] border border-[#e5e4da] bg-white shadow-[0_3px_20px_rgba(36,42,29,0.035)]">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#edede6] px-5 py-5 sm:px-6">
               <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--accent)] text-[#33452b]">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--accent)] text-[var(--accent-foreground)]">
                   <Calendar className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
@@ -519,7 +519,7 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
                     type="time"
                     value={preset.value}
                     onChange={event => preset.change(event.target.value)}
-                    className="min-h-10 w-full rounded-xl border border-[#dfe4d7] bg-white px-3 text-sm font-bold tabular-nums text-[#26311f] outline-none focus:border-[#8da66a] focus:ring-2 focus:ring-[var(--accent)]"
+                    className="min-h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--field)] px-3 text-sm font-bold tabular-nums text-[var(--foreground)] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/60"
                   />
                 </label>
               ))}
@@ -532,7 +532,7 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
                   aria-label="Weekend return preset"
                   value={weekendDay}
                   onChange={event => setWeekendDay(event.target.value)}
-                  className="min-h-10 w-full rounded-xl border border-[#dfe4d7] bg-white px-3 text-xs font-bold text-[#26311f] outline-none focus:border-[#8da66a] focus:ring-2 focus:ring-[var(--accent)]"
+                  className="min-h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--field)] px-3 text-xs font-bold text-[var(--foreground)] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/60"
                 >
                   <option value="Saturday 10:00 AM">Saturday · 10:00 AM</option>
                   <option value="Sunday 10:00 AM">Sunday · 10:00 AM</option>
@@ -564,7 +564,7 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
                 id="settings-default-snooze"
                 value={defaultSnooze}
                 onChange={event => setDefaultSnooze(event.target.value)}
-                className="min-h-11 min-w-[184px] rounded-xl border border-[#dfe4d7] bg-[#fafbf7] px-3.5 text-xs font-bold text-[#2f392a] outline-none focus:border-[#8da66a] focus:ring-2 focus:ring-[var(--accent)]"
+                className="min-h-11 min-w-[184px] rounded-xl border border-[var(--border)] bg-[var(--field)] px-3.5 text-xs font-bold text-[var(--foreground)] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/60"
               >
                 <option value="3hours">3 hours</option>
                 <option value="tomorrow">Tomorrow morning</option>
@@ -583,7 +583,7 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
                 <button
                   type="button"
                   onClick={handleSaveRules}
-                  className="min-h-10 rounded-xl bg-[#20271d] px-5 text-xs font-black text-white transition-colors hover:bg-[#3a4a30] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#879c60]"
+                  className="min-h-10 rounded-xl bg-[var(--primary)] px-5 text-xs font-black text-[var(--primary-foreground)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] cursor-pointer"
                 >Save preferences</button>
               </div>
             </div>
@@ -794,7 +794,7 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
               <Layers className="w-5 h-5 text-[#171711]" />
               <h2 className="text-base font-extrabold text-[#171711]">Web Deployment & Updates</h2>
             </div>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--accent)] text-[#171711] border border-[#d0db84]">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--accent)] text-[var(--accent-foreground)] border border-[var(--accent)]">
               v{currentVersion?.version || '1.0.0'}
             </span>
           </div>
@@ -854,7 +854,7 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
                 type="button"
                 onClick={handleApplyUpdate}
                 disabled={isReloading}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--accent)] hover:bg-[#d8e09e] text-[#171711] text-xs font-bold transition-all cursor-pointer shrink-0 shadow-xs"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--accent)] hover:brightness-95 text-[var(--accent-foreground)] text-xs font-bold transition-all cursor-pointer shrink-0 shadow-xs"
               >
                 {isReloading ? (
                   <>
@@ -900,8 +900,8 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
         <section className="p-6 sm:p-7 rounded-3xl bg-white border border-[#e4e0d5] space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--accent)] border border-[#d0db84] text-[10px] font-black text-[#171711] uppercase tracking-wider">
-                <Shield className="w-3 h-3 text-[#171711]" />
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--accent)] border border-[var(--accent)] text-[10px] font-black text-[var(--accent-foreground)] uppercase tracking-wider">
+                <Shield className="w-3 h-3 text-[var(--accent-foreground)]" />
                 <span>Local-first web storage</span>
               </div>
               <h2 className="text-base font-extrabold text-[#171711] flex items-center gap-2">
@@ -1019,12 +1019,12 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
             JSON export is readable but unencrypted and contains item records only. It does not include recoverable file bytes, a complete deleted-items history, or a guided restore.
           </p>
         </section>
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#dfe9ce] bg-[#f5f9ed] px-5 py-4 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[color-mix(in_srgb,var(--accent)_42%,transparent)] bg-[color-mix(in_srgb,var(--accent)_12%,var(--subtle))] px-5 py-4 sm:px-6">
           <div>
-            <p className="text-xs font-black text-[#405a32]">Protect your local data</p>
-            <p className="mt-1 text-[11px] leading-5 text-[#75836a]">Create a backup before clearing browser storage or changing devices.</p>
+            <p className="text-xs font-black text-[var(--foreground)]">Protect your local data</p>
+            <p className="mt-1 text-[11px] leading-5 text-[var(--muted)]">Create a backup before clearing browser storage or changing devices.</p>
           </div>
-          <Link href="/settings/backup" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[var(--accent)] px-4 text-xs font-bold text-[#344629] hover:bg-[#dae7a0]">
+          <Link href="/settings/backup" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[var(--accent)] px-4 text-xs font-bold text-[var(--accent-foreground)] transition-all hover:brightness-95">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> Backup options
           </Link>
         </div>
@@ -1040,48 +1040,48 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
         {section === 'apps' && (
           <>
         <div className="space-y-5">
-          <section className="overflow-hidden rounded-[24px] border border-[#e5e4da] bg-white shadow-[0_3px_20px_rgba(36,42,29,0.035)]">
-            <div className="flex items-center gap-3 border-b border-[#edede6] px-5 py-5 sm:px-6">
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--accent)] text-[#3e5331]">
+          <section className="overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--card)] shadow-[0_3px_20px_rgba(36,42,29,0.035)]">
+            <div className="flex items-center gap-3 border-b border-[var(--border)] px-5 py-5 sm:px-6">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--accent)] text-[var(--accent-foreground)]">
                 <Puzzle className="h-5 w-5" aria-hidden="true" />
               </span>
               <div>
-                <h2 className="text-sm font-black text-[#242c20]">LaterBox everywhere</h2>
-                <p className="mt-1 text-xs text-[#8c9187]">Keep your captures close with the right platform.</p>
+                <h2 className="text-sm font-black text-[var(--foreground)]">LaterBox everywhere</h2>
+                <p className="mt-1 text-xs text-[var(--muted)]">Keep your captures close with the right platform.</p>
               </div>
             </div>
             <div className="grid gap-3 p-5 sm:grid-cols-2 sm:p-6">
-              <div className="flex min-h-[180px] flex-col justify-between rounded-2xl border border-[#e5e8dc] bg-[#fafbf7] p-5">
+              <div className="flex min-h-[180px] flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--subtle)] p-5">
                 <div>
-                  <div className="flex items-center gap-2 text-[#4f6b3d]"><Puzzle className="h-4 w-4" aria-hidden="true" /><span className="text-[10px] font-black uppercase tracking-[0.12em]">Browser</span></div>
-                  <h3 className="mt-3 text-sm font-black text-[#232d20]">Chrome extension</h3>
-                  <p className="mt-1.5 text-xs leading-5 text-[#818b7b]">Capture a page or link in one click while browsing.</p>
+                  <div className="flex items-center gap-2 text-[var(--muted)]"><Puzzle className="h-4 w-4" aria-hidden="true" /><span className="text-[10px] font-black uppercase tracking-[0.12em]">Browser</span></div>
+                  <h3 className="mt-3 text-sm font-black text-[var(--foreground)]">Chrome extension</h3>
+                  <p className="mt-1.5 text-xs leading-5 text-[var(--muted)]">Capture a page or link in one click while browsing.</p>
                 </div>
                 <Link
                   href="https://chromewebstore.google.com/detail/laterbox-save-for-later/egiodciikkepjielhbnihmmchkbpeikp"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-4 inline-flex items-center gap-1.5 self-start text-xs font-extrabold text-[#416332] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#83995c]"
+                  className="mt-4 inline-flex items-center gap-1.5 self-start rounded-lg px-2 py-1 -ml-2 text-xs font-extrabold text-[var(--foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                 >View extension <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /></Link>
               </div>
-              <div className="flex min-h-[180px] flex-col justify-between rounded-2xl border border-[#e5e8dc] bg-[#fafbf7] p-5">
+              <div className="flex min-h-[180px] flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--subtle)] p-5">
                 <div>
-                  <div className="flex items-center gap-2 text-[#4f6b3d]"><Download className="h-4 w-4" aria-hidden="true" /><span className="text-[10px] font-black uppercase tracking-[0.12em]">Mobile & desktop</span></div>
-                  <h3 className="mt-3 text-sm font-black text-[#232d20]">Downloads</h3>
-                  <p className="mt-1.5 text-xs leading-5 text-[#818b7b]">Find available LaterBox apps and setup information.</p>
+                  <div className="flex items-center gap-2 text-[var(--muted)]"><Download className="h-4 w-4" aria-hidden="true" /><span className="text-[10px] font-black uppercase tracking-[0.12em]">Mobile & desktop</span></div>
+                  <h3 className="mt-3 text-sm font-black text-[var(--foreground)]">Downloads</h3>
+                  <p className="mt-1.5 text-xs leading-5 text-[var(--muted)]">Find available LaterBox apps and setup information.</p>
                 </div>
-                <Link href="/downloads" className="mt-4 inline-flex items-center gap-1.5 self-start text-xs font-extrabold text-[#416332] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#83995c]">
+                <Link href="/downloads" className="mt-4 inline-flex items-center gap-1.5 self-start rounded-lg px-2 py-1 -ml-2 text-xs font-extrabold text-[var(--foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]">
                   Open Download Center <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>
             </div>
           </section>
-          <section className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] border border-[#dfe9ce] bg-[#f5f9ed] px-5 py-5 sm:px-6">
+          <section className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] border border-[color-mix(in_srgb,var(--accent)_42%,transparent)] bg-[color-mix(in_srgb,var(--accent)_12%,var(--subtle))] px-5 py-5 sm:px-6">
             <div>
-              <h3 className="text-sm font-extrabold text-[#384b2e]">New to saving with LaterBox?</h3>
-              <p className="mt-1 text-xs leading-5 text-[#73866a]">Read the setup guide for capturing, organizing and returning to saved things.</p>
+              <h3 className="text-sm font-extrabold text-[var(--foreground)]">New to saving with LaterBox?</h3>
+              <p className="mt-1 text-xs leading-5 text-[var(--muted)]">Read the setup guide for capturing, organizing and returning to saved things.</p>
             </div>
-            <Link href="/guide" className="inline-flex min-h-10 items-center rounded-xl bg-[var(--accent)] px-4 text-xs font-bold text-[#36452c] transition-colors hover:bg-[#dae7a0]">
+            <Link href="/guide" className="inline-flex min-h-10 items-center rounded-xl bg-[var(--accent)] px-4 text-xs font-bold text-[var(--accent-foreground)] transition-all hover:brightness-95">
               Read guide
             </Link>
           </section>
@@ -1091,17 +1091,17 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
 
         {section === 'legal' && (
           <>
-        <section className="overflow-hidden rounded-[24px] border border-[#e5e4da] bg-white shadow-[0_3px_20px_rgba(36,42,29,0.035)]">
-          <div className="flex items-center gap-3 border-b border-[#edede6] px-5 py-5 sm:px-6">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--accent)] text-[#3e5331]">
+        <section className="overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--card)] shadow-[0_3px_20px_rgba(36,42,29,0.035)]">
+          <div className="flex items-center gap-3 border-b border-[var(--border)] px-5 py-5 sm:px-6">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--accent)] text-[var(--accent-foreground)]">
               <ShieldCheck className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
-              <h2 className="text-sm font-black text-[#242c20]">Your privacy and rights</h2>
-              <p className="mt-1 text-xs text-[#8c9187]">Policy details, service terms and help.</p>
+              <h2 className="text-sm font-black text-[var(--foreground)]">Your privacy and rights</h2>
+              <p className="mt-1 text-xs text-[var(--muted)]">Policy details, service terms and help.</p>
             </div>
           </div>
-          <div className="divide-y divide-[#eeefe6]">
+          <div className="divide-y divide-[var(--border)]">
             {([
               { href: '/privacy', title: 'Privacy policy', description: 'How LaterBox handles and protects your data.', icon: ShieldCheck },
               { href: '/terms', title: 'Terms of service', description: 'Conditions for using LaterBox.', icon: Scale },
@@ -1113,16 +1113,16 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="group flex min-h-[76px] items-center gap-3 px-5 py-4 transition-colors hover:bg-[#f9fbf5] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#859b5c] sm:px-6"
+                  className="group flex min-h-[76px] items-center gap-3 px-5 py-4 transition-colors hover:bg-[var(--subtle)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)] sm:px-6"
                 >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#e4e9dc] bg-[#f4f7ee] text-[#657b56]">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[color-mix(in_srgb,var(--accent)_42%,transparent)] bg-[color-mix(in_srgb,var(--accent)_18%,var(--subtle))] text-[var(--foreground)] transition-colors group-hover:bg-[var(--accent)] group-hover:text-[var(--accent-foreground)]">
                     <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <h3 className="text-[13px] font-extrabold text-[#242c20]">{link.title}</h3>
-                    <p className="mt-1 text-[11px] leading-5 text-[#898e84]">{link.description}</p>
+                    <h3 className="text-[13px] font-extrabold text-[var(--foreground)]">{link.title}</h3>
+                    <p className="mt-1 text-[11px] leading-5 text-[var(--muted)]">{link.description}</p>
                   </div>
-                  <ExternalLink className="h-4 w-4 shrink-0 text-[#a3afa0] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                  <ExternalLink className="h-4 w-4 shrink-0 text-[var(--muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--foreground)]" aria-hidden="true" />
                 </Link>
               );
             })}
