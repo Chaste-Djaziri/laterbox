@@ -190,11 +190,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInWithOtp = async (email: string) => {
     const supabase = getSupabaseClient();
     const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}${window.location.hostname === 'admin.laterbox.dev' ? '/admin' : '/inbox'}` : undefined;
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: redirectTo, shouldCreateUser: false },
-    });
-    return { error };
+
+    try {
+      const response = await fetch('/api/auth/otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, redirectTo }),
+      });
+
+      if (response.ok) {
+        return { error: null };
+      }
+
+      const payload = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        fallbackAllowed?: boolean;
+      };
+
+      if (response.status === 503 && payload.fallbackAllowed) {
+        const { error } = await supabase.auth.signInWithOtp({
+          email,
+          options: { emailRedirectTo: redirectTo, shouldCreateUser: false },
+        });
+        return { error };
+      }
+
+      return {
+        error: {
+          name: 'AuthApiError',
+          message: payload.error || 'Could not send a sign-in code. Please try again.',
+          status: response.status,
+        } as AuthError,
+      };
+    } catch {
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: { emailRedirectTo: redirectTo, shouldCreateUser: false },
+      });
+      return { error };
+    }
   };
 
   const verifyEmailOtp = async (email: string, token: string, type: 'email' | 'signup' = 'email') => {
@@ -205,17 +239,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       type,
     });
 
-    // If verification failed, attempt the alternate type (e.g. signup vs email token)
+    // If verification failed, try alternate OTP verification types (magiclink / signup / email)
     if (error) {
-      const fallbackType = type === 'email' ? 'signup' : 'email';
-      const fallbackResult = await supabase.auth.verifyOtp({
-        email,
-        token,
-        type: fallbackType,
-      });
-      if (!fallbackResult.error) {
-        data = fallbackResult.data;
-        error = null;
+      const fallbacks: Array<'email' | 'magiclink' | 'signup'> =
+        type === 'email' ? ['magiclink', 'signup'] : ['email', 'magiclink'];
+      for (const fallbackType of fallbacks) {
+        const fallbackResult = await supabase.auth.verifyOtp({
+          email,
+          token,
+          type: fallbackType,
+        });
+        if (!fallbackResult.error) {
+          data = fallbackResult.data;
+          error = null;
+          break;
+        }
       }
     }
 
