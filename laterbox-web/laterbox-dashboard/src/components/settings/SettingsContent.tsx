@@ -351,11 +351,16 @@ export function SettingsContent({ section }: { section: SettingsSectionId }) {
 
   return (
     <>
-      <div className="mx-auto w-full max-w-[1020px] space-y-6 px-4 pb-12 pt-6 sm:px-7 sm:pt-8">
-        <header className="space-y-2 border-b border-[var(--border)] pb-5">
-          <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#969b8d]">Settings / {selectedSection.label}</p>
-          <h1 className="text-2xl font-black tracking-tight text-[var(--foreground)] sm:text-[28px]">{selectedSection.title}</h1>
-          <p className="max-w-2xl text-[13px] leading-6 text-[var(--muted)]">{selectedSection.description}</p>
+      <div className="w-full space-y-6 pb-10 pt-5">
+        <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--border)] pb-4">
+          <div className="space-y-1.5">
+            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[var(--muted)]">Settings / {selectedSection.label}</p>
+            <h1 className="text-2xl font-black tracking-tight text-[var(--foreground)] sm:text-[26px]">{selectedSection.title}</h1>
+            <p className="text-[13px] leading-6 text-[var(--muted)]">{selectedSection.description}</p>
+          </div>
+          <p className="text-[11px] text-[var(--muted)]">
+            Changes to local preferences apply to this browser.
+          </p>
         </header>
 
         {section === 'notifications' && (
