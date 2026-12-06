@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Web / Authentication]** Remove the Continue/Sign up with Apple option from the web login and signup form.
+
 - **[Web / Dashboard dark mode]** Replace bright light-mode row dividers in the dark email table view with subtle dark-surface hairlines matching light mode.
 
 - **[Web / Dashboard split]** Move the authenticated `(app)` dashboard into a standalone Next.js application under `laterbox-web/laterbox-dashboard` for independent multi-hosting on Vercel (`app.laterbox.dev`) without subdomain-routing middleware.
