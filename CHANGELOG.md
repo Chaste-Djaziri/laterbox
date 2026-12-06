@@ -1,6 +1,6 @@
 # Free extension and local library
 
-- **[Web / Custom Auth OTP Email]** Replace Supabase's built-in login magic-link OTP email delivery with a Resend-powered server route (`/api/auth/otp`), a Gmail-recognized OTP HTML + plain-text template designed to surface Gmail's native "Copy code" action, a live email preview endpoint (`/api/emails/auth-otp`), and synced Supabase fallback templates.
+- **[Web / Custom Auth OTP Email]** Replace Supabase's built-in login magic-link OTP email delivery with a Resend-powered server route (`/api/auth/otp`), a Gmail-recognized OTP HTML + plain-text template with dark-mode support (swapping automatically to the white LaterBox logo via `prefers-color-scheme: dark` and `[data-ogsc]`/`[data-ogsb]`), a live email preview endpoint (`/api/emails/auth-otp`), and synced Supabase fallback templates.
 
 - **[Web / Dashboard item detail & notes theming]** Replace hardcoded light-only surfaces, white dividers, unreadable light badges, and fixed green accents across `ItemDetailView`, `NoteEditor`, `TaskGroupChecklist`, `ArticleReader`, and the embedded item detail toolbar with semantic theme tokens and the active app accent.
 
