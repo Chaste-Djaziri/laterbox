@@ -27,18 +27,32 @@ const FALLBACK_MODELS = [
   'gemini-flash-latest',
 ];
 
+// Only this organizer route accepts extension credentials. They do not grant
+// account JWT access or bypass subscription and remote-AI quota checks.
+async function extensionOrganizerUser(req: Request): Promise<string | null> {
+  const token = req.headers.get('authorization')?.replace(/^Bearer /, '') ?? '';
+  if (!/^lb_ext_[A-Za-z0-9_-]{20,200}$/.test(token)) return null;
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+  const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  const { data, error } = await getBillingAdminClient().from('extension_sessions')
+    .select('user_id').eq('token_hash', hash).is('revoked_at', null)
+    .gt('expires_at', new Date().toISOString()).maybeSingle();
+  return !error && typeof data?.user_id === 'string' ? data.user_id : null;
+}
+
 export async function POST(req: NextRequest) {
   try {if(!(await requireFeature('ai')))return Response.json({error:'This service is temporarily unavailable.'},{status:503});}
   catch{return Response.json({error:'Service status temporarily unavailable.'},{status:503});}
   try {
-    const user = await getRequestUser(req);
-    if (!user) return NextResponse.json({ success: false, error: 'Authentication required.' }, { status: 401 });
-    const { data: pro, error: entitlementError } = await getBillingAdminClient().rpc('has_pro_entitlement', { target_user_id: user.id });
+    const extension = req.headers.get('authorization')?.startsWith('Bearer lb_ext_') === true;
+    const userId = extension ? await extensionOrganizerUser(req) : (await getRequestUser(req))?.id;
+    if (!userId) return NextResponse.json({ success: false, error: 'Authentication required.' }, { status: 401 });
+    const { data: pro, error: entitlementError } = await getBillingAdminClient().rpc('has_pro_entitlement', { target_user_id: userId });
     if (entitlementError || pro !== true) return NextResponse.json({ success: false, error: 'Verified Pro access required.' }, { status: 403 });
     const body = (await readBoundedJson(req, 200_000)) as { items?: any[]; existingCollections?: string[] };
     const { items, existingCollections = [] } = body;
 
-    if (!Array.isArray(items) || items.length === 0 || items.length > 100 || !Array.isArray(existingCollections) || existingCollections.length > 100) {
+    if (!Array.isArray(items) || items.length === 0 || items.length > (extension ? 1 : 100) || !Array.isArray(existingCollections) || existingCollections.length > 100) {
       return NextResponse.json(
         { success: false, error: 'No items provided for organization.' },
         { status: 400 }
@@ -161,7 +175,7 @@ Respond strictly in valid JSON format matching this schema:
     for (const model of modelsToTry) {
       if (overallDeadline.aborted) break;
       try {
-        const quotaResponse = await enforceRemoteAiQuota(user.id);
+        const quotaResponse = await enforceRemoteAiQuota(userId);
         if (quotaResponse) return quotaResponse;
         const res = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
