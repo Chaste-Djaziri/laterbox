@@ -13,11 +13,15 @@ export async function GET(request: Request) {
   const rawEmail = (searchParams.get('email') || 'alex@laterbox.dev').trim();
   const recipientEmail = rawEmail.includes('@') && rawEmail.length <= 120 ? rawEmail : 'alex@laterbox.dev';
 
+  const themeParam = searchParams.get('theme');
+  const forceTheme = themeParam === 'dark' ? 'dark' : themeParam === 'light' ? 'light' : undefined;
+
   const html = renderAuthOtpHtml({
     code,
     mode,
     recipientEmail,
     expiresInMinutes: 60,
+    forceTheme,
   });
 
   return new Response(html, {

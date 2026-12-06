@@ -6,6 +6,8 @@ export interface AuthOtpTemplateOptions {
   recipientEmail?: string;
   expiresInMinutes?: number;
   domain?: string;
+  /** Optional preview override; omit for real sent emails so email clients pick automatically. */
+  forceTheme?: 'light' | 'dark';
 }
 
 export interface SendAuthOtpEmailOptions extends AuthOtpTemplateOptions {
@@ -128,6 +130,42 @@ export function renderAuthOtpHtml(options: AuthOtpTemplateOptions): string {
     ? `<p style="margin:0 0 6px; color:#5a5952; font-size:13px; line-height:19px;" class="muted-text">Requested for <strong style="color:#171711; font-weight:700;" class="primary-text">${safeRecipient}</strong></p>`
     : '';
 
+  const forceDark = options.forceTheme === 'dark';
+  const forceLight = options.forceTheme === 'light';
+
+  const darkRules = `
+        body, .email-bg { background-color: #181a1c !important; color: #f6f6f2 !important; }
+        .email-card { background-color: #222528 !important; border-color: #34383d !important; }
+        .card-divider { border-bottom-color: #303439 !important; }
+        .badge-pill { background-color: #2c3035 !important; border-color: #3b4046 !important; color: #c7cac6 !important; }
+        .primary-text { color: #f6f6f2 !important; }
+        .muted-text { color: #a8aba7 !important; }
+        .subtle-box { background-color: #1b1d1f !important; border-color: #303439 !important; }
+        .otp-vault { background-color: #141618 !important; border-color: #34383d !important; }
+        .footer-link { color: #c7cac6 !important; }
+        .logo-light { display: none !important; max-height: 0 !important; overflow: hidden !important; mso-hide: all !important; }
+        .logo-dark { display: block !important; max-height: none !important; overflow: visible !important; }`;
+
+  const ogscRules = `
+      [data-ogsc] .email-bg, [data-ogsb] .email-bg { background-color: #181a1c !important; color: #f6f6f2 !important; }
+      [data-ogsc] .email-card, [data-ogsb] .email-card { background-color: #222528 !important; border-color: #34383d !important; }
+      [data-ogsc] .card-divider, [data-ogsb] .card-divider { border-bottom-color: #303439 !important; }
+      [data-ogsc] .badge-pill, [data-ogsb] .badge-pill { background-color: #2c3035 !important; border-color: #3b4046 !important; color: #c7cac6 !important; }
+      [data-ogsc] .primary-text, [data-ogsb] .primary-text { color: #f6f6f2 !important; }
+      [data-ogsc] .muted-text, [data-ogsb] .muted-text { color: #a8aba7 !important; }
+      [data-ogsc] .subtle-box, [data-ogsb] .subtle-box { background-color: #1b1d1f !important; border-color: #303439 !important; }
+      [data-ogsc] .otp-vault, [data-ogsb] .otp-vault { background-color: #141618 !important; border-color: #34383d !important; }
+      [data-ogsc] .footer-link, [data-ogsb] .footer-link { color: #c7cac6 !important; }
+      [data-ogsc] .logo-light, [data-ogsb] .logo-light { display: none !important; max-height: 0 !important; overflow: hidden !important; }
+      [data-ogsc] .logo-dark, [data-ogsb] .logo-dark { display: block !important; max-height: none !important; overflow: visible !important; }`;
+
+  const themeCss = forceDark
+    ? darkRules
+    : forceLight
+      ? ''
+      : `@media (prefers-color-scheme: dark) {${darkRules}
+      }${ogscRules}`;
+
   return `<!doctype html>
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml">
   <head>
@@ -150,17 +188,7 @@ export function renderAuthOtpHtml(options: AuthOtpTemplateOptions): string {
         .heading-h1 { font-size: 26px !important; line-height: 32px !important; }
         .otp-code { font-size: 26px !important; letter-spacing: 5px !important; padding-left: 5px !important; line-height: 34px !important; }
       }
-      @media (prefers-color-scheme: dark) {
-        body, .email-bg { background-color: #181a1c !important; color: #f6f6f2 !important; }
-        .email-card { background-color: #222528 !important; border-color: #34383d !important; }
-        .card-divider { border-bottom-color: #303439 !important; }
-        .badge-pill { background-color: #2c3035 !important; border-color: #3b4046 !important; color: #c7cac6 !important; }
-        .primary-text { color: #f6f6f2 !important; }
-        .muted-text { color: #a8aba7 !important; }
-        .subtle-box { background-color: #1b1d1f !important; border-color: #303439 !important; }
-        .otp-vault { background-color: #141618 !important; border-color: #34383d !important; }
-        .footer-link { color: #c7cac6 !important; }
-      }
+      ${themeCss}
     </style>
   </head>
   <body class="email-bg" style="margin:0; padding:0; background-color:#f4f2ea; color:#171711; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing:antialiased;">
@@ -180,7 +208,10 @@ export function renderAuthOtpHtml(options: AuthOtpTemplateOptions): string {
                   <tr>
                     <td align="left" valign="middle">
                       <a href="https://laterbox.dev" target="_blank" rel="noopener noreferrer" style="display:inline-block; text-decoration:none;">
-                        <img src="https://laterbox.dev/branding/laterbox-logo.png" width="148" alt="LaterBox" border="0" style="display:block; width:148px; max-width:100%; height:auto; border:0; outline:none; text-decoration:none;" />
+                        <img src="https://laterbox.dev/branding/laterbox-logo.png" width="148" alt="LaterBox" border="0" class="logo-light" style="display:block; width:148px; max-width:100%; height:auto; border:0; outline:none; text-decoration:none;" />
+                        <!--[if !mso]><!-->
+                        <img src="https://laterbox.dev/branding/laterbox-logo-white.png" width="148" alt="LaterBox" border="0" class="logo-dark" style="display:none; max-height:0; overflow:hidden; width:148px; max-width:100%; height:auto; border:0; outline:none; text-decoration:none;" />
+                        <!--<![endif]-->
                       </a>
                     </td>
                     <td align="right" valign="middle">
