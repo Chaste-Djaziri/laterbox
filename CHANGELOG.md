@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Web / Dashboard sidebar]** Add a bottom fade mask and clickable scroll-down arrow indicator when more navigation tabs exist below the visible sidebar rail.
+
 - **[Web / Dashboard header alignment]** Vertically center the top header bar with the sidebar LaterBox logo and remove ghost spacing when no dashboard notices are shown.
 
 - **[Web / Dashboard category tabs]** Theme the email table category tab icons, active underline indicator, active tab highlight, and count badges to the active app accent in both light and dark modes.
