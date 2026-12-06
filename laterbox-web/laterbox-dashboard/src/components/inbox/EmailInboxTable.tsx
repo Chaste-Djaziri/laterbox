@@ -278,7 +278,6 @@ export function EmailInboxTable({
       snippet: tabBuckets.primary[0]
         ? `${getEmailSender(tabBuckets.primary[0])} — ${tabBuckets.primary[0].title || 'Saved item'}`
         : 'All inbox items',
-      badgeBg: 'bg-[var(--accent)] text-[#171711]',
     },
     {
       id: 'articles' as const,
@@ -288,7 +287,6 @@ export function EmailInboxTable({
       snippet: tabBuckets.articles[0]
         ? `${getEmailSender(tabBuckets.articles[0])} — ${tabBuckets.articles[0].title || 'Reading'}`
         : 'Articles & reads',
-      badgeBg: 'bg-emerald-100 text-emerald-800',
     },
     {
       id: 'media' as const,
@@ -298,7 +296,6 @@ export function EmailInboxTable({
       snippet: tabBuckets.media[0]
         ? `${getEmailSender(tabBuckets.media[0])} — ${tabBuckets.media[0].title || 'Media'}`
         : 'Videos & audio',
-      badgeBg: 'bg-blue-100 text-blue-800',
     },
     {
       id: 'updates' as const,
@@ -308,7 +305,6 @@ export function EmailInboxTable({
       snippet: tabBuckets.updates[0]
         ? `${getEmailSender(tabBuckets.updates[0])} — ${tabBuckets.updates[0].title || 'Note'}`
         : 'Notes & tasks',
-      badgeBg: 'bg-amber-100 text-amber-800',
     },
   ];
 
@@ -1384,7 +1380,9 @@ export function EmailInboxTable({
                     </span>
                     {tab.count > 0 && (
                       <span
-                        className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${tab.badgeBg}`}
+                        className={`laterbox-email-tab-badge px-1.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 transition-colors ${
+                          isActive ? 'laterbox-email-tab-badge-active' : ''
+                        }`}
                       >
                         {tab.count} new
                       </span>
@@ -1586,9 +1584,9 @@ export function EmailInboxTable({
                             setCollectionModalItem(item);
                           }}
                           title={`In collection: ${col.name} (Click to manage)`}
-                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[var(--accent)]/60 hover:bg-[var(--accent)] text-[#171711] border border-[#d0db84] transition-colors cursor-pointer"
+                          className="laterbox-folder-badge inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold transition-colors cursor-pointer"
                         >
-                          <Folder className="w-2.5 h-2.5 text-[#171711]" />
+                          <Folder className="w-2.5 h-2.5 shrink-0" />
                           <span className="max-w-[70px] truncate">{col.name}</span>
                         </span>
                       ))}
@@ -1599,7 +1597,7 @@ export function EmailInboxTable({
                             setCollectionModalItem(item);
                           }}
                           title="Click to manage all collections"
-                          className="px-1 py-0.5 rounded text-[9px] font-bold bg-[#ebe7dc] text-[#6c6b63] cursor-pointer hover:bg-[var(--accent)] hover:text-[#171711]"
+                          className="laterbox-folder-badge-more px-1.5 py-0.5 rounded text-[9px] font-bold transition-colors cursor-pointer"
                         >
                           +{item.collections.length - 2}
                         </span>

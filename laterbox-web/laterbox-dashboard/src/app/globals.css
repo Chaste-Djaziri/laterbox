@@ -99,7 +99,7 @@ html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[#f8f8f4]"] { backgro
 html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[#f6f6f3]"] { background-color: var(--subtle) !important; }
 html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[#f3f1e9]"] { background-color: var(--subtle) !important; }
 html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[#ffffff]"] { background-color: var(--card) !important; }
-html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#171711]"] { color: var(--foreground) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#171711]"]:not([class~="bg-[var(--accent)]"]) { color: var(--foreground) !important; }
 html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#242c20]"] { color: var(--foreground) !important; }
 html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#20281d]"] { color: var(--foreground) !important; }
 html[data-laterbox-theme="dark"] .laterbox-app [class~="text-[#263320]"] { color: var(--foreground) !important; }
@@ -176,7 +176,8 @@ html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#e5e8dc]"] { bor
 html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#e5e8db]"] { border-color: var(--border) !important; }
 html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#f7f5ee]"] { border-color: var(--border) !important; }
 html[data-laterbox-theme="dark"] .laterbox-app [class~="border-[#171711]"] { border-color: var(--border) !important; }
-html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[var(--accent)]"] { color: var(--accent-foreground); }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[var(--accent)]"] { color: var(--accent-foreground) !important; }
+html[data-laterbox-theme="dark"] .laterbox-app [class~="bg-[var(--accent)]"] [class~="text-[#171711]"] { color: var(--accent-foreground) !important; }
 
 /* Match the graphite gradient and fine, stationary grain of MacAuthCanvas.
    The SVG turbulence tile is procedural, ships in CSS, and needs no JS or
@@ -273,6 +274,67 @@ html[data-laterbox-theme="dark"] .laterbox-settings select {
   background-color: var(--field);
   color: var(--foreground);
   border-color: var(--border);
+}
+
+/* Theme-aware email table tab count badges and collection folder badges */
+.laterbox-app .laterbox-email-tab-badge {
+  background: color-mix(in srgb, var(--accent) 42%, var(--subtle));
+  color: var(--accent-foreground);
+  border: 1px solid color-mix(in srgb, var(--accent) 72%, transparent);
+}
+.laterbox-app .laterbox-email-tab-badge-active {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border-color: var(--accent);
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-tab-badge {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 34%, transparent);
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-email-tab-badge-active {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border-color: var(--accent);
+}
+.laterbox-app .laterbox-folder-badge {
+  background: color-mix(in srgb, var(--accent) 52%, #ffffff);
+  color: var(--accent-foreground);
+  border: 1px solid color-mix(in srgb, var(--accent) 82%, #171711 18%);
+}
+.laterbox-app .laterbox-folder-badge:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.laterbox-app .laterbox-folder-badge-more {
+  background: var(--subtle);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.laterbox-app .laterbox-folder-badge-more:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border-color: var(--accent);
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-folder-badge {
+  background: color-mix(in srgb, var(--accent) 16%, #222426);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 34%, transparent);
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-folder-badge:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border-color: var(--accent);
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-folder-badge-more {
+  background: rgba(255,255,255,.07);
+  color: #bac0ba;
+  border-color: rgba(255,255,255,.12);
+}
+html[data-laterbox-theme="dark"] .laterbox-app .laterbox-folder-badge-more:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border-color: var(--accent);
 }
 
 /* Native macOS-inspired dark inbox table: quiet graphite rows, clear type,
