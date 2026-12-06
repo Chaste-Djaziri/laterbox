@@ -2,12 +2,47 @@
 'use client';
 
 import { Checkout, CheckoutElement, WhopElements } from '@whop/elements-react';
-import { loadWhop } from '@whop/elements';
+import { loadWhop, type AccentColor } from '@whop/elements';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { AlertCircle, CheckCircle2, Loader2, LockKeyhole, RefreshCcw, ShieldCheck } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Loader2, RefreshCcw } from 'lucide-react';
 import { getAccessToken } from '@/lib/auth/tokens';
 import { type WhopPlanKey, WHOP_STORAGE_PLANS, planFamilySlug } from '@/lib/billing/storage-plans';
+
+function hexToWhopAccent(hex: string): AccentColor {
+  const clean = hex.trim().replace(/^#/, '');
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return 'blue';
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  if (d < 0.08) return 'gray';
+  let h = 0;
+  if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+  else if (max === g) h = ((b - r) / d + 2) * 60;
+  else h = ((r - g) / d + 4) * 60;
+
+  if (h < 15 || h >= 345) return 'red';
+  if (h < 38) return 'orange';
+  if (h < 58) return 'amber';
+  if (h < 95) return 'lime';
+  if (h < 150) return 'green';
+  if (h < 185) return 'teal';
+  if (h < 215) return 'sky';
+  if (h < 250) return 'blue';
+  if (h < 285) return 'violet';
+  if (h < 315) return 'purple';
+  return 'pink';
+}
+
+function readWhopTheme(): { mode: 'light' | 'dark'; accentColor: AccentColor } {
+  if (typeof document === 'undefined') return { mode: 'light', accentColor: 'blue' };
+  const mode = document.documentElement.dataset.laterboxTheme === 'dark' ? 'dark' : 'light';
+  const accentHex = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+  return { mode, accentColor: hexToWhopAccent(accentHex) };
+}
 
 type Stage = {
   kind: 'loading' | 'ready' | 'pending' | 'active' | 'error';
@@ -24,6 +59,20 @@ export function WhopCheckout({ planKey, buyerEmail, referralCode }: {
   const elements = useMemo(() => loadWhop(), []);
   const paid = WHOP_STORAGE_PLANS[planKey];
   const [attempt, setAttempt] = useState(0);
+  const [whopTheme, setWhopTheme] = useState<{ mode: 'light' | 'dark'; accentColor: AccentColor }>(() =>
+    readWhopTheme(),
+  );
+
+  useEffect(() => {
+    const sync = () => setWhopTheme(readWhopTheme());
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-laterbox-theme', 'style'],
+    });
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -98,7 +147,7 @@ export function WhopCheckout({ planKey, buyerEmail, referralCode }: {
   };
 
   if (stage.kind === 'loading') return (
-    <div role="status" aria-live="polite" className="flex min-h-72 flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--subtle)] p-8 text-center">
+    <div role="status" aria-live="polite" className="flex min-h-72 flex-col items-center justify-center py-12 text-center">
       <Loader2 size={28} className="animate-spin text-[var(--foreground)]" />
       <p className="mt-4 text-sm font-bold text-[var(--foreground)]">Preparing secure checkout</p>
       <p className="mt-1.5 text-xs text-[var(--muted)]">Connecting to Whop…</p>
@@ -106,7 +155,7 @@ export function WhopCheckout({ planKey, buyerEmail, referralCode }: {
   );
 
   if (stage.kind === 'active') return (
-    <div className="rounded-2xl border border-[var(--accent)] bg-[var(--subtle)] p-8 text-center" role="status">
+    <div className="py-10 text-center" role="status">
       <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--accent)] text-[var(--accent-foreground)]">
         <CheckCircle2 size={24} />
       </span>
@@ -119,7 +168,7 @@ export function WhopCheckout({ planKey, buyerEmail, referralCode }: {
   );
 
   if (stage.kind === 'pending') return (
-    <div className="rounded-2xl border border-[var(--border)] bg-[var(--subtle)] p-8 text-center" role="status" aria-live="polite">
+    <div className="py-10 text-center" role="status" aria-live="polite">
       <Loader2 size={28} className="mx-auto animate-spin text-[var(--foreground)]" />
       <h2 className="mt-4 text-lg font-black text-[var(--foreground)]">Verifying your subscription</h2>
       <p className="mt-2 text-sm leading-6 text-[var(--muted)]">Whop is confirming your purchase. Storage unlocks automatically once verified.</p>
@@ -130,8 +179,8 @@ export function WhopCheckout({ planKey, buyerEmail, referralCode }: {
   );
 
   if (stage.kind === 'error') return (
-    <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-6" role="alert">
-      <AlertCircle size={24} className="text-amber-600 dark:text-amber-400" />
+    <div className="py-8 text-center" role="alert">
+      <AlertCircle size={26} className="mx-auto text-amber-600 dark:text-amber-400" />
       <h2 className="mt-3 text-base font-black text-[var(--foreground)]">Checkout unavailable</h2>
       <p className="mt-1.5 text-sm leading-6 text-[var(--muted)]">{stage.message}</p>
       <button type="button" onClick={retry} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-xs font-bold text-[var(--accent-foreground)] hover:brightness-95 transition-all cursor-pointer">
@@ -144,45 +193,46 @@ export function WhopCheckout({ planKey, buyerEmail, referralCode }: {
   // express row whenever the buyer's browser, payment configuration and VERIFIED
   // payment domain support it. Do not mount ExpressCheckoutElement alongside it.
   const returnUrl = `${window.location.origin}/checkout?plan=${planFamilySlug(planKey)}&interval=${paid.interval}&step=payment`;
+  const appearance = {
+    theme: {
+      appearance: whopTheme.mode,
+      accentColor: whopTheme.accentColor,
+      grayColor: (whopTheme.mode === 'dark' ? 'slate' : 'sand') as 'slate' | 'sand',
+    },
+  };
+
   return (
     <div>
       {stage.trialApplied && (
-        <div className="mb-4 rounded-xl border border-[var(--accent)] bg-[var(--subtle)] px-4 py-3">
+        <div className="mb-5 border-l-2 border-[var(--accent)] pl-3.5 py-0.5">
           <p className="text-xs font-black text-[var(--foreground)]">Referral trial applied · 30 days free</p>
           <p className="mt-1 text-xs leading-5 text-[var(--muted)]">
             First charge date and renewal rate appear below. Trial uploads are limited to 10 GB; full storage unlocks when paid billing starts.
           </p>
         </div>
       )}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--foreground)]">
-          <ShieldCheck size={15} className="text-[var(--muted)]" /> Pay securely with Whop
-        </span>
-        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--muted)]">
-          <LockKeyhole size={12} /> Encrypted
-        </span>
-      </div>
-      <div className="rounded-2xl border border-[var(--border)] bg-white p-2 sm:p-3 dark:border-white/10">
-        <WhopElements elements={elements} environment={stage.environment ?? 'sandbox'}>
-          <Checkout
-            checkoutConfiguration={stage.checkoutId!}
-            returnUrl={returnUrl}
-            onComplete={(completed) => {
-              if (completed.result === 'payment') setStage({ kind: 'pending' });
-            }}
-            fallback={
-              <div role="status" className="rounded-xl bg-[#fafaf8] p-8 text-center text-sm text-[#6c6b63]">
-                <Loader2 size={16} className="mr-2 inline animate-spin" /> Loading payment methods…
-              </div>
-            }
-          >
-            <CheckoutElement buyerEmail={buyerEmail} />
-          </Checkout>
-        </WhopElements>
-      </div>
-      <p className="mt-4 text-center text-[11px] leading-5 text-[var(--muted)]">
-        Final total and taxes are confirmed in Whop before payment.
-      </p>
+      <WhopElements
+        key={`${whopTheme.mode}:${whopTheme.accentColor}`}
+        elements={elements}
+        environment={stage.environment ?? 'sandbox'}
+        appearance={appearance}
+      >
+        <Checkout
+          checkoutConfiguration={stage.checkoutId!}
+          returnUrl={returnUrl}
+          appearance={appearance}
+          onComplete={(completed) => {
+            if (completed.result === 'payment') setStage({ kind: 'pending' });
+          }}
+          fallback={
+            <div role="status" className="py-12 text-center text-sm text-[var(--muted)]">
+              <Loader2 size={16} className="mr-2 inline animate-spin" /> Loading payment methods…
+            </div>
+          }
+        >
+          <CheckoutElement buyerEmail={buyerEmail} />
+        </Checkout>
+      </WhopElements>
     </div>
   );
 }
