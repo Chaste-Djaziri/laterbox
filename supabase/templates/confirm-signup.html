@@ -30,7 +30,20 @@
         .subtle-box { background-color: #1b1d1f !important; border-color: #303439 !important; }
         .otp-vault { background-color: #141618 !important; border-color: #34383d !important; }
         .footer-link { color: #c7cac6 !important; }
+        .logo-light { display: none !important; max-height: 0 !important; overflow: hidden !important; mso-hide: all !important; }
+        .logo-dark { display: block !important; max-height: none !important; overflow: visible !important; }
       }
+      [data-ogsc] .email-bg, [data-ogsb] .email-bg { background-color: #181a1c !important; color: #f6f6f2 !important; }
+      [data-ogsc] .email-card, [data-ogsb] .email-card { background-color: #222528 !important; border-color: #34383d !important; }
+      [data-ogsc] .card-divider, [data-ogsb] .card-divider { border-bottom-color: #303439 !important; }
+      [data-ogsc] .badge-pill, [data-ogsb] .badge-pill { background-color: #2c3035 !important; border-color: #3b4046 !important; color: #c7cac6 !important; }
+      [data-ogsc] .primary-text, [data-ogsb] .primary-text { color: #f6f6f2 !important; }
+      [data-ogsc] .muted-text, [data-ogsb] .muted-text { color: #a8aba7 !important; }
+      [data-ogsc] .subtle-box, [data-ogsb] .subtle-box { background-color: #1b1d1f !important; border-color: #303439 !important; }
+      [data-ogsc] .otp-vault, [data-ogsb] .otp-vault { background-color: #141618 !important; border-color: #34383d !important; }
+      [data-ogsc] .footer-link, [data-ogsb] .footer-link { color: #c7cac6 !important; }
+      [data-ogsc] .logo-light, [data-ogsb] .logo-light { display: none !important; max-height: 0 !important; overflow: hidden !important; }
+      [data-ogsc] .logo-dark, [data-ogsb] .logo-dark { display: block !important; max-height: none !important; overflow: visible !important; }
     </style>
   </head>
   <body class="email-bg" style="margin:0; padding:0; background-color:#f4f2ea; color:#171711; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing:antialiased;">
@@ -50,7 +63,10 @@
                   <tr>
                     <td align="left" valign="middle">
                       <a href="https://laterbox.dev" target="_blank" rel="noopener noreferrer" style="display:inline-block; text-decoration:none;">
-                        <img src="https://laterbox.dev/branding/laterbox-logo.png" width="148" alt="LaterBox" border="0" style="display:block; width:148px; max-width:100%; height:auto; border:0; outline:none; text-decoration:none;" />
+                        <img src="https://laterbox.dev/branding/laterbox-logo.png" width="148" alt="LaterBox" border="0" class="logo-light" style="display:block; width:148px; max-width:100%; height:auto; border:0; outline:none; text-decoration:none;" />
+                        <!--[if !mso]><!-->
+                        <img src="https://laterbox.dev/branding/laterbox-logo-white.png" width="148" alt="LaterBox" border="0" class="logo-dark" style="display:none; max-height:0; overflow:hidden; width:148px; max-width:100%; height:auto; border:0; outline:none; text-decoration:none;" />
+                        <!--<![endif]-->
                       </a>
                     </td>
                     <td align="right" valign="middle">
