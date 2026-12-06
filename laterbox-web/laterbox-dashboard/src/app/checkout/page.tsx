@@ -155,7 +155,7 @@ function CheckoutContent() {
       : 'See Whop checkout';
 
   return (
-    <main className="laterbox-app laterbox-grain-canvas min-h-screen flex flex-col text-[var(--foreground)]">
+    <main className="laterbox-app min-h-screen flex flex-col bg-[rgb(255_255_255)]! dark:bg-[#151518]! text-[var(--foreground)]">
       {/* Full-width top bar */}
       <header className="w-full border-b border-[var(--border)] px-5 py-4 sm:px-10">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
@@ -512,7 +512,7 @@ export default function CheckoutPage() {
   return (
     <Suspense
       fallback={
-        <main className="laterbox-app min-h-screen bg-[var(--background)] px-6 py-16 text-center text-sm text-[var(--muted)]">
+        <main className="laterbox-app min-h-screen bg-[rgb(255_255_255)]! dark:bg-[#151518]! px-6 py-16 text-center text-sm text-[var(--muted)]">
           Preparing secure checkout…
         </main>
       }
