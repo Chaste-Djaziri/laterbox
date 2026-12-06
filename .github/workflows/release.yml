@@ -29,9 +29,11 @@ jobs:
         working-directory: laterbox-web
       - run: npm ci
         working-directory: laterbox-web/laterbox-dashboard
-      - name: Validate dashboard types
+      - name: Validate dashboard types and tests
         working-directory: laterbox-web/laterbox-dashboard
-        run: npx tsc --noEmit
+        run: |
+          npx tsc --noEmit
+          npm test
       - name: Validate types and tests
         working-directory: laterbox-web
         run: |
