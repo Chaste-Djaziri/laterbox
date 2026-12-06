@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { NextConfig } from 'next';
 
 const MARKETING_ORIGIN = (process.env.NEXT_PUBLIC_MARKETING_ORIGIN || 'https://laterbox.dev').replace(/\/$/, '');
@@ -13,6 +14,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  turbopack: {
+    root: path.resolve(__dirname),
+  },
   async headers() {
     return [
       {
