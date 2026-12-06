@@ -300,7 +300,10 @@ export async function sendAuthOtpEmail(
   }
 
   const mode: AuthOtpMode = options.mode ?? 'login';
-  const from = options.from || process.env.RESEND_FROM_EMAIL?.trim() || 'LaterBox <notifications@laterbox.dev>';
+  const from =
+    options.from ||
+    process.env.RESEND_AUTH_FROM_EMAIL?.trim() ||
+    'LaterBox <noreply@auth.laterbox.dev>';
   const subject = getAuthOtpSubject(code, mode);
   const html = renderAuthOtpHtml({
     ...options,
