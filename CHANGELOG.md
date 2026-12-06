@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Web / Dashboard tab & settings theming]** Add horizontal scroll indicators to Settings top tabs and replace remaining hardcoded green banners, icons, buttons, and accents across all Settings sub-pages and dashboard tab pages (`/today`, `/downloads`, `/tutorial`, `/earn`, `/help`) with the active app accent and light/dark theme tokens.
+
 - **[Web / Dashboard Quick Capture theme]** Replace all hardcoded green borders, glow shadows, task callouts, checklist surfaces, and focus states in `QuickCaptureModal` with the active app accent and light/dark theme tokens.
 
 - **[Web / Dashboard sidebar scroll]** Add a mirrored top fade mask and clickable scroll-up arrow button when the sidebar rail can scroll back up.
