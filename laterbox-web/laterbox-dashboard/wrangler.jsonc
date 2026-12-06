@@ -48,6 +48,8 @@
 		}
 	],
 	"upload_source_maps": true,
+	// Dashboard-managed production runtime variables survive CI deployments.
+	"keep_vars": true,
 	"vars": {
 		"NEXT_PUBLIC_APP_ORIGIN": "https://app.laterbox.dev",
 		"NEXT_PUBLIC_MARKETING_ORIGIN": "https://laterbox.dev",

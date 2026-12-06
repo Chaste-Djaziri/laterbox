@@ -68,6 +68,8 @@
 		}
 	],
 	"upload_source_maps": true,
+	// Dashboard-managed production runtime variables survive CI deployments.
+	"keep_vars": true,
 	"vars": {
 		"IOS_GEMINI_FALLBACK_ENABLED": "true",
 		"MODEL": "gemini-3.5-flash-lite",
