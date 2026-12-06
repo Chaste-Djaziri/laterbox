@@ -3,10 +3,10 @@ on:
   workflow_call:
   push:
     branches: [main]
-    paths: ['laterbox-web/**', 'supabase/**', 'version.json', '.github/workflows/release.yml']
+    paths: ['laterbox-web/**', 'supabase/**', 'version.json', 'scripts/web_deploy_targets.py', 'scripts/tests/test_web_deploy_targets.py', '.github/workflows/release.yml']
   pull_request:
     branches: [main]
-    paths: ['laterbox-web/**', 'supabase/**', 'version.json', '.github/workflows/release.yml']
+    paths: ['laterbox-web/**', 'supabase/**', 'version.json', 'scripts/web_deploy_targets.py', 'scripts/tests/test_web_deploy_targets.py', '.github/workflows/release.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,6 +18,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Test Worker deployment routing
+        run: python3 -m unittest discover -s scripts/tests -p test_web_deploy_targets.py
+      - name: Determine affected Worker deployments
+        id: targets
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: python3 scripts/web_deploy_targets.py
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -50,6 +60,12 @@ jobs:
         working-directory: laterbox-web
         env:
           NEXT_PUBLIC_DEPLOY_COMMIT: ${{ github.sha }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY || secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_APP_ORIGIN: https://app.laterbox.dev
+          NEXT_PUBLIC_MARKETING_ORIGIN: https://laterbox.dev
+          NEXT_PUBLIC_DOCS_ORIGIN: https://docs.laterbox.dev
+          NEXT_PUBLIC_WHOP_APP_ID: ${{ vars.NEXT_PUBLIC_WHOP_APP_ID }}
           LATERBOX_SKIP_VERSION_BUMP: '1'
           NEXT_PUBLIC_PADDLE_ENV: production
           NEXT_PUBLIC_PADDLE_CLIENT_TOKEN_PROD: ${{ vars.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN_PROD || secrets.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN_PROD }}
@@ -88,10 +104,10 @@ jobs:
           name: laterbox-web-release-${{ github.run_id }}
           path: ${{ runner.temp }}/laterbox-web-${{ steps.release_version.outputs.version }}.tar.gz
           if-no-files-found: error
-      # Wrangler secret bulk deploys a new Worker version. Deploy the release first to
-      # avoid Cloudflare 10215 when a newer Worker version has not been deployed.
+      # Production uses one owner per Worker. The existing web Worker defaults to
+      # GitHub Actions; the connected dashboard defaults to Cloudflare Workers Builds.
       - name: Deploy Cloudflare application
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_SPLIT_READY == 'true'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.targets.outputs.web == 'true' && vars.CLOUDFLARE_WEB_DEPLOYER != 'workers-builds'
         working-directory: laterbox-web
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -102,20 +118,22 @@ jobs:
           echo 'Deploying the latest Worker version before updating Apple secrets (Cloudflare 10215 safeguard).'
           npx opennextjs-cloudflare deploy
       - name: Deploy dashboard Cloudflare application
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_SPLIT_READY == 'true'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.targets.outputs.dashboard == 'true' && vars.CLOUDFLARE_DASHBOARD_DEPLOYER == 'github-actions'
         working-directory: laterbox-web/laterbox-dashboard
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx opennextjs-cloudflare deploy
-      - name: Verify production domains serve deployed commit
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_SPLIT_READY == 'true'
+      - name: Verify deployed web revision
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.targets.outputs.web == 'true' && vars.CLOUDFLARE_WEB_DEPLOYER != 'workers-builds'
         working-directory: laterbox-web
-        run: |
-          node scripts/verify-production-revision.mjs "$GITHUB_SHA" https://laterbox.dev laterbox-web
-          node scripts/verify-production-revision.mjs "$GITHUB_SHA" https://app.laterbox.dev laterbox-dashboard
+        run: node scripts/verify-production-revision.mjs "$GITHUB_SHA" https://laterbox.dev laterbox-web
+      - name: Verify deployed dashboard revision
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.targets.outputs.dashboard == 'true' && vars.CLOUDFLARE_DASHBOARD_DEPLOYER == 'github-actions'
+        working-directory: laterbox-web
+        run: node scripts/verify-production-revision.mjs "$GITHUB_SHA" https://app.laterbox.dev laterbox-dashboard
       - name: Configure Apple purchase verification
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_SPLIT_READY == 'true'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.targets.outputs.web == 'true' && vars.CLOUDFLARE_WEB_DEPLOYER != 'workers-builds'
         working-directory: laterbox-web
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
