@@ -15,7 +15,11 @@ test('compiled controls isolate clicks, preserve keyboard focus, and show save f
  const shadows:ShadowRoot[]=[];const attach=w.Element.prototype.attachShadow;
  w.Element.prototype.attachShadow=function(options){const shadow=attach.call(this,options);shadows.push(shadow);return shadow;};
  let saves=0,shares=0;let captured:any;w.document.querySelector('section')!.addEventListener('click',()=>shares++);
- (w as any).chrome={storage:{local:{get:async()=>({injectedControls:true})},onChanged:{addListener:()=>{}}},runtime:{sendMessage:async(message:any)=>{saves++;captured=message.capture;return {status:'saved'}}}};
+ (w as any).chrome={storage:{local:{get:async()=>({injectedControls:true})},onChanged:{addListener:()=>{}}},runtime:{id:'fixture-extension',onMessage:{addListener:()=>{}},sendMessage:async(message:any)=>{
+   if(message.type==='capture-options')return {status:'ready',collections:[{id:'00000000-0000-4000-8000-000000000022',name:'Ideas'}],accountId:'fixture-account'};
+   if(message.type==='capture'){saves++;captured=message.capture;assert.equal(message.accountId,'fixture-account');return {status:'saved'};}
+   throw Error('Unexpected message');
+ }}};
  // Native trusted clicks are a browser check; fixture-only instrumentation lets
  // this compiled UI exercise its save states without contacting an account.
  const result=await build({configFile:false,publicDir:false,logLevel:'silent',build:{write:false,lib:{entry:new URL('../src/content/index.ts',import.meta.url).pathname,name:'FixtureControls',formats:['iife']}}});
@@ -23,7 +27,16 @@ test('compiled controls isolate clicks, preserve keyboard focus, and show save f
  const chunk=(bundle as any).output.find((entry:any)=>entry.type==='chunk');const script=chunk.code.replace(/([a-zA-Z_$][\w$]*)\.isTrusted/g,'true');
  w.eval(script);await new Promise(resolve=>setTimeout(resolve,10));
  const controls=Array.from(w.document.querySelectorAll('[data-laterbox-control]')).filter(el=>el.tagName==='SPAN');assert.equal(controls.length,2);
- const button=shadows.find(shadow=>shadow.host===controls[0])!.querySelector('button')!;assert.equal(button.getAttribute('type'),'button');assert.match(button.getAttribute('aria-label')!,/Writer one/);button.focus();assert.equal(w.document.activeElement,controls[0]);button.click();assert.equal(shares,0);assert.equal(button.getAttribute('aria-busy'),'true');await new Promise(resolve=>setTimeout(resolve,10));assert.equal(saves,1);assert.equal(captured.url,'https://www.instagram.com/p/one/');assert.ok(captured.markdown.includes('Caption one'));assert.ok(!captured.markdown.includes('Caption two'));assert.equal(captured.author,'Writer one');assert.equal(captured.previewImageUrl,'https://www.instagram.com/one.jpg');assert.equal(button.dataset.state,'saved');assert.match(button.textContent!,/Saved/);w.close();
+ const button=shadows.find(shadow=>shadow.host===controls[0])!.querySelector('button')!;assert.equal(button.getAttribute('type'),'button');assert.match(button.getAttribute('aria-label')!,/Writer one/);button.focus();assert.equal(w.document.activeElement,controls[0]);button.click();assert.equal(shares,0);assert.equal(button.getAttribute('aria-busy'),'true');await new Promise(resolve=>setTimeout(resolve,10));assert.equal(saves,0);
+ const sheet=shadows.find(shadow=>shadow.querySelector('dialog'))!;
+ assert.ok(sheet.querySelector('#lb-save-title')?.textContent?.includes('Save for later'));
+ const select=sheet.querySelector<HTMLSelectElement>('#collection')!;
+ select.value='00000000-0000-4000-8000-000000000022';select.dispatchEvent(new w.Event('change'));
+ sheet.querySelector<HTMLButtonElement>('[data-preset="someday"]')!.click();
+ sheet.querySelector<HTMLButtonElement>('#save')!.click();
+ await new Promise(resolve=>setTimeout(resolve,10));assert.equal(saves,1);
+ assert.equal(captured.collectionId,'00000000-0000-4000-8000-000000000022');assert.equal(captured.returnAt,null);assert.equal(captured.detailed,true);
+ assert.equal(captured.url,'https://www.instagram.com/p/one/');assert.ok(captured.markdown.includes('Caption one'));assert.ok(!captured.markdown.includes('Caption two'));assert.equal(captured.author,'Writer one');assert.equal(captured.previewImageUrl,'https://www.instagram.com/one.jpg');assert.equal(button.dataset.state,'saved');assert.match(button.textContent!,/Saved/);w.close();
 });
 
 

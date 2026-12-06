@@ -64,7 +64,7 @@ export function saveLocalCapture(capture: Capture): Promise<CaptureResult> {
   return localOperation(async () => {
     const rows = await readLocalCaptures();
     const { connectedUserId } = await browser.storage.local.get('connectedUserId');
-    const returnAt = capture.returnAt || resolveTomorrowPreset(capture.createdAt);
+    const returnAt = capture.returnAt === undefined ? resolveTomorrowPreset(capture.createdAt) : capture.returnAt;
     const entry = {
       ...capture,
       returnAt,

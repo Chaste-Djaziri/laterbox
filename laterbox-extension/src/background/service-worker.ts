@@ -8,17 +8,21 @@ import {
   getAccessToken,
 } from "../lib/auth";
 import { captureQueue, enrichCapture } from "./capture-service";
+import { captureOptions, captureSuggestion } from './capture-details';
 import type { Capture, CaptureResult } from "../types/capture";
 const flushQueue = async () => await isLocalMode() ? 0 : captureQueue.flush();
-async function saveCapture(capture: Capture): Promise<CaptureResult> {
+async function saveCapture(capture: Capture, expectedUserId?: string): Promise<CaptureResult> {
   if (!capture || typeof capture !== "object" || (capture.url && !/^https?:\/\//i.test(capture.url)) || (capture.url?.length || 0) > 8192 || (capture.text?.length || 0) > 10000 || new TextEncoder().encode(capture.markdown || "").length > 204800) return { status: "error", reason: "invalid" };
   const token = await getAccessToken();
   const userId = await getConnectedUserId();
-  if (!token || !userId) {
+  if (!token || !userId || (expectedUserId !== undefined && userId !== expectedUserId)) {
     return { status: "needsAuth" };
   }
-  if (await isLocalMode()) return saveLocalCapture(capture);
-  return captureQueue.save(await enrichCapture(capture));
+  if (await isLocalMode()) {
+    if (capture.collectionId || capture.newCollection) return {status:'error',reason:'invalid'};
+    return saveLocalCapture(capture);
+  }
+  return captureQueue.save(await enrichCapture(capture),userId);
 }
 import { highlightTextInTab } from "../lib/highlight";
 import { captureFromPage, getPageContext } from "../lib/page";
@@ -68,8 +72,15 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
       .catch(() => sendResponse({ installed: true, connected: false }));
     return true;
   }
+  if (message?.type === 'capture-options') {
+    void captureOptions().then(sendResponse).catch(()=>sendResponse({status:'offline',collections:[]}));return true;
+  }
+  if (message?.type === 'capture-suggestion') {
+    void captureSuggestion(message.capture,message.accountId).then(sendResponse).catch(()=>sendResponse(null));return true;
+  }
   if (message?.type === 'capture') {
-    void saveCapture(message.capture).then(sendResponse).catch(()=>sendResponse({status:'error',reason:'server'})); return true;
+    if (message.capture?.detailed && typeof message.accountId !== 'string') {sendResponse({status:'needsAuth'});return false;}
+    void saveCapture(message.capture,message.accountId).then(sendResponse).catch(()=>sendResponse({status:'error',reason:'server'})); return true;
   }
   if (message?.type === 'flush-captures') {
     void flushQueue().then(count=>sendResponse({count})).catch(()=>sendResponse({count:0})); return true;
@@ -159,10 +170,7 @@ async function handleCommand(command: string): Promise<void> {
     const page = await getPageContext(tab.id,{ url:tab.url || '', title:tab.title || '', selection:'' });
     if (browserCapabilities.isRestrictedUrl(page.url)) { await setCommandBadge('!'); return; }
     if (command === 'save-selection' && !page.selection) { await setCommandBadge('!'); return; }
-    const result = await saveCapture(captureFromPage(page,command === 'save-selection' ? 'highlight' : 'page'));
-    if (result.status === 'needsAuth') {
-      await setCommandBadge('!');
-    }
+    await requestSaveSheet(tab.id,captureFromPage(page,command === 'save-selection' ? 'highlight' : 'page'));
   } catch (error) {
     console.error("[LaterBox command] failed", command, error);
   }
@@ -391,18 +399,28 @@ async function handleContextMenu(info: chrome.contextMenus.OnClickData, tab?: ch
     }
     const fallback = { url: info.pageUrl || tab?.url || '', title:tab?.title || '',selection:info.selectionText || '' };
     const page = tab?.id !== undefined ? await getPageContext(tab.id,fallback) : fallback;
-    let result: CaptureResult | undefined;
+    let capture: Capture | undefined;
     if (info.menuItemId === SELECTION_MENU && info.selectionText) {
-      result = await saveCapture(captureFromPage(page,'highlight',info.selectionText));
+      capture = captureFromPage(page,'highlight',info.selectionText);
     } else if (info.menuItemId === LINK_MENU && info.linkUrl) {
-      result = await saveCapture(captureFromPage({ url:info.linkUrl,title:'',selection:'' },'link'));
+      capture = captureFromPage({ url:info.linkUrl,title:'',selection:'' },'link');
     } else if (info.menuItemId === PAGE_MENU && !browserCapabilities.isRestrictedUrl(page.url)) {
-      result = await saveCapture(captureFromPage(page));
+      capture = captureFromPage(page);
     }
-    if (result && result.status === 'needsAuth') {
-      await setCommandBadge('!');
-    }
+    if(capture && tab?.id!==undefined)await requestSaveSheet(tab.id,capture);
   } catch { await setCommandBadge('!'); }
+}
+
+async function requestSaveSheet(tabId:number,capture:Capture) {
+  try {
+    const response=await browser.tabs.sendMessage(tabId,{type:'open-save-sheet',capture},{frameId:0});
+    if(response?.opened!==true)throw Error('Save sheet unavailable');
+  } catch {
+    // Don't silently save without the requested confirmation when the content
+    // script is unavailable (restricted page, newly installed extension, etc.).
+    await setCommandBadge('!');
+    await browser.action.setTitle({title:'Open LaterBox from the toolbar to save this page with details.'});
+  }
 }
 
 // Alarms wake a suspended MV3 worker; page online events provide an immediate retry.

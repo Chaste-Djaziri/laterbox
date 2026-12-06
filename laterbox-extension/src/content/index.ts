@@ -1,6 +1,7 @@
 import { browser } from '../platform/api';
 import { installDashboardBridge } from './dashboard-bridge';
 import { sendRuntimeMessage } from '../platform/messaging';
+import { openSaveSheet } from '../lib/save-sheet';
 import { captureFromPage, extractRenderedPage } from '../lib/page';
 import { createInstagramControls } from './instagram-controls';
 import { createInstagramProfileControls } from './instagram-profile';
@@ -72,9 +73,10 @@ function show(message:string,state='error',title='Could not save') {
   noticeCopy.replaceChildren(heading,detail);notice.dataset.state=state;notice.hidden=false;clearTimeout(timer);timer=setTimeout(()=>{notice.hidden=true;},8000);
 }
 async function submit(capture:Capture,button:HTMLButtonElement) {
-  const label=button.dataset.saveLabel || (button===quoteButton ? 'Save quote' : 'Save to LaterBox');button.disabled=true;button.setAttribute('aria-busy','true');decorate(button,'Saving…');
+  const label=button.dataset.saveLabel || (button===quoteButton ? 'Save quote' : 'Save to LaterBox');button.disabled=true;button.setAttribute('aria-busy','true');decorate(button,'Save details…');
   try {
-    const result:CaptureResult=await sendRuntimeMessage<CaptureResult>({type:'capture',capture});
+    const result=await openSaveSheet(capture);
+    if(!result)return;
     button.dataset.state=result.status;
     if(result.status==='saved'){decorate(button,result.local ? 'Saved locally' : 'Saved');show(result.local ? 'Saved locally on this device. Open LaterBox to view.' : 'Available in your LaterBox account.','saved',result.local ? 'Saved locally' : 'Saved to LaterBox');}
     else if(result.status==='queued'){decorate(button,'Pending');show('Your capture is queued and will sync when the connection returns.','queued','Pending save');}
@@ -84,6 +86,19 @@ async function submit(capture:Capture,button:HTMLButtonElement) {
   } catch {decorate(button,label);show('Reload this page and try again.','error','Extension unavailable');}
   finally {button.removeAttribute('aria-busy');setTimeout(()=>{button.disabled=false;delete button.dataset.state;decorate(button,label);},2000);}
 }
+// Toolbar, keyboard and context-menu capture requests arrive from the extension,
+ // never from untrusted page messages.
+browser.runtime.onMessage.addListener((message,sender,sendResponse)=>{
+  if(sender.id!==browser.runtime.id || message?.type!=='open-save-sheet')return false;
+  const capture=message.capture as Capture;
+  if(!capture || typeof capture!=='object' || typeof capture.captureId!=='string')return false;
+  sendResponse({opened:true});
+  void openSaveSheet(capture).then(result=>{
+    if(result?.status==='saved')show('Available in LaterBox.','saved','Saved to LaterBox');
+    else if(result?.status==='queued')show('Your capture is queued and will sync when online.','queued','Pending save');
+  }).catch(()=>show('Could not open save details.'));
+  return false;
+});
 quoteButton.addEventListener('pointerdown',event=>event.preventDefault());
 quoteButton.addEventListener('click',event=>{ if (event.isTrusted && quote) void submit(captureFromPage(context,'highlight',quote),quoteButton); });
 document.addEventListener('selectionchange',()=>{

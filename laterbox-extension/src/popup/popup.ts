@@ -6,7 +6,8 @@ import {
   getPendingConnection,
   openApprovalTab,
 } from "../lib/auth";
-import { flushQueue, saveCapture, saveSelectionFromTab } from "../lib/capture";
+import { flushQueue, saveCapture } from "../lib/capture";
+import { openSaveSheet } from '../lib/save-sheet';
 import { captureFromPage, getPageContext, type PageContext } from "../lib/page";
 import { getConnectedUserId } from "../lib/storage";
 import { browser } from "../platform/api";
@@ -185,9 +186,10 @@ async function saveCurrentPage(): Promise<void> {
   }
 
   saveButton.disabled = true;
-  setStatus("Saving...");
-  const result = await saveCapture(captureFromPage(pageContext));
-  await showCaptureResult(result, saveButton);
+  setStatus("");
+  const result = await openSaveSheet(captureFromPage(pageContext));
+  saveButton.disabled=false;
+  if(result)await showCaptureResult(result, saveButton);
 }
 
 async function saveHighlight(): Promise<void> {
@@ -209,10 +211,11 @@ async function saveHighlight(): Promise<void> {
   }
 
   saveHighlightButton.disabled = true;
-  setStatus("Saving highlight...");
+  setStatus("");
   try {
-    const result = await saveSelectionFromTab(activeTab);
-    await showCaptureResult(result, saveHighlightButton);
+    const result = await openSaveSheet(captureFromPage(pageContext, "highlight",highlightText));
+    saveHighlightButton.disabled=false;
+    if(result)await showCaptureResult(result, saveHighlightButton);
   } catch {
     saveHighlightButton.disabled = false;
     setStatus("No text is selected.", "error");

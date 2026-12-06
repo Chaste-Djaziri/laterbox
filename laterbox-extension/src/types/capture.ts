@@ -20,6 +20,9 @@ export type Capture = {
   source: CaptureSource;
   createdAt: string;
   returnAt?: string | null;
+  detailed?: boolean;
+  collectionId?: string;
+  newCollection?: string;
 };
 export type CaptureResult = {
   local?: boolean;
@@ -28,3 +31,7 @@ export type CaptureResult = {
   reason?: 'network' | 'server' | 'proRequired' | 'invalid';
 };
 export type QueuedCapture = { userId: string; capture: Capture };
+
+export type CaptureCollection = { id: string; name: string };
+export type CaptureOptions = { status: 'ready' | 'offline' | 'needsAuth' | 'local'; collections: CaptureCollection[]; accountId?: string; remoteAI?: boolean };
+export type CaptureSuggestion = { collection: string; schedule: 'today' | 'tomorrow' | 'weekend' | 'someday'; reasoning: string; nextStep?: string; remote: boolean };

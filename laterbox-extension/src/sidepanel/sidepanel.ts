@@ -5,7 +5,8 @@ import {
   disconnectLaterBox,
   getAccessToken,
 } from "../lib/auth";
-import { flushQueue, saveCapture, saveSelectionFromTab } from "../lib/capture";
+import { flushQueue, saveCapture } from "../lib/capture";
+import { openSaveSheet } from '../lib/save-sheet';
 import { captureFromPage, getPageContext, type PageContext } from "../lib/page";
 import { getConnectedUserId } from "../lib/storage";
 import { browser } from "../platform/api";
@@ -176,8 +177,10 @@ async function savePage(): Promise<void> {
     return;
   }
   saveButton.disabled = true;
-  setStatus("Saving...");
-  await showResult(await saveCapture(captureFromPage(page)), saveButton);
+  setStatus("");
+  const result=await openSaveSheet(captureFromPage(page));
+  saveButton.disabled=false;
+  if(result)await showResult(result, saveButton);
 }
 
 async function saveSelection(): Promise<void> {
@@ -193,9 +196,11 @@ async function saveSelection(): Promise<void> {
   const [tab] = await browser.tabs.query({ active: true, lastFocusedWindow: true });
   if (tab?.id === undefined) return;
   saveSelectionButton.disabled = true;
-  setStatus("Saving selection...");
+  setStatus("");
   try {
-    await showResult(await saveSelectionFromTab(tab), saveSelectionButton);
+    const result=await openSaveSheet(captureFromPage(page,"highlight"));
+    saveSelectionButton.disabled=false;
+    if(result)await showResult(result, saveSelectionButton);
   } catch {
     saveSelectionButton.disabled = false;
     setStatus("No text is selected.", "error");

@@ -11,7 +11,7 @@ export const captureQueue = createAccountQueue({
 
 async function sendCapture(capture: Capture, token: string): Promise<CaptureResult> {
   try {
-    const response = await fetch(captureEndpoint, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(capture), signal: AbortSignal.timeout(15000) });
+    const response = await fetch(captureEndpoint, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(capture.detailed ? {action:'save-details',capture} : capture), signal: AbortSignal.timeout(15000) });
     if (response.status === 401) return { status: 'needsAuth' };
     if (response.status === 403) return { status: 'queued', reason: 'server' };
     if (response.status === 400 || response.status === 413) return { status: 'error', reason: 'invalid' };
