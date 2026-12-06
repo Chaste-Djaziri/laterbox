@@ -2,6 +2,26 @@ import SwiftUI
 import SwiftData
 import Combine
 
+// Keep persistence independent of simulator notification services and cloud transport.
+@MainActor
+struct LaterAICaptureEffects {
+    var updateReminder: (String, String, String?, Date?) async throws -> Bool
+    var removeReminder: (String) -> Void
+    var sync: (ModelContext) async -> Void
+
+    static var live: Self {
+        Self(
+            updateReminder: { id, title, description, date in
+                try await ReturnNotification.update(id: id, title: title, description: description, date: date)
+            },
+            removeReminder: { id in
+                UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id])
+            },
+            sync: { context in await SyncCoordinator.shared.syncPendingItems(context: context) }
+        )
+    }
+}
+
 @MainActor
 final class LaterAIConversation: ObservableObject {
     @Published var messages: [LaterAIMessage] = []
@@ -14,9 +34,11 @@ final class LaterAIConversation: ObservableObject {
     @Published var needsClarification = false
     @Published var needsReturnDate = false
     private let provider: (any LaterAIProvider)?
+    private let captureEffects: LaterAICaptureEffects
     var chatAvailable: Bool { true }
-    init(provider: (any LaterAIProvider)? = nil) {
+    init(provider: (any LaterAIProvider)? = nil, captureEffects: LaterAICaptureEffects? = nil) {
         self.provider = provider
+        self.captureEffects = captureEffects ?? .live
         manual = false
     }
     private var lastCaptureWasManual = false
@@ -198,12 +220,15 @@ final class LaterAIConversation: ObservableObject {
                 desc = "with no reminder (inbox)"
             }
             messages.append(LaterAIMessage(text: "⏰ Scheduled ‘\(item.title)’ \(desc).", isUser: false))
+            let id = item.id
+            let title = item.title
+            let description = item.notificationDescription
             Task {
                 do {
-                    let allowed = try await ReturnNotification.update(id: item.id, title: item.title, description: item.notificationDescription, date: date)
+                    let allowed = try await captureEffects.updateReminder(id, title, description, date)
                     if !allowed { self.error = "Saved. Enable notifications in Settings for return alerts." }
                 } catch { self.error = "Saved, but reminder failed: \(error.localizedDescription)" }
-                await SyncCoordinator.shared.syncPendingItems(context: context)
+                await captureEffects.sync(context)
             }
         }
         catch { item.returnAt = oldDate; item.status = oldStatus; self.error = error.localizedDescription }
@@ -213,11 +238,11 @@ final class LaterAIConversation: ObservableObject {
         let oldStatus = item.status
         item.status = "deleted"; item.updatedAt = Date(); item.isSyncPending = true
         do {
-            try context.save(); UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [item.id]); savedItem = nil; needsReturnDate = false
+            try context.save(); captureEffects.removeReminder(item.id); savedItem = nil; needsReturnDate = false
             draft.id = UUID().uuidString
             manual = lastCaptureWasManual
             messages.append(LaterAIMessage(text: "Removed ‘\(item.title)’ from your vault.", isUser: false))
-            Task { await SyncCoordinator.shared.syncPendingItems(context: context) }
+            Task { await captureEffects.sync(context) }
         }
         catch { item.status = oldStatus; self.error = error.localizedDescription }
     }

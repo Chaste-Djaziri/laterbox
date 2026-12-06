@@ -264,7 +264,14 @@ struct LaterAITests {
     }
     @Test func automaticCaptureAndUndoPersist() async throws {
         let context = try context()
-        let conversation = LaterAIConversation(provider: CaptureProvider())
+        // This is a persistence test, not a simulator notification-daemon test.
+        var cancelledReminders: [String] = []
+        let effects = LaterAICaptureEffects(
+            updateReminder: { _, _, _, _ in true },
+            removeReminder: { cancelledReminders.append($0) },
+            sync: { _ in }
+        )
+        let conversation = LaterAIConversation(provider: CaptureProvider(), captureEffects: effects)
         conversation.send("My note #ideas", items: [], context: context)
         var captureAttempts = 0
         while conversation.thinking && captureAttempts < 200 {
@@ -283,6 +290,7 @@ struct LaterAITests {
         conversation.undo(context: context)
         #expect(item.status == "deleted")
         #expect(conversation.savedItem == nil)
+        #expect(cancelledReminders == [item.id])
         #expect(try context.fetch(FetchDescriptor<LBCollection>()).contains { $0.name == "Ideas" })
     }
     @Test func savingDraftAutoCreatesCollectionIfNotAvailable() throws {
