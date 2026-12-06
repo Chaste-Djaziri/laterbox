@@ -1,5 +1,9 @@
 # Free extension and local library
 
+- **[Web / Auth OTP sender subdomain]** Send login OTP emails from `LaterBox <noreply@auth.laterbox.dev>` (configurable via `RESEND_AUTH_FROM_EMAIL`) to isolate transactional auth reputation from the root `laterbox.dev` domain.
+
+- **[Web / Custom Auth OTP Email]** Replace Supabase's built-in login magic-link OTP email delivery with a Resend-powered server route (`/api/auth/otp`), a containerless Gmail-recognized OTP HTML + plain-text template sitting directly on the light/dark canvas (swapping automatically to the white LaterBox logo in dark mode via `prefers-color-scheme: dark` and `[data-ogsc]`/`[data-ogsb]`), a live email preview endpoint (`/api/emails/auth-otp`), and synced Supabase fallback templates.
+
 - **[Web / Custom Auth OTP Email]** Replace Supabase's built-in login magic-link OTP email delivery with a Resend-powered server route (`/api/auth/otp`), a containerless Gmail-recognized OTP HTML + plain-text template sitting directly on the light/dark canvas (swapping automatically to the white LaterBox logo in dark mode via `prefers-color-scheme: dark` and `[data-ogsc]`/`[data-ogsb]`), a live email preview endpoint (`/api/emails/auth-otp`), and synced Supabase fallback templates.
 
 - **[Web / Dashboard item detail & notes theming]** Replace hardcoded light-only surfaces, white dividers, unreadable light badges, and fixed green accents across `ItemDetailView`, `NoteEditor`, `TaskGroupChecklist`, `ArticleReader`, and the embedded item detail toolbar with semantic theme tokens and the active app accent.
