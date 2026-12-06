@@ -187,49 +187,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const signInWithOtp = async (email: string) => {
-    const supabase = getSupabaseClient();
-    const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}${window.location.hostname === 'admin.laterbox.dev' ? '/admin' : '/inbox'}` : undefined;
-
+  // Email delivery always uses LaterBox's own Resend endpoint; Supabase is only
+  // used to verify OTPs and issue sessions. Never silently fall back to its mailer.
+  const requestEmailCode = async (email: string, mode: 'login' | 'signup' | 'resend_signup', password?: string): Promise<{ error: AuthError | null }> => {
     try {
       const response = await fetch('/api/auth/otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, redirectTo }),
+        body: JSON.stringify({ email, mode, ...(password !== undefined ? { password } : {}) }),
       });
-
-      if (response.ok) {
-        return { error: null };
-      }
-
-      const payload = (await response.json().catch(() => ({}))) as {
-        error?: string;
-        fallbackAllowed?: boolean;
-      };
-
-      if (response.status === 503 && payload.fallbackAllowed) {
-        const { error } = await supabase.auth.signInWithOtp({
-          email,
-          options: { emailRedirectTo: redirectTo, shouldCreateUser: false },
-        });
-        return { error };
-      }
-
-      return {
-        error: {
-          name: 'AuthApiError',
-          message: payload.error || 'Could not send a sign-in code. Please try again.',
-          status: response.status,
-        } as AuthError,
-      };
+      const payload = await response.json().catch(() => ({})) as { success?: boolean; error?: string; code?: string };
+      if (response.ok && payload.success === true) return { error: null };
+      return { error: { name: 'AuthApiError', message: payload.error || 'Could not send your verification code. Please try again.', status: response.status, code: payload.code } as AuthError };
     } catch {
-      const { error } = await supabase.auth.signInWithOtp({
-        email,
-        options: { emailRedirectTo: redirectTo, shouldCreateUser: false },
-      });
-      return { error };
+      return { error: { name: 'AuthRetryableFetchError', message: 'Could not connect to LaterBox. Please try again.', status: 503 } as AuthError };
     }
   };
+
+  const signInWithOtp = (email: string) => requestEmailCode(email, 'login');
 
   const verifyEmailOtp = async (email: string, token: string, type: 'email' | 'signup' = 'email') => {
     const supabase = getSupabaseClient();
@@ -271,16 +246,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { data, error };
   };
 
-  const resendSignupOtp = async (email: string) => {
-    const supabase = getSupabaseClient();
-    const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}${window.location.hostname === 'admin.laterbox.dev' ? '/admin' : '/inbox'}` : undefined;
-    const { error } = await supabase.auth.resend({
-      type: 'signup',
-      email,
-      options: { emailRedirectTo: redirectTo },
-    });
-    return { error };
-  };
+  const resendSignupOtp = (email: string) => requestEmailCode(email, 'resend_signup');
 
   const signInWithPassword = async (email: string, password: string) => {
     const supabase = getSupabaseClient();
@@ -300,25 +266,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signUpWithPassword = async (email: string, password: string) => {
-    const supabase = getSupabaseClient();
-    const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}${window.location.hostname === 'admin.laterbox.dev' ? '/admin' : '/inbox'}` : undefined;
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { emailRedirectTo: redirectTo },
-    });
-    if (!error && data?.session) {
-      setSession(data.session);
-      setUser(data.user);
-      setIsGuest(false);
-      localStorage.removeItem(GUEST_KEY);
-      const metaName = (data.user?.user_metadata?.display_name || data.user?.user_metadata?.name || data.user?.user_metadata?.full_name) as string;
-      if (metaName) {
-        setUserNameState(metaName);
-        localStorage.setItem(USER_NAME_KEY, metaName);
-      }
-    }
-    return { error, requiresConfirmation: !error && data.session === null };
+    const { error } = await requestEmailCode(email, 'signup', password);
+    return { error, requiresConfirmation: !error };
   };
 
   const signInWithOAuth = async (provider: 'google' | 'apple' | 'github') => {

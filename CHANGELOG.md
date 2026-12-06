@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Web / iOS / macOS authentication]** Use LaterBox’s branded Resend OTP email for sign-in, signup and resend on all three platforms; keep Supabase responsible for verifying codes and issuing sessions.
+
 - **[Web / Cloudflare hosting]** Deploy `laterbox-dashboard` as its own Cloudflare Worker (`laterbox-dashboard` on `app.laterbox.dev`) with OpenNext, a production secret-sync/deploy script and Wrangler config, while `laterbox-web` keeps `laterbox.dev`, `www`, `docs` and `admin`.
 
 - **[Web / Auth OTP sender subdomain]** Send login OTP emails from `LaterBox <noreply@auth.laterbox.dev>` (configurable via `RESEND_AUTH_FROM_EMAIL`) to isolate transactional auth reputation from the root `laterbox.dev` domain.
