@@ -1,6 +1,6 @@
 # LaterBox web
 
-The Next.js and React application provides the web library, marketing pages, documentation, and server API routes. It is deployed to Cloudflare Workers through OpenNext.
+The Next.js and React application provides marketing pages, documentation, administration, and server API routes. It is deployed to Cloudflare Workers through OpenNext. The authenticated workspace lives in the independent [dashboard application](laterbox-dashboard/README.md).
 
 ## Local development
 
@@ -32,7 +32,7 @@ Run `npm run preview` to build through OpenNext and preview on the Cloudflare ru
 
 ## Deployment
 
-`npm run deploy` builds and deploys through OpenNext. CI deploys eligible main-branch runs using `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; pull requests run validation and build without deployment. See [deployment](../docs/deployment.md).
+`npm run deploy` builds and deploys through OpenNext. CI builds both applications and deploys eligible main-branch runs after the initial split is ready (repository variable `CLOUDFLARE_SPLIT_READY=true`) using `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; pull requests run validation and build without deployment. See [deployment](../docs/deployment.md).
 
 ## Application source
 

@@ -1,20 +1,30 @@
 # LaterBox Dashboard (`app.laterbox.dev`)
 
-Standalone Next.js application for the authenticated LaterBox web workspace, separated from `laterbox-web` (marketing, docs, admin) so each website can be deployed independently on Vercel with its own domain (`app.laterbox.dev` vs `laterbox.dev`) without subdomain-routing middleware.
+Standalone Next.js workspace deployed as the `laterbox-dashboard` Cloudflare Worker using OpenNext. The parent application handles marketing, docs, admin, and legacy native/billing API endpoints.
 
-## Development
+## Local development
 
 ```sh
 cd laterbox-web/laterbox-dashboard
-npm install
+npm ci
 npm run dev
 ```
 
-Runs on `http://localhost:3001` by default so it can run alongside `laterbox-web` (`http://localhost:3000`).
+Runs on http://localhost:3001. Run the parent application separately on port 3000.
 
-## Vercel Deployment
+## Cloudflare checks
 
-1. Create a separate Vercel project pointing at the same repository.
-2. Set **Root Directory** to `laterbox-web/laterbox-dashboard`.
-3. Assign `app.laterbox.dev` as the project domain.
-4. Configure the environment variables listed in `.env.example`.
+```sh
+npm test
+npm run cf:build
+npx wrangler deploy --dry-run
+npm run preview
+```
+
+These commands do not deploy production. `preview` runs the Worker locally; the internal legacy API binding needs the web Worker available for integration tests.
+
+## Production
+
+See [Cloudflare deployment and domain cutover](../../docs/deployment.md). Use the same Cloudflare account as `laterbox-web`, with the dashboard's own runtime secrets. Never commit `.env` or `.env.local`.
+
+`node scripts/cloudflare-production.mjs validate` validates the ignored production `.env` without printing secrets. The `cf:sync-secrets` and `cf:deploy-production` scripts change the live Worker; only run them after the cutover prerequisites are satisfied.

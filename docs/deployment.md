@@ -1,10 +1,41 @@
 # Deployment
 
-## Web
+## Web: two Cloudflare Workers
 
-The Next.js application lives in `laterbox-web/`. `.github/workflows/release.yml` validates types, unit tests, and backend contracts, then builds and deploys through OpenNext to Cloudflare Workers. Configure the workflow's Cloudflare secrets before deployment.
+Both Next.js projects are in the same repository and use independent npm lockfiles and OpenNext configurations.
 
-For a local preview run `npm run dev` in `laterbox-web/`. For a production build use the existing package scripts; version metadata is managed by `scripts/bump_version.js`.
+| Setting | Marketing, docs and admin | Dashboard |
+| --- | --- | --- |
+| Worker name | `laterbox-web` | `laterbox-dashboard` |
+| Root directory | `laterbox-web` | `laterbox-web/laterbox-dashboard` |
+| Build command | `npm run cf:build` | `npm run cf:build` |
+| Deploy command | `npx opennextjs-cloudflare deploy` | `npx opennextjs-cloudflare deploy` |
+| Custom domains | laterbox.dev, www.laterbox.dev, docs.laterbox.dev, admin.laterbox.dev | app.laterbox.dev |
+
+Use Node.js 22. In each project root, run `npm ci`, `npm test`, `npm run cf:build`, and `npx wrangler deploy --dry-run` to validate locally. Local builds may load development values from `.env.local`; do not publish those artifacts. Use CI for production builds.
+
+### Environment variables
+
+The two Workers do not share secrets automatically, even though both use the same Supabase backend. Configure the dashboard runtime separately in Workers & Pages → laterbox-dashboard → Settings → Variables and Secrets. For client-side Next.js configuration, set the production public values also at build time (GitHub repository variables/secrets or Cloudflare Workers Builds).
+
+- Required shared backend settings: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`. Never expose the service role key in client-side configuration.
+- Dashboard billing and referral settings: `WHOP_COMPANY_API_KEY`, the 14 `WHOP_*_REFERRAL_TRIAL_PLAN_ID` values, `WHOP_CLIENT_ID`, `WHOP_CLIENT_SECRET`, `WHOP_BUSINESS_ID`, `WHOP_OAUTH_REDIRECT_URI`, `EARN_OAUTH_COOKIE_SECRET`, and `EARN_CRON_SECRET` (where applicable). The standard production plans and Whop environment are already declared in Wrangler.
+- Other features use `GEMINI_API_KEY`, `RESEND_API_KEY`, `RESEND_AUTH_FROM_EMAIL`, and optional monitoring, push and auth configuration. See the dashboard's production helper and `.env.example`. Store credentials as encrypted Worker secrets, not build-time variables.
+- Apple, Google and Whop webhook handlers remain on the existing web Worker. The dashboard's allowlisted legacy API route uses the `LEGACY_WEB_API` service binding to forward original requests to that Worker. Keep existing webhook URLs unchanged.
+
+### First production cutover
+
+1. Use the same Cloudflare account that owns the existing web Worker and the laterbox.dev zone. Create the `laterbox-dashboard` Worker without attaching the production hostname yet. Configure its runtime secrets. Keep the existing web Worker's credentials intact.
+2. Build the dashboard with production values, validate a non-production hostname or local Worker preview, and verify authenticated flows, billing, and legacy API forwarding. The live web Worker must be available to the service binding.
+3. In a coordinated cutover, remove `app.laterbox.dev` from the web Worker and attach it to the dashboard Worker. Deploy the two checked-in Wrangler configurations. If a custom domain conflict occurs, resolve the ownership in the Cloudflare dashboard; do not delete the live web Worker. Keep the old deployment available for rollback.
+4. Verify `https://laterbox.dev/api/health` reports `laterbox-web` and `https://app.laterbox.dev/api/health` reports `laterbox-dashboard`, along with successful login, billing and signed webhook delivery. Check admin and docs domains.
+5. For rollback, restore the original deployment and move the app custom domain back to the original web Worker. Worker code rollback alone does not necessarily restore domain routing.
+
+### Automatic deployments
+
+**GitHub Actions (existing release workflow):** `.github/workflows/release.yml` builds both projects, uploads separate Worker artifacts, and verifies both production commit revisions. Set repository variable `CLOUDFLARE_SPLIT_READY=true` only after initial domain ownership and secrets are configured. Until then, the workflow builds without deploying. Configure `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as before; the token must have permission to deploy both Workers and manage the zone's Worker routes.
+
+**Cloudflare Workers Builds (alternative):** connect both Workers to the same GitHub repository, select branch main, and use the separate root directories, build and deploy commands in the table. Configure production public variables in each Worker's build settings, separately from runtime secrets. If using Workers Builds for production deployments, leave `CLOUDFLARE_SPLIT_READY` unset to prevent competing GitHub Actions deployments. The existing Apple configuration step in GitHub Actions will also be disabled; preserve or manage its credentials separately.
 
 ## Apple
 
@@ -40,4 +71,4 @@ Every platform workflow uploads `CHANGELOG.md` as a build artifact and includes 
 
 ## Build output locations
 
-Web CI retains `.open-next/`; Android retains APK, AAB, and R8 mapping artifacts; extension ZIPs are built under `laterbox-extension/dist/`. Apple output handling is documented in the [native CI guide](../laterbox-ios/ci/README.md).
+Web CI retains separate `.open-next/` outputs for both Workers; Android retains APK, AAB, and R8 mapping artifacts; extension ZIPs are built under `laterbox-extension/dist/`. Apple output handling is documented in the [native CI guide](../laterbox-ios/ci/README.md).
