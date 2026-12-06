@@ -216,12 +216,12 @@ export default function EarnPage(){
     {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>}
     {!data&&loading&&<EarnSkeleton />}
     {data&&<div className="w-full space-y-6">
-      {!data.payoutConnected&&<section className="rounded-3xl border border-[#c6d5ad] bg-[var(--accent)] p-7 sm:p-9">
-        <span className="text-xs font-black uppercase tracking-widest text-[#526741]">Step 1 · Required</span>
+      {!data.payoutConnected&&<section className="rounded-3xl border border-[var(--accent)] bg-[var(--accent)] p-7 text-[var(--accent-foreground)] sm:p-9">
+        <span className="text-xs font-black uppercase tracking-widest opacity-75">Step 1 · Required</span>
         <h2 className="mt-3 text-2xl font-black">Connect your Whop account to unlock referrals</h2>
-        <p className="mt-3 max-w-2xl text-sm leading-7 text-[#536748]">Securely verify your Whop identity first. After connecting, your personal code and shareable referral link will appear here. A paid LaterBox plan is not required.</p>
-        <button type="button" onClick={()=>void connect()} disabled={connecting} className="mt-5 rounded-xl bg-[#171711] px-6 py-3 text-sm font-black text-white disabled:opacity-50">{connecting?'Connecting to Whop…':'Connect Whop'}</button>
-        <p className="mt-3 text-xs text-[#536748]">Referrals and commissions only become active after accepting Earn terms and when the program launches.</p>
+        <p className="mt-3 max-w-2xl text-sm leading-7 opacity-80">Securely verify your Whop identity first. After connecting, your personal code and shareable referral link will appear here. A paid LaterBox plan is not required.</p>
+        <button type="button" onClick={()=>void connect()} disabled={connecting} className="mt-5 rounded-xl bg-[#171711] px-6 py-3 text-sm font-black text-white disabled:opacity-50 cursor-pointer">{connecting?'Connecting to Whop…':'Connect Whop'}</button>
+        <p className="mt-3 text-xs opacity-75">Referrals and commissions only become active after accepting Earn terms and when the program launches.</p>
       </section>}
       <div className="grid gap-4 sm:grid-cols-3">
         {[
@@ -230,77 +230,77 @@ export default function EarnPage(){
           ['Paid',data.balances.paidCents,Check,'Transferred and confirmed'],
         ].map(([name,amount,Icon,description])=>{
           const Graphic=Icon as typeof Wallet;
-          return <section key={String(name)} className="rounded-3xl border border-[#e1e7d7] bg-white p-6">
-            <div className="flex items-center justify-between text-sm font-bold text-[#65755d]"><span>{String(name)}</span><Graphic size={19}/></div>
-            <p className="mt-4 text-3xl font-black">{usd(Number(amount))}</p>
-            <p className="mt-2 text-xs text-[#7c8673]">{String(description)}</p>
+          return <section key={String(name)} className="rounded-3xl border border-[var(--border)] bg-[var(--card)] p-6">
+            <div className="flex items-center justify-between text-sm font-bold text-[var(--muted)]"><span>{String(name)}</span><Graphic size={19}/></div>
+            <p className="mt-4 text-3xl font-black text-[var(--foreground)]">{usd(Number(amount))}</p>
+            <p className="mt-2 text-xs text-[var(--muted)]">{String(description)}</p>
           </section>;
         })}
       </div>
-      {data.referralCode&&data.payoutConnected&&data.status!=='suspended'&&<section className="rounded-3xl border border-[#e1e7d7] bg-white p-6 sm:p-8">
-        <div className="flex items-center gap-3"><Gift size={22} className="text-[#6b8951]"/><h2 className="text-xl font-black">Your referral link and code</h2></div>
-        <p className="mt-2 text-sm text-[#7b8573]">Your unique code is unlocked by Whop verification. {data.status==='active'&&data.programEnabled?'Share either one and disclose your affiliate relationship.':'Your code is reserved; referral attribution and commissions will start only when your Earn enrollment and the referral program are active.'}</p>
+      {data.referralCode&&data.payoutConnected&&data.status!=='suspended'&&<section className="rounded-3xl border border-[var(--border)] bg-[var(--card)] p-6 sm:p-8">
+        <div className="flex items-center gap-3"><Gift size={22} className="text-[color-mix(in_srgb,var(--accent)_52%,var(--foreground)_48%)]"/><h2 className="text-xl font-black text-[var(--foreground)]">Your referral link and code</h2></div>
+        <p className="mt-2 text-sm text-[var(--muted)]">Your unique code is unlocked by Whop verification. {data.status==='active'&&data.programEnabled?'Share either one and disclose your affiliate relationship.':'Your code is reserved; referral attribution and commissions will start only when your Earn enrollment and the referral program are active.'}</p>
         <div className="mt-5 flex flex-wrap gap-2">
-          <div className="min-w-0 flex-1 break-all rounded-xl border border-[#dce6d3] bg-[#f8faf3] px-4 py-3 font-mono text-sm">{data.referralUrl}</div>
-          <button onClick={()=>void copy(`${data.referralUrl}\nI may earn a commission if you buy through my link.`)} className="flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-3 text-sm font-bold"><Copy size={16}/>{copied?'Copied':'Copy link'}</button>
+          <div className="min-w-0 flex-1 break-all rounded-xl border border-[var(--border)] bg-[var(--subtle)] px-4 py-3 font-mono text-sm text-[var(--foreground)]">{data.referralUrl}</div>
+          <button onClick={()=>void copy(`${data.referralUrl}\nI may earn a commission if you buy through my link.`)} className="flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-3 text-sm font-bold text-[var(--accent-foreground)] transition-all hover:brightness-95 cursor-pointer"><Copy size={16}/>{copied?'Copied':'Copy link'}</button>
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
+        <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-[var(--foreground)]">
           <span>Code: <strong className="font-mono">{data.referralCode}</strong></span>
-          <button type="button" className="font-bold text-[#597442] underline" onClick={()=>void copy(data.referralCode??'')}>Copy code</button>
-          <button type="button" className="font-bold text-[#597442] underline" onClick={()=>{setEditing(v=>!v);setCustom(data.referralCode??'');setCodeError('');}}>Customize</button>
-          <span className="text-xs text-[#83907a]">{data.referrals} referred accounts</span>
+          <button type="button" className="font-bold text-[var(--foreground)] underline decoration-[var(--accent)] underline-offset-4 hover:opacity-80 cursor-pointer" onClick={()=>void copy(data.referralCode??'')}>Copy code</button>
+          <button type="button" className="font-bold text-[var(--foreground)] underline decoration-[var(--accent)] underline-offset-4 hover:opacity-80 cursor-pointer" onClick={()=>{setEditing(v=>!v);setCustom(data.referralCode??'');setCodeError('');}}>Customize</button>
+          <span className="text-xs text-[var(--muted)]">{data.referrals} referred accounts</span>
         </div>
-        {editing&&<div className="mt-5 rounded-xl bg-[#f7f9f2] p-4">
-          <label htmlFor="own-code" className="text-xs font-bold">Choose your unique code</label>
+        {editing&&<div className="mt-5 rounded-xl border border-[var(--border)] bg-[var(--subtle)] p-4">
+          <label htmlFor="own-code" className="text-xs font-bold text-[var(--foreground)]">Choose your unique code</label>
           <div className="mt-2 flex flex-wrap gap-2">
             <input id="own-code" value={custom} maxLength={32} onChange={e=>setCustom(e.target.value.toLowerCase())}
-              autoComplete="off" spellCheck={false} className="min-w-0 flex-1 rounded-xl border border-[#dce5d5] bg-white px-4 py-3 font-mono text-sm"/>
-            <button onClick={()=>void saveCode()} disabled={working} className="rounded-xl bg-[#171711] px-5 py-3 text-sm font-bold text-white disabled:opacity-50">{working?'Checking…':'Save code'}</button>
+              autoComplete="off" spellCheck={false} className="min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--field)] px-4 py-3 font-mono text-sm text-[var(--foreground)] outline-none focus:border-[var(--accent)]"/>
+            <button onClick={()=>void saveCode()} disabled={working} className="rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-bold text-[var(--primary-foreground)] disabled:opacity-50 cursor-pointer">{working?'Checking…':'Save code'}</button>
           </div>
-          <p className="mt-2 text-xs text-[#7f8978]">8–32 lowercase characters: letters, numbers, underscores or hyphens. Availability is checked when saving. One change every 30 days.</p>
-          {codeError&&<p role="alert" className="mt-2 text-xs font-semibold text-red-700">{codeError}</p>}
+          <p className="mt-2 text-xs text-[var(--muted)]">8–32 lowercase characters: letters, numbers, underscores or hyphens. Availability is checked when saving. One change every 30 days.</p>
+          {codeError&&<p role="alert" className="mt-2 text-xs font-semibold text-rose-500">{codeError}</p>}
         </div>}
-        {data.programEnabled&&data.status==='active'&&<p className="mt-4 text-xs text-[#818a79]">Introductory commission: {data.rateBps?data.rateBps/100:0}% of eligible net renewal revenue, followed by a lower ongoing rate. Commissions are not guaranteed.</p>}
+        {data.programEnabled&&data.status==='active'&&<p className="mt-4 text-xs text-[var(--muted)]">Introductory commission: {data.rateBps?data.rateBps/100:0}% of eligible net renewal revenue, followed by a lower ongoing rate. Commissions are not guaranteed.</p>}
       </section>}
-      {data.status==='eligible'&&<section className="rounded-3xl border border-[#e1e7d7] bg-white p-7">
-        <h2 className="text-xl font-black">Connect Whop and activate Earn</h2>
-        <p className="mt-2 text-sm text-[#7c8674]">Connect a verified Whop account first. You can join with a Free LaterBox plan; you must also be an adult and accept the terms.</p>
-        {data.payoutConnected&&<p className="mt-4 text-sm font-semibold text-[#48613d]">✓ Whop identity verified. Complete the final two checks to join Earn.</p>}
-        <label className="mt-4 flex gap-3 text-sm"><input type="checkbox" checked={adult} onChange={e=>setAdult(e.target.checked)}/>I confirm I am at least 18 years old.</label>
-        <label className="mt-3 flex gap-3 text-sm"><input type="checkbox" checked={terms} onChange={e=>setTerms(e.target.checked)}/>I accept the <Link href="/earn-terms" className="font-bold underline">affiliate program terms</Link>.</label>
-        <button disabled={!data.payoutConnected||!adult||!terms||working} onClick={()=>void enroll()} className="mt-5 rounded-xl bg-[#171711] px-6 py-3 text-sm font-bold text-white disabled:opacity-40">Join Earn</button>
+      {data.status==='eligible'&&<section className="rounded-3xl border border-[var(--border)] bg-[var(--card)] p-7">
+        <h2 className="text-xl font-black text-[var(--foreground)]">Connect Whop and activate Earn</h2>
+        <p className="mt-2 text-sm text-[var(--muted)]">Connect a verified Whop account first. You can join with a Free LaterBox plan; you must also be an adult and accept the terms.</p>
+        {data.payoutConnected&&<p className="mt-4 text-sm font-semibold text-emerald-600 dark:text-emerald-400">✓ Whop identity verified. Complete the final two checks to join Earn.</p>}
+        <label className="mt-4 flex gap-3 text-sm text-[var(--foreground)]"><input type="checkbox" className="laterbox-checkbox" checked={adult} onChange={e=>setAdult(e.target.checked)}/>I confirm I am at least 18 years old.</label>
+        <label className="mt-3 flex gap-3 text-sm text-[var(--foreground)]"><input type="checkbox" className="laterbox-checkbox" checked={terms} onChange={e=>setTerms(e.target.checked)}/>I accept the <Link href="/earn-terms" className="font-bold underline">affiliate program terms</Link>.</label>
+        <button disabled={!data.payoutConnected||!adult||!terms||working} onClick={()=>void enroll()} className="mt-5 rounded-xl bg-[var(--primary)] px-6 py-3 text-sm font-bold text-[var(--primary-foreground)] disabled:opacity-40 cursor-pointer">Join Earn</button>
       </section>}
-      {data.status==='active'&&<section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#e1e7d7] bg-white p-6">
-        <div><h2 className="font-black">{data.payoutConnected?'Whop account verified':'Connect Whop for payouts'}</h2>
-          <p className="mt-1 max-w-xl text-xs text-[#7d8777]">Whop handles identity checks, withdrawal methods and balances. LaterBox does not collect your bank credentials.</p></div>
-        {data.payoutConnected?<span className="rounded-full bg-[var(--accent)] px-4 py-2 text-xs font-black">Connected</span>:
-        <button disabled={connecting} onClick={()=>void connect()} className="rounded-xl bg-[#171711] px-5 py-3 text-sm font-bold text-white disabled:opacity-40">{connecting?'Connecting…':'Connect Whop'}</button>}
+      {data.status==='active'&&<section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[var(--border)] bg-[var(--card)] p-6">
+        <div><h2 className="font-black text-[var(--foreground)]">{data.payoutConnected?'Whop account verified':'Connect Whop for payouts'}</h2>
+          <p className="mt-1 max-w-xl text-xs text-[var(--muted)]">Whop handles identity checks, withdrawal methods and balances. LaterBox does not collect your bank credentials.</p></div>
+        {data.payoutConnected?<span className="rounded-full bg-[var(--accent)] px-4 py-2 text-xs font-black text-[var(--accent-foreground)]">Connected</span>:
+        <button disabled={connecting} onClick={()=>void connect()} className="rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-bold text-[var(--primary-foreground)] disabled:opacity-40 cursor-pointer">{connecting?'Connecting…':'Connect Whop'}</button>}
       </section>}
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-3xl border border-[#e1e7d7] bg-white p-6">
-          <h2 className="text-xl font-black">Referral progress</h2>
-          {data.referredProgress.length===0?<p className="mt-5 text-sm text-[#85907e]">No tracked referrals yet. Status updates will appear after a qualified checkout.</p>:
-            <div className="mt-4 divide-y">{data.referredProgress.map(p=><div key={p.id} className="flex justify-between gap-4 py-4 text-sm"><div><p className="font-bold">{p.plan.replaceAll('_',' ').toUpperCase()}</p><p className="mt-1 text-xs text-[#858e80]">{p.nextStep} · {date(p.referredAt)}</p></div><span className="capitalize">{p.status}</span></div>)}</div>}
+        <section className="rounded-3xl border border-[var(--border)] bg-[var(--card)] p-6">
+          <h2 className="text-xl font-black text-[var(--foreground)]">Referral progress</h2>
+          {data.referredProgress.length===0?<p className="mt-5 text-sm text-[var(--muted)]">No tracked referrals yet. Status updates will appear after a qualified checkout.</p>:
+            <div className="mt-4 divide-y divide-[var(--border)]">{data.referredProgress.map(p=><div key={p.id} className="flex justify-between gap-4 py-4 text-sm"><div><p className="font-bold text-[var(--foreground)]">{p.plan.replaceAll('_',' ').toUpperCase()}</p><p className="mt-1 text-xs text-[var(--muted)]">{p.nextStep} · {date(p.referredAt)}</p></div><span className="capitalize text-[var(--foreground)]">{p.status}</span></div>)}</div>}
         </section>
-        <section className="rounded-3xl border border-[#e1e7d7] bg-white p-6">
-          <h2 className="text-xl font-black">Earnings and payouts</h2>
-          {data.commissions.length===0&&data.payouts.length===0?<div className="mt-7 text-center"><Coins className="mx-auto text-[#829b68]"/><p className="mt-3 text-sm text-[#85907e]">Your first qualified commission will appear here.</p></div>:
-            <div className="mt-4 divide-y">{data.commissions.map(c=><div key={c.id} className="flex items-center justify-between gap-4 py-3"><div><p className="text-sm font-bold">Recurring commission</p><p className="text-xs text-[#879080]">{c.status} · {date(c.createdAt)}</p></div><strong>{usd(c.amountCents)}</strong></div>)}
-              {data.payouts.map(p=><div key={p.id} className="flex items-center justify-between gap-4 py-3"><div><p className="text-sm font-bold">Whop transfer</p><p className="text-xs text-[#879080]">{p.status} · {date(p.createdAt)}</p></div><strong>{usd(p.amountCents)}</strong></div>)}</div>}
+        <section className="rounded-3xl border border-[var(--border)] bg-[var(--card)] p-6">
+          <h2 className="text-xl font-black text-[var(--foreground)]">Earnings and payouts</h2>
+          {data.commissions.length===0&&data.payouts.length===0?<div className="mt-7 text-center"><Coins className="mx-auto text-[color-mix(in_srgb,var(--accent)_52%,var(--foreground)_48%)]"/><p className="mt-3 text-sm text-[var(--muted)]">Your first qualified commission will appear here.</p></div>:
+            <div className="mt-4 divide-y divide-[var(--border)]">{data.commissions.map(c=><div key={c.id} className="flex items-center justify-between gap-4 py-3"><div><p className="text-sm font-bold text-[var(--foreground)]">Recurring commission</p><p className="text-xs text-[var(--muted)]">{c.status} · {date(c.createdAt)}</p></div><strong className="text-[var(--foreground)]">{usd(c.amountCents)}</strong></div>)}
+              {data.payouts.map(p=><div key={p.id} className="flex items-center justify-between gap-4 py-3"><div><p className="text-sm font-bold text-[var(--foreground)]">Whop transfer</p><p className="text-xs text-[var(--muted)]">{p.status} · {date(p.createdAt)}</p></div><strong className="text-[var(--foreground)]">{usd(p.amountCents)}</strong></div>)}</div>}
         </section>
       </div>
-      <section className="rounded-3xl border border-[#e1e7d7] bg-white p-6">
-        <h2 className="text-xl font-black">How it works</h2>
+      <section className="rounded-3xl border border-[var(--border)] bg-[var(--card)] p-6">
+        <h2 className="text-xl font-black text-[var(--foreground)]">How it works</h2>
         <div className="mt-5 grid gap-4 md:grid-cols-4">
           {[
             ['1','Connect','Verify Whop, then share your unique referral link.'],
             ['2','Trial','Your new subscriber receives a free month only on a verified trial offer.'],
             ['3','Qualify','They must remain subscribed and complete two successful paid billing periods.'],
             ['4','Earn','Eligible renewals accrue commission; Whop handles verified payouts.'],
-          ].map(([n,t,d])=><div key={n}><span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--accent)] text-xs font-black">{n}</span><h3 className="mt-2 font-bold">{t}</h3><p className="mt-1 text-xs leading-6 text-[#7b8575]">{d}</p></div>)}
+          ].map(([n,t,d])=><div key={n}><span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--accent)] text-xs font-black text-[var(--accent-foreground)]">{n}</span><h3 className="mt-2 font-bold text-[var(--foreground)]">{t}</h3><p className="mt-1 text-xs leading-6 text-[var(--muted)]">{d}</p></div>)}
         </div>
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t pt-5 text-xs text-[#7d8678]"><span className="flex items-center gap-2"><ShieldCheck size={16}/>Refunded transactions do not qualify. Terms and regional eligibility apply.</span>
-          <a href="https://whop.com/" rel="noopener noreferrer" target="_blank" className="flex items-center gap-1 font-bold underline">Manage Whop withdrawals <ArrowUpRight size={14}/></a></div>
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-5 text-xs text-[var(--muted)]"><span className="flex items-center gap-2"><ShieldCheck size={16}/>Refunded transactions do not qualify. Terms and regional eligibility apply.</span>
+          <a href="https://whop.com/" rel="noopener noreferrer" target="_blank" className="flex items-center gap-1 font-bold text-[var(--foreground)] underline">Manage Whop withdrawals <ArrowUpRight size={14}/></a></div>
       </section>
     </div>}
   </main>;
