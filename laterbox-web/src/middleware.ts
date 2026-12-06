@@ -89,56 +89,8 @@ function routeDomain(request: NextRequest) {
     return applyCors(NextResponse.rewrite(new URL(`/docs${url.pathname}`, request.url)));
   }
 
-  // 2. App Subdomain (e.g. app.laterbox.dev or app.localhost:3000)
-  const isAppSubdomain = hostname.startsWith('app.');
-  if (isAppSubdomain) {
-    // Root on app subdomain maps to /inbox
-    if (url.pathname === '/') {
-      return applyCors(NextResponse.rewrite(new URL('/inbox', request.url)));
-    }
-    // Redirect legacy /home to /inbox
-    if (url.pathname === '/home') {
-      return applyCors(NextResponse.redirect(new URL('/inbox', request.url), 307));
-    }
-    // In-app downloads aliases (/download or /apps -> /downloads)
-    if (url.pathname === '/download' || url.pathname === '/apps') {
-      return applyCors(NextResponse.rewrite(new URL('/downloads', request.url)));
-    }
-    // In-app guide alias (/guide -> /tutorial)
-    if (url.pathname === '/guide') {
-      return applyCors(NextResponse.rewrite(new URL('/tutorial', request.url)));
-    }
-    // In-app plans alias (/pricing -> /plans)
-    if (url.pathname === '/pricing') {
-      return applyCors(NextResponse.rewrite(new URL('/plans', request.url)));
-    }
-    // Redirect docs path on app to docs subdomain
-    if (url.pathname === '/docs' || url.pathname === '/docs/') {
-      return applyCors(NextResponse.redirect(new URL('https://docs.laterbox.dev/', request.url), 308));
-    }
-    if (url.pathname.startsWith('/docs/')) {
-      const cleanPath = url.pathname.replace('/docs', '');
-      return applyCors(NextResponse.redirect(new URL(`https://docs.laterbox.dev${cleanPath}`, request.url), 308));
-    }
-    // All other app routes (/inbox, /library, /settings, /plans, /item, /login, /extension, /downloads, /tutorial) pass through
-    const response = applyCors(NextResponse.next());
-  if (url.pathname.startsWith('/r/')) {
-    const code = url.pathname.split('/')[2]?.trim().toLowerCase();
-    if (code && /^[a-z0-9][a-z0-9_-]{3,31}$/.test(code)) {
-      response.cookies.set('laterbox_ref', code, {
-        path: '/',
-        httpOnly: false,
-        sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production',
-        maxAge: 30 * 24 * 60 * 60,
-        ...(process.env.NODE_ENV === 'production' ? { domain: '.laterbox.dev' } : {}),
-      });
-    }
-  }
-  return response;
-  }
-
-  // 3. Marketing / Apex Domain (laterbox.dev or www.laterbox.dev)
+  // 2. Marketing / Apex Domain (laterbox.dev or www.laterbox.dev)
+  // app.laterbox.dev is hosted independently by laterbox-dashboard on Vercel.
   const isApexDomain = hostname === 'laterbox.dev' || hostname === 'www.laterbox.dev';
   if (isApexDomain) {
     // Marketing plans alias on apex domain (laterbox.dev/plans -> /pricing)
@@ -156,7 +108,7 @@ function routeDomain(request: NextRequest) {
       return applyCors(NextResponse.redirect(new URL(`https://docs.laterbox.dev${slugPath}`, request.url), 308));
     }
 
-    // App routes on apex domain redirect to app.laterbox.dev
+    // App routes on apex domain redirect to the standalone app.laterbox.dev deployment
     const isAppPath =
       ['/today', '/upcoming', '/someday', '/archived', '/kept', '/starred', '/trash', '/tutorial'].some(path => url.pathname === path) ||
       url.pathname.startsWith('/inbox') ||
@@ -165,6 +117,7 @@ function routeDomain(request: NextRequest) {
       url.pathname.startsWith('/help') ||
       url.pathname.startsWith('/downloads') ||
       url.pathname.startsWith('/item') ||
+      url.pathname.startsWith('/earn') && url.pathname !== '/earn-terms' ||
       url.pathname.startsWith('/login') ||
       url.pathname.startsWith('/extension');
 
