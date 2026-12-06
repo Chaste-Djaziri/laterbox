@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Web / Dashboard dark mode]** Replace bright light-mode row dividers in the dark email table view with subtle dark-surface hairlines matching light mode.
+
 - **[Web / Dashboard split]** Move the authenticated `(app)` dashboard into a standalone Next.js application under `laterbox-web/laterbox-dashboard` for independent multi-hosting on Vercel (`app.laterbox.dev`) without subdomain-routing middleware.
 
 - **[iOS / CI]** Select an installed iOS 27.1+ SDK for both validation and TestFlight archiving, and preflight the actual SwiftUI Duo toolbar symbols before native compilation.
