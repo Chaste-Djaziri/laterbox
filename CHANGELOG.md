@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Web / Cloudflare hosting]** Deploy `laterbox-dashboard` as its own Cloudflare Worker (`laterbox-dashboard` on `app.laterbox.dev`) with OpenNext, a production secret-sync/deploy script and Wrangler config, while `laterbox-web` keeps `laterbox.dev`, `www`, `docs` and `admin`.
+
 - **[Web / Auth OTP sender subdomain]** Send login OTP emails from `LaterBox <noreply@auth.laterbox.dev>` (configurable via `RESEND_AUTH_FROM_EMAIL`) to isolate transactional auth reputation from the root `laterbox.dev` domain.
 
 - **[Web / Custom Auth OTP Email]** Replace Supabase's built-in login magic-link OTP email delivery with a Resend-powered server route (`/api/auth/otp`), a containerless Gmail-recognized OTP HTML + plain-text template sitting directly on the light/dark canvas (swapping automatically to the white LaterBox logo in dark mode via `prefers-color-scheme: dark` and `[data-ogsc]`/`[data-ogsb]`), a live email preview endpoint (`/api/emails/auth-otp`), and synced Supabase fallback templates.
