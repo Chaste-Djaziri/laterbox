@@ -371,7 +371,7 @@ export function EmailInboxTable({
   };
 
   const detailActionClass =
-    'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#77786f] transition-colors hover:bg-[#e9ebdf] hover:text-[#171711] focus-visible:outline-2 focus-visible:outline-[#73894e] disabled:cursor-not-allowed disabled:opacity-35';
+    'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[var(--muted)] transition-colors hover:bg-[var(--card)] hover:text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-35';
 
   const previousItemId = openedIndex > 0 ? processedItems[openedIndex - 1].id : null;
   const nextItemId = openedIndex >= 0 && openedIndex < processedItems.length - 1
@@ -665,19 +665,19 @@ export function EmailInboxTable({
       {/* TOP TOOLBAR: Controls, Batch Actions, Pagination */}
       {/* ===================================================================== */}
       {openedItemId ? (
-        <ToolbarTooltipRegion className="relative z-20 flex min-h-[60px] items-center gap-2 border-b border-[#e4e0d5] bg-[#fafaf6] px-2.5 py-2 text-[#171711] sm:gap-3 sm:px-4">
+        <ToolbarTooltipRegion className="relative z-20 flex min-h-[60px] items-center gap-2 border-b border-[var(--border)] bg-[var(--subtle)] px-2.5 py-2 text-[var(--foreground)] sm:gap-3 sm:px-4">
           <button
             type="button"
             onClick={closeItemDetails}
             data-tooltip={`Back to ${propTitle || 'items'}`}
-            className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-xl px-2 text-xs font-bold transition-colors hover:bg-[var(--accent)] focus-visible:outline-2 focus-visible:outline-[#758a50] sm:px-3"
+            className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-xl px-2 text-xs font-bold transition-colors hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] sm:px-3"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">Back to {propTitle || 'items'}</span>
             <span className="sm:hidden">Back</span>
           </button>
 
-          <span className="h-6 w-px shrink-0 bg-[#e4e0d5]" aria-hidden="true" />
+          <span className="h-6 w-px shrink-0 bg-[var(--border)]" aria-hidden="true" />
 
           <div role="toolbar" aria-label="Item actions" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {openedItem && (
@@ -689,7 +689,7 @@ export function EmailInboxTable({
                   aria-pressed={Boolean(openedItem.favorite)}
                   disabled={detailActionPending}
                   onClick={() => void runDetailAction(() => setFavorite(openedItem.id, !openedItem.favorite), 'update star')}
-                  className={detailActionClass + (openedItem.favorite ? ' text-amber-600' : '')}
+                  className={detailActionClass + (openedItem.favorite ? ' text-amber-500' : '')}
                 >
                   <Star className={`h-[18px] w-[18px] ${openedItem.favorite ? 'fill-amber-400' : ''}`} aria-hidden="true" />
                 </button>
@@ -712,9 +712,9 @@ export function EmailInboxTable({
                         : archiveItem(openedItem.id),
                       'update task completion'
                     )}
-                    className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3 text-xs font-bold text-[#27321c] transition-colors hover:bg-[#d9e6a0] focus-visible:outline-2 focus-visible:outline-[#758a50] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3 text-xs font-bold text-[var(--accent-foreground)] transition-all hover:brightness-95 focus-visible:outline-2 focus-visible:outline-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    <CheckCircle className={`h-4 w-4 ${isTaskComplete(openedItem) ? 'fill-[#678b4a] text-white' : ''}`} aria-hidden="true" />
+                    <CheckCircle className="h-4 w-4" aria-hidden="true" />
                     <span>{openedTaskGroup
                       ? isTaskComplete(openedItem) ? 'All done' : 'Complete all'
                       : isTaskComplete(openedItem) ? 'Completed' : 'Complete'}</span>
@@ -727,7 +727,7 @@ export function EmailInboxTable({
                       aria-label={openedItem.status === 'saved' ? 'Already kept' : 'Keep in library'}
                       disabled={detailActionPending || Boolean(openedItem.deleted_at) || openedItem.status === 'saved'}
                       onClick={() => void runDetailAction(() => keepItem(openedItem.id), 'keep item')}
-                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3 text-xs font-bold text-[#27321c] transition-colors hover:bg-[#d9e6a0] focus-visible:outline-2 focus-visible:outline-[#758a50] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3 text-xs font-bold text-[var(--accent-foreground)] transition-all hover:brightness-95 focus-visible:outline-2 focus-visible:outline-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       <CheckCircle className="h-4 w-4" aria-hidden="true" />
                       <span>{openedItem.status === 'saved' ? 'Kept' : 'Keep'}</span>
@@ -790,7 +790,7 @@ export function EmailInboxTable({
                   }}
                   className={detailActionClass}
                 >
-                  {detailCopied ? <Check className="h-[18px] w-[18px] text-emerald-700" /> : <Copy className="h-[18px] w-[18px]" />}
+                  {detailCopied ? <Check className="h-[18px] w-[18px] text-emerald-500" /> : <Copy className="h-[18px] w-[18px]" />}
                 </button>
 
                 {openedExternalUrl && (
@@ -828,7 +828,7 @@ export function EmailInboxTable({
                         void runDetailAction(() => deleteItem(openedItem.id), 'delete item', true);
                       }
                     }}
-                    className={detailActionClass + ' hover:bg-red-50 hover:text-red-700'}
+                    className={detailActionClass + ' hover:bg-red-500/15 hover:text-red-600 dark:hover:text-red-400'}
                   >
                     <Trash2 className="h-[18px] w-[18px]" aria-hidden="true" />
                   </button>
@@ -837,8 +837,8 @@ export function EmailInboxTable({
             )}
           </div>
 
-          <div className="flex shrink-0 items-center gap-1 border-l border-[#e4e0d5] pl-2 sm:pl-3">
-            <span className="hidden text-[11px] font-semibold text-[#8e8d87] md:inline">
+          <div className="flex shrink-0 items-center gap-1 border-l border-[var(--border)] pl-2 sm:pl-3">
+            <span className="hidden text-[11px] font-semibold text-[var(--muted)] md:inline">
               {openedIndex >= 0 ? `${openedIndex + 1} of ${totalItems}` : 'Item details'}
             </span>
             <button
@@ -847,7 +847,7 @@ export function EmailInboxTable({
               data-tooltip="Previous item"
               disabled={!previousItemId}
               onClick={() => previousItemId && openItemDetails(previousItemId, true)}
-              className="rounded-lg p-2 text-[#5f655b] transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-[#758a50]"
+              className="rounded-lg p-2 text-[var(--muted)] transition-colors hover:bg-[var(--card)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -857,13 +857,13 @@ export function EmailInboxTable({
               data-tooltip="Next item"
               disabled={!nextItemId}
               onClick={() => nextItemId && openItemDetails(nextItemId, true)}
-              className="rounded-lg p-2 text-[#5f655b] transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-[#758a50]"
+              className="rounded-lg p-2 text-[var(--muted)] transition-colors hover:bg-[var(--card)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
           {detailActionError && (
-            <div role="alert" className="absolute right-3 top-full z-30 max-w-sm rounded-b-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 shadow-sm">
+            <div role="alert" className="absolute right-3 top-full z-30 max-w-sm rounded-b-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-700 dark:text-red-300 shadow-sm backdrop-blur-md">
               {detailActionError}
             </div>
           )}
