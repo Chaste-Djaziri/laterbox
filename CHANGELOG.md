@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Web / Dashboard header alignment]** Vertically center the top header bar with the sidebar LaterBox logo and remove ghost spacing when no dashboard notices are shown.
+
 - **[Web / Dashboard category tabs]** Theme the email table category tab icons, active underline indicator, active tab highlight, and count badges to the active app accent in both light and dark modes.
 
 - **[Web / Dashboard seen items]** Dim seen items (both text and full row card surface) in light and dark modes so unread items stand out clearly.
