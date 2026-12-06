@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Web / Dashboard sidebar scroll]** Add a mirrored top fade mask and clickable scroll-up arrow button when the sidebar rail can scroll back up.
+
 - **[Web / Dashboard settings layout]** Replace the secondary Settings sidebar with a horizontal top tab bar and expand Settings content to fill the full page width cleanly.
 
 - **[Web / Dashboard sidebar theme]** Theme all sidebar navigation tabs, count badges, collections indicator, capture button, storage usage ring/popover, and cloud sync indicator to the active app accent with polished dark-mode contrast and hover states.
