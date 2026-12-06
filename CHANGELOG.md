@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Web / Dashboard category tabs]** Theme the email table category tab icons, active underline indicator, active tab highlight, and count badges to the active app accent in both light and dark modes.
+
 - **[Web / Dashboard seen items]** Dim seen items (both text and full row card surface) in light and dark modes so unread items stand out clearly.
 
 - **[Web / Dashboard badges & theme]** Style email table tab count badges and collection folder badges with the active app accent theme and legible contrast in both light and dark modes.
