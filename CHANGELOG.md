@@ -1,5 +1,7 @@
 # Free extension and local library
 
+- **[Web / Dashboard seen items]** Dim seen items (both text and full row card surface) in light and dark modes so unread items stand out clearly.
+
 - **[Web / Dashboard badges & theme]** Style email table tab count badges and collection folder badges with the active app accent theme and legible contrast in both light and dark modes.
 
 - **[Web / Authentication]** Remove the Continue/Sign up with Apple option from the web login and signup form.
