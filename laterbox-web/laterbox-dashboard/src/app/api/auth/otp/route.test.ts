@@ -36,7 +36,7 @@ test('LaterBox OTP delivery routes login, signup and resend through Resend witho
       sendCount++;
       const body = JSON.parse(String(init?.body));
       assert.ok(body.subject.includes(otp));
-      assert.equal(body.from, 'LaterBox <noreply@auth.laterbox.dev>');
+      assert.equal(body.from, 'LaterBox <notifications@laterbox.dev>');
       assert.ok(body.text.includes('@app.laterbox.dev #'+otp));
       assert.ok(body.subject.includes(generateType === 'signup' ? 'verification code' : 'sign-in code'));
       return deliveryFails ? json({ message: 'provider error' }, 502) : json({ id: 'fixture-message' });

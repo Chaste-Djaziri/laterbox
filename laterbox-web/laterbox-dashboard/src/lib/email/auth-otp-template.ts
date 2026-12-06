@@ -303,7 +303,7 @@ export async function sendAuthOtpEmail(
   const from =
     options.from ||
     process.env.RESEND_AUTH_FROM_EMAIL?.trim() ||
-    'LaterBox <noreply@auth.laterbox.dev>';
+    'LaterBox <notifications@laterbox.dev>';
   const subject = getAuthOtpSubject(code, mode);
   const html = renderAuthOtpHtml({
     ...options,

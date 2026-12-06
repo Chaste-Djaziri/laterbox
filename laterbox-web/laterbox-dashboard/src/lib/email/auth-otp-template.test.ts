@@ -80,7 +80,7 @@ test('sendAuthOtpEmail sends multipart HTML + plain text with unique X-Entity-Re
   assert.equal(result.id, 'email_123');
   assert.equal(captured.url, 'https://api.resend.com/emails');
   assert.ok(captured.body);
-  assert.equal(captured.body.from, 'LaterBox <noreply@auth.laterbox.dev>');
+  assert.equal(captured.body.from, 'LaterBox <notifications@laterbox.dev>');
   assert.equal(captured.body.subject, '48291037 is your LaterBox sign-in code');
   assert.ok(typeof captured.body.html === 'string' && captured.body.html.includes('48291037'));
   assert.ok(typeof captured.body.text === 'string' && captured.body.text.includes('@app.laterbox.dev #48291037'));
