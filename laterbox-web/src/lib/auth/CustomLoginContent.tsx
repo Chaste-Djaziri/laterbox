@@ -11,7 +11,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import type { AuthContextType } from '@/lib/store/AuthContext';
 import { useAuth } from '@/lib/store/AuthContext';
 import type { AuthError } from '@supabase/supabase-js';
-import { Loader2, AlertCircle, CheckCircle2, Eye, EyeOff, Apple, KeyRound } from 'lucide-react';
+import { Loader2, AlertCircle, CheckCircle2, Eye, EyeOff, KeyRound } from 'lucide-react';
 
 export type EmailStartResult = { error: AuthError | null; nextStep?: 'email' | 'signup' | 'password' };
 
@@ -236,7 +236,7 @@ export function CustomLoginContent({ actions, extra, initialMode = 'login' }: { 
     router.replace(nextPath);
   };
 
-  const handleOAuth = async (provider: 'google' | 'apple') => {
+  const handleOAuth = async (provider: 'google') => {
     setLoading(true);
     setError(null);
     try {
@@ -265,7 +265,6 @@ export function CustomLoginContent({ actions, extra, initialMode = 'login' }: { 
   };
 
   const handleGoogle = () => handleOAuth('google');
-  const handleApple = () => handleOAuth('apple');
 
   const renderDevToolbar = () => {
     if (process.env.NODE_ENV === 'production') return null;
@@ -495,7 +494,7 @@ export function CustomLoginContent({ actions, extra, initialMode = 'login' }: { 
 
       <h1 className="text-[30px] sm:text-[36px] font-black tracking-[-0.045em] leading-[1.15] mb-3 text-[#20281d] text-left">{authMode === 'login' ? 'Welcome back' : 'Create your account'}</h1>
       <p className="text-[14px] sm:text-[15px] text-[#798275] font-normal leading-6 mb-7 text-left">
-        {authMode === 'login' ? 'Use email, Google, or Apple to sign in.' : 'Sign up with email, Google, or Apple.'}
+        {authMode === 'login' ? 'Use email or Google to sign in.' : 'Sign up with email or Google.'}
       </p>
 
       <form onSubmit={(e) => void handleEmailSubmit(e)} className="w-full space-y-3.5">
@@ -516,10 +515,6 @@ export function CustomLoginContent({ actions, extra, initialMode = 'login' }: { 
 
         <button type="button" disabled={loading || authLoading || Boolean(isAuthenticated)} onClick={() => void handleGoogle()} className="h-14 w-full rounded-2xl border border-[#e0e5d9] bg-white text-[15px] font-bold text-[#263320] shadow-sm transition-colors hover:border-[#afbf95] hover:bg-[#f7faf2] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#829b60]">
           <span className="inline-flex items-center justify-center gap-3"><GoogleLogo />{authMode === 'signup' ? 'Create account with Google' : 'Continue with Google'}</span>
-        </button>
-
-        <button type="button" disabled={loading || authLoading || Boolean(isAuthenticated)} onClick={() => void handleApple()} className="h-14 w-full cursor-pointer rounded-2xl border border-[#e0e5d9] bg-white text-[15px] font-bold text-[#263320] shadow-sm transition-colors hover:border-[#afbf95] hover:bg-[#f7faf2] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#829b60]">
-          <span className="inline-flex items-center justify-center gap-3"><Apple className="size-5" aria-hidden="true" />{authMode === 'signup' ? 'Create account with Apple' : 'Continue with Apple'}</span>
         </button>
 
         {authMode === 'login' && (
