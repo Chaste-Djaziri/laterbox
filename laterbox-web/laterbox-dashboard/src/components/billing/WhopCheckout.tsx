@@ -98,38 +98,44 @@ export function WhopCheckout({ planKey, buyerEmail, referralCode }: {
   };
 
   if (stage.kind === 'loading') return (
-    <div role="status" aria-live="polite" className="flex min-h-80 flex-col items-center justify-center rounded-2xl bg-[#fafbf7] p-8 text-center">
-      <Loader2 size={30} className="animate-spin text-[#90a96d]"/>
-      <p className="mt-5 text-sm font-black">Preparing your secure checkout</p>
-      <p className="mt-2 text-xs text-[#7b8773]">Connecting to Whop&apos;s protected payment service…</p>
+    <div role="status" aria-live="polite" className="flex min-h-72 flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--subtle)] p-8 text-center">
+      <Loader2 size={28} className="animate-spin text-[var(--foreground)]" />
+      <p className="mt-4 text-sm font-bold text-[var(--foreground)]">Preparing secure checkout</p>
+      <p className="mt-1.5 text-xs text-[var(--muted)]">Connecting to Whop…</p>
     </div>
   );
 
   if (stage.kind === 'active') return (
-    <div className="rounded-2xl border border-[#d2e8bb] bg-[#f5faef] p-8 text-center" role="status">
-      <CheckCircle2 size={40} className="mx-auto text-[#82a65c]"/>
-      <h2 className="mt-4 text-xl font-black">Your storage is ready!</h2>
-      <p className="mt-2 text-sm leading-6 text-[#64765c]">Your new plan is now available on Web, iOS and Chrome using this LaterBox account.</p>
-      <Link href="/settings" className="mt-6 inline-flex rounded-xl bg-[#1c2519] px-5 py-3 text-sm font-black text-white">Explore your storage</Link>
+    <div className="rounded-2xl border border-[var(--accent)] bg-[var(--subtle)] p-8 text-center" role="status">
+      <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--accent)] text-[var(--accent-foreground)]">
+        <CheckCircle2 size={24} />
+      </span>
+      <h2 className="mt-4 text-xl font-black text-[var(--foreground)]">Your storage is ready!</h2>
+      <p className="mt-2 text-sm leading-6 text-[var(--muted)]">Your new plan is now active across Web, iOS, macOS, and Chrome.</p>
+      <Link href="/settings" className="mt-6 inline-flex rounded-xl bg-[var(--accent)] px-5 py-3 text-sm font-bold text-[var(--accent-foreground)] hover:brightness-95 transition-all">
+        Explore your storage
+      </Link>
     </div>
   );
 
   if (stage.kind === 'pending') return (
-    <div className="rounded-2xl border border-[#e3e5cd] bg-[#fafbf2] p-8" role="status" aria-live="polite">
-      <Loader2 size={28} className="animate-spin text-[#839955]"/>
-      <h2 className="mt-5 text-lg font-black">Verifying your subscription</h2>
-      <p className="mt-2 text-sm leading-6 text-[#718069]">Whop is confirming your purchase. We&apos;ll unlock storage only after the payment is verified. You can return later without losing the order.</p>
-      <a href="/plans" className="mt-5 inline-block text-sm font-black text-[#536b3e] underline underline-offset-2">View subscription status</a>
+    <div className="rounded-2xl border border-[var(--border)] bg-[var(--subtle)] p-8 text-center" role="status" aria-live="polite">
+      <Loader2 size={28} className="mx-auto animate-spin text-[var(--foreground)]" />
+      <h2 className="mt-4 text-lg font-black text-[var(--foreground)]">Verifying your subscription</h2>
+      <p className="mt-2 text-sm leading-6 text-[var(--muted)]">Whop is confirming your purchase. Storage unlocks automatically once verified.</p>
+      <a href="/plans" className="mt-5 inline-block text-xs font-bold text-[var(--foreground)] underline underline-offset-2">
+        View subscription status
+      </a>
     </div>
   );
 
   if (stage.kind === 'error') return (
-    <div className="rounded-2xl border border-[#eed8bc] bg-[#fffaf2] p-7" role="alert">
-      <AlertCircle size={28} className="text-[#b88240]"/>
-      <h2 className="mt-4 text-lg font-black">Checkout unavailable</h2>
-      <p className="mt-2 text-sm leading-6 text-[#7c7467]">{stage.message}</p>
-      <button type="button" onClick={retry} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#1c2519] px-5 py-3 text-sm font-bold text-white">
-        <RefreshCcw size={15}/> Try again
+    <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-6" role="alert">
+      <AlertCircle size={24} className="text-amber-600 dark:text-amber-400" />
+      <h2 className="mt-3 text-base font-black text-[var(--foreground)]">Checkout unavailable</h2>
+      <p className="mt-1.5 text-sm leading-6 text-[var(--muted)]">{stage.message}</p>
+      <button type="button" onClick={retry} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-xs font-bold text-[var(--accent-foreground)] hover:brightness-95 transition-all cursor-pointer">
+        <RefreshCcw size={14} /> Try again
       </button>
     </div>
   );
@@ -137,36 +143,45 @@ export function WhopCheckout({ planKey, buyerEmail, referralCode }: {
   // The full CheckoutElement already includes Whop's native Apple Pay and Google Pay
   // express row whenever the buyer's browser, payment configuration and VERIFIED
   // payment domain support it. Do not mount ExpressCheckoutElement alongside it.
-  const returnUrl = `${window.location.origin}/checkout?plan=${planFamilySlug(planKey)}&interval=${paid.interval}`;
+  const returnUrl = `${window.location.origin}/checkout?plan=${planFamilySlug(planKey)}&interval=${paid.interval}&step=payment`;
   return (
     <div>
-      {stage.trialApplied && <div className="mb-5 rounded-xl border border-[#c8dbaa] bg-[#eff6df] px-4 py-3">
-        <p className="text-sm font-black">Your referral trial is applied · 30 days free</p>
-        <p className="mt-1 text-xs leading-5 text-[#657856]">Whop will display the first charge date and renewal price before you confirm. Upload capacity during the trial is limited to 10 GB; your full selected storage unlocks when paid billing starts. Cancel before the trial ends to avoid renewal charges.</p>
-      </div>}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-2 text-xs font-black text-[#485d3d]">
-          <ShieldCheck size={17} className="text-[#86a15f]"/> Pay securely with Whop
+      {stage.trialApplied && (
+        <div className="mb-4 rounded-xl border border-[var(--accent)] bg-[var(--subtle)] px-4 py-3">
+          <p className="text-xs font-black text-[var(--foreground)]">Referral trial applied · 30 days free</p>
+          <p className="mt-1 text-xs leading-5 text-[var(--muted)]">
+            First charge date and renewal rate appear below. Trial uploads are limited to 10 GB; full storage unlocks when paid billing starts.
+          </p>
+        </div>
+      )}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--foreground)]">
+          <ShieldCheck size={15} className="text-[var(--muted)]" /> Pay securely with Whop
         </span>
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#879080]">
-          <LockKeyhole size={12}/> Encrypted
+        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--muted)]">
+          <LockKeyhole size={12} /> Encrypted
         </span>
       </div>
-      <WhopElements elements={elements} environment={stage.environment ?? 'sandbox'}>
-        <Checkout
-          checkoutConfiguration={stage.checkoutId!}
-          returnUrl={returnUrl}
-          onComplete={(completed) => {
-            if (completed.result === 'payment') setStage({ kind: 'pending' });
-          }}
-          fallback={<div role="status" className="rounded-2xl bg-[#f6f8f1] p-8 text-sm text-[#65735f]"><Loader2 size={18} className="mr-2 inline animate-spin"/> Loading Whop payment methods…</div>}
-        >
-          <CheckoutElement buyerEmail={buyerEmail} />
-        </Checkout>
-      </WhopElements>
-      <p className="mt-5 text-center text-[11px] leading-5 text-[#8b9485]">
-        Apple Pay and Google Pay appear automatically when supported by your browser and enabled for this verified payment domain.
-        The total and any taxes shown in Whop are the amount you confirm.
+      <div className="rounded-2xl border border-[var(--border)] bg-white p-2 sm:p-3 dark:border-white/10">
+        <WhopElements elements={elements} environment={stage.environment ?? 'sandbox'}>
+          <Checkout
+            checkoutConfiguration={stage.checkoutId!}
+            returnUrl={returnUrl}
+            onComplete={(completed) => {
+              if (completed.result === 'payment') setStage({ kind: 'pending' });
+            }}
+            fallback={
+              <div role="status" className="rounded-xl bg-[#fafaf8] p-8 text-center text-sm text-[#6c6b63]">
+                <Loader2 size={16} className="mr-2 inline animate-spin" /> Loading payment methods…
+              </div>
+            }
+          >
+            <CheckoutElement buyerEmail={buyerEmail} />
+          </Checkout>
+        </WhopElements>
+      </div>
+      <p className="mt-4 text-center text-[11px] leading-5 text-[var(--muted)]">
+        Final total and taxes are confirmed in Whop before payment.
       </p>
     </div>
   );
