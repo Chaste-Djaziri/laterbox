@@ -230,17 +230,12 @@ export function AppTopHeader() {
   };
 
   return (
-    <div className="shrink-0 w-full px-3 sm:px-4 lg:px-5 pt-3 sm:pt-4 pb-1 space-y-3">
-      {/* General dashboard notice feed (extension, guest and sync notices). */}
-      <div className="shrink-0">
-        <DashboardNotifications />
-      </div>
-
+    <div className="shrink-0 w-full px-3 sm:px-4 lg:px-5 pt-3 md:pt-4 pb-3">
       {/* Top Header: Title, Centered Search, AI Organize, Settings & Profile */}
-      <div className="shrink-0 flex flex-wrap items-center justify-between gap-3">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 md:min-h-[52px]">
         {/* Left: Clean Page Title */}
-        <div className="shrink-0">
-          <h1 className="text-2xl sm:text-3xl font-black text-[#171711] tracking-tight">
+        <div className="shrink-0 flex items-center">
+          <h1 className="text-2xl sm:text-3xl font-black text-[#171711] tracking-tight leading-none">
             {title}
           </h1>
         </div>
@@ -467,6 +462,9 @@ export function AppTopHeader() {
           </div>
         </div>
       </div>
+
+      {/* General dashboard notice feed (extension, guest and sync notices). */}
+      <DashboardNotifications />
 
       <AiOrganizeModal
         isOpen={aiModalOpen}

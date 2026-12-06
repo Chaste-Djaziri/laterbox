@@ -74,9 +74,9 @@ export function DashboardNotifications() {
             {/* Phones do not support the desktop browser-extension workflow. */}
             <DashboardNoticeBar
               notices={notices.filter(notice => notice.id !== 'browser-extension-disconnected')}
-              className="md:hidden"
+              className="mt-3 md:hidden"
             />
-            <DashboardNoticeBar notices={notices} className="hidden md:block" />
+            <DashboardNoticeBar notices={notices} className="mt-3 hidden md:block" />
           </>
         );
       }}
